@@ -85,6 +85,7 @@ export function ScoreReader({
       label={t('practice.scoreLabel', { title })}
       zoom={zoom}
       position={follow || isAtChosen ? position : undefined}
+      openAt={position}
       beat={playing && follow && beatMarker ? beatAt(score, position) : undefined}
       marked={marked}
       onChoose={choose}

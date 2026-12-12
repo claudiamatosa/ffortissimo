@@ -29,8 +29,8 @@ test('keeps the screen on until it is no longer needed', async () => {
 });
 
 test('asks again when the tab is back, as browsers stop while it is hidden', async () => {
-  const { request } = fakeLock();
-  renderHook(() => useWakeLock());
+  const { request, release } = fakeLock();
+  const { unmount } = renderHook(() => useWakeLock());
   await settle();
   show('hidden');
   await settle();
@@ -38,6 +38,10 @@ test('asks again when the tab is back, as browsers stop while it is hidden', asy
   show('visible');
   await settle();
   expect(request).toHaveBeenCalledTimes(2);
+  // The first one is given back, and then the second.
+  expect(release).toHaveBeenCalledOnce();
+  unmount();
+  expect(release).toHaveBeenCalledTimes(2);
 });
 
 test('lets go of a lock that arrives too late', async () => {

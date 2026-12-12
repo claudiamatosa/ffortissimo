@@ -12,8 +12,9 @@ export function useWakeLock() {
       // It can be refused, such as when the battery is low. The score can be read anyway.
       const lock = await navigator.wakeLock.request('screen').catch(() => undefined);
       const letGo = () => void lock?.release().catch(() => {});
-      if (isNeeded) release = letGo;
-      else letGo();
+      if (!isNeeded) return letGo();
+      release();
+      release = letGo;
     };
     void ask();
     document.addEventListener('visibilitychange', ask);

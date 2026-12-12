@@ -69,3 +69,20 @@ main:has(.transport) {
     flex-basis: 100%;
   }
 }
+
+/* A phone on its side has little height, and the music needs it. */
+@media (max-height: 480px) {
+  .transport {
+    flex-wrap: nowrap;
+    padding-block: var(--space-4);
+  }
+
+  .transport p {
+    flex: none;
+  }
+
+  .transport .slider {
+    order: 0;
+    flex-basis: 0;
+  }
+}

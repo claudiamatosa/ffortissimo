@@ -21,3 +21,10 @@
 .name:focus {
   outline: none;
 }
+
+/* A phone on its side has little height, and the music needs it. */
+@media (max-height: 480px) {
+  .bar {
+    padding-block: 2px;
+  }
+}

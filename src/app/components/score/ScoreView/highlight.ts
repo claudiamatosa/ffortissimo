@@ -1,3 +1,5 @@
+import type { DrawnMeasure } from './useDrawnScore';
+
 /** The note or rest itself, without the symbols around it. */
 export const bodyOf = (element: SVGGElement) => element.querySelector<SVGGElement>('.vf-note') ?? element;
 
@@ -23,13 +25,37 @@ export function highlight(element: SVGGElement, kind: 'current' | 'selected') {
   };
 }
 
-/** Scrolls only the score's own viewport, never the page. */
-export function keepInView(element: Element) {
-  const viewport = element.closest('[data-score-viewport]');
+/** Room for stems, high and low notes and symbols around a staff, in line gaps. */
+const AROUND = 3;
+const STAFF = 4;
+/** The most space to keep clear above and below a line of music, in pixels, so that the next one comes into view. */
+const MOST_ABOVE = 40;
+const MOST_BELOW = 80;
+
+/**
+ * Scrolls the area around the score, never the page, to the line of music that a note is on. The whole line counts, not
+ * the note, or the score would go up and down with the melody where there is little height.
+ */
+export function keepInView(note: Element, canvas: Element, line: Pick<DrawnMeasure, 'top' | 'gap'>) {
+  const viewport = note.closest('[data-score-viewport]');
   if (!viewport) return;
-  const note = element.getBoundingClientRect();
   const frame = viewport.getBoundingClientRect();
-  if (note.top > frame.top + 40 && note.bottom < frame.bottom - 80) return;
+  const own = note.getBoundingClientRect();
+  const staff = canvas.getBoundingClientRect().top + line.top;
+  let top = staff - AROUND * line.gap;
+  let bottom = staff + (STAFF + AROUND) * line.gap;
+  const isNoteShown = own.top >= frame.top && own.bottom <= frame.bottom;
+  if (!isNoteShown) {
+    top = Math.min(top, own.top);
+    bottom = Math.max(bottom, own.bottom);
+  }
+  const room = frame.height - (bottom - top);
+  const above = Math.max(0, Math.min(MOST_ABOVE, room / 4));
+  const below = Math.max(0, Math.min(MOST_BELOW, room / 4));
+  if (isNoteShown && top >= frame.top + above && bottom <= frame.bottom - below) return;
+  // Where there is room, a third of the way down, with the lines that come next below it.
+  const by = top - frame.top - Math.max(0, Math.min(frame.height / 3, room - below));
+  if (Math.abs(by) < 1) return;
   const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  viewport.scrollBy({ top: note.top - frame.top - frame.height / 3, behavior: smooth ? 'smooth' : 'auto' });
+  viewport.scrollBy({ top: by, behavior: smooth ? 'smooth' : 'auto' });
 }

@@ -1,9 +1,9 @@
-import { type MouseEvent, useEffect, useRef } from 'react';
+import { type MouseEvent, useEffect, useEffectEvent, useRef } from 'react';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
 import scoreStyles from '@/app/components/score/score.module.css';
 import { cx } from '@/shared/cx';
-import { anchorAt, measureAt } from './geometry';
+import { anchorAt, measureAt, measureOf } from './geometry';
 import { highlight, keepInView } from './highlight';
 import styles from './ScoreView.module.css';
 import { useAnchors } from './useAnchors';
@@ -23,6 +23,8 @@ interface ScoreViewProps {
   expectHeight?: (width: number) => number;
   /** Written position in sixteenths; the note sounding there is highlighted and kept in view. */
   position?: number;
+  /** Where to scroll to whenever the score is drawn, such as when it opens. */
+  openAt?: number;
   /** Also mark the beat at that position: how long a beat is there, in ticks. */
   beat?: number;
   /** A part that is played on repeat, as written positions in ticks. */
@@ -40,6 +42,7 @@ export function ScoreView({
   centred,
   expectHeight,
   position,
+  openAt,
   beat,
   marked,
   onChoose,
@@ -48,15 +51,24 @@ export function ScoreView({
   const canvas = useRef<HTMLDivElement>(null);
   const anchors = useAnchors(drawn, canvas);
   const sounding =
-    position === undefined
-      ? undefined
-      : drawn.items.find((n) => !n.isRest && n.start <= position && position < n.end)?.element;
+    position === undefined ? undefined : drawn.items.find((n) => !n.isRest && n.start <= position && position < n.end);
   useEffect(() => {
     if (!sounding) return;
-    const clear = highlight(sounding, 'current');
-    keepInView(sounding);
+    const clear = highlight(sounding.element, 'current');
+    const line = measureOf(drawn, sounding.start);
+    if (line) keepInView(sounding.element, canvas.current!, line);
     return clear;
-  }, [sounding]);
+  }, [sounding, drawn]);
+
+  // Also without following, as a new size puts every line somewhere else.
+  const showPlace = useEffectEvent(() => {
+    if (openAt === undefined) return;
+    const item = drawn.items.find((n) => n.start <= openAt && openAt < n.end);
+    const line = item && measureOf(drawn, item.start);
+    if (line) keepInView(item.element, canvas.current!, line);
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when it is drawn, not whenever the place changes.
+  useEffect(() => showPlace(), [drawn]);
 
   const choose = (event: MouseEvent) => {
     const origin = canvas.current!.getBoundingClientRect();

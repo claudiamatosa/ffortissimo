@@ -7,7 +7,7 @@ import styles from './FullScreenBar.module.css';
 export function FullScreenBar({ title, onClose }: { title: string; onClose: () => void }) {
   const t = useT();
   const name = useRef<HTMLHeadingElement>(null);
-  // As on every page, so that screen readers start from its name.
+  // As on every page, so that screen readers start from the name.
   useEffect(() => name.current?.focus({ preventScroll: true }), []);
   return (
     <header className={styles.bar}>

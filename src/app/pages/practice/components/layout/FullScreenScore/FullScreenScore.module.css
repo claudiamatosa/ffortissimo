@@ -1,7 +1,7 @@
 .screen {
   display: flex;
   flex-direction: column;
-  /* What is left between the bars of a phone's browser. */
+  /* What is left between the bars of the browser on a phone. */
   height: 100dvh;
 }
 

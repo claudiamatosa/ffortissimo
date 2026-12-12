@@ -12,16 +12,21 @@ export function useFullScreen() {
   const isFull = params.get('view') === 'full';
   /** Changes at once, as closing twice would leave the page. */
   const isWanted = useRef(isFull);
+  /** Leaving takes the browser a moment, so the end of the last time can arrive after the score is open again. */
+  const isEntered = useRef(false);
 
   const leaveWholeScreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   };
   const open = () => {
+    if (isWanted.current) return;
+    isEntered.current = false;
     isWanted.current = true;
     setParams({ view: 'full' }, { state: { opened: true } });
     // The browser can take a moment, and the score may be closed by then.
     document.documentElement.requestFullscreen?.().then(
       () => {
+        isEntered.current = true;
         if (!isWanted.current) leaveWholeScreen();
       },
       () => {},
@@ -38,7 +43,8 @@ export function useFullScreen() {
     if (event.key === 'Escape') close();
   });
   const onChange = useEffectEvent(() => {
-    if (!document.fullscreenElement) close();
+    if (document.fullscreenElement) isEntered.current = true;
+    else if (isEntered.current) close();
   });
   useEffect(() => {
     isWanted.current = isFull;

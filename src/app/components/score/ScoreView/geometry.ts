@@ -18,6 +18,10 @@ const TOP_LINE = 5 * 7 + 3;
 const REACH = 5;
 const CLOSE_ENOUGH = 18;
 
+/** The measure that a position in the score is in. */
+export const measureOf = ({ measures }: Pick<DrawnScore, 'measures'>, position: number) =>
+  measures.find((m) => m.start <= position && position < m.end);
+
 export function measureAt({ measures }: Pick<DrawnScore, 'measures'>, { x, y }: Point) {
   const rows = measures.filter((m) => y > m.top - REACH * m.gap && y < m.top + (4 + REACH) * m.gap);
   const middle = (m: DrawnMeasure) => Math.abs(y - m.top - 2 * m.gap);

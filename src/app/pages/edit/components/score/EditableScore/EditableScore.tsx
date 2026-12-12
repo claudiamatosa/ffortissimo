@@ -1,7 +1,14 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
-import { anchorAt, measureAt, type Point, placeAt, positionAt } from '@/app/components/score/ScoreView/geometry';
+import {
+  anchorAt,
+  measureAt,
+  measureOf,
+  type Point,
+  placeAt,
+  positionAt,
+} from '@/app/components/score/ScoreView/geometry';
 import { highlight, keepInView } from '@/app/components/score/ScoreView/highlight';
 import { useAnchors } from '@/app/components/score/ScoreView/useAnchors';
 import { type DrawnItem, useDrawnScore } from '@/app/components/score/ScoreView/useDrawnScore';
@@ -69,20 +76,22 @@ export function EditableScore({ editor, zoom, playing, beatMarker = true, marked
     if (selectedStart === undefined || selectedEnd === undefined) return;
     const chosen = drawn.items.filter((i) => i.start >= selectedStart && i.start < selectedEnd);
     const clear = chosen.map(({ element }) => highlight(element, 'selected'));
-    if (chosen[0]) keepInView(chosen[0].element);
+    const line = chosen[0] && measureOf(drawn, chosen[0].start);
+    if (line) keepInView(chosen[0].element, canvas.current!, line);
     return () => {
       for (const undo of clear) undo();
     };
   }, [drawn, selectedStart, selectedEnd]);
 
   const isSounding = (i: DrawnItem) => playing !== undefined && !i.isRest && i.start <= playing && playing < i.end;
-  const sounding = drawn.items.find(isSounding)?.element;
+  const sounding = drawn.items.find(isSounding);
   useEffect(() => {
     if (!sounding) return;
-    const clear = highlight(sounding, 'current');
-    keepInView(sounding);
+    const clear = highlight(sounding.element, 'current');
+    const line = measureOf(drawn, sounding.start);
+    if (line) keepInView(sounding.element, canvas.current!, line);
     return clear;
-  }, [sounding]);
+  }, [sounding, drawn]);
 
   // The drawing follows a drag. The score itself only changes when it ends.
   useEffect(() => {

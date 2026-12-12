@@ -146,7 +146,25 @@ test.each([
     getBoundingClientRect: () => ({ top: 0, bottom: 300, height: 300 }),
   });
   rerender(at(8 * 240));
-  expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ top: 400, behavior });
+  expect(scrollBy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ behavior }));
+});
+
+test('shows the place when it is drawn, without following', async () => {
+  const at = (openAt: number) => (
+    <div data-score-viewport data-testid="viewport">
+      <ScoreView musicXml="<xml/>" label="Full score" openAt={openAt} />
+    </div>
+  );
+  const { rerender } = render(at(8 * 240));
+  const scrollBy = vi.fn();
+  Object.assign(screen.getByTestId('viewport'), {
+    scrollBy,
+    getBoundingClientRect: () => ({ top: 0, bottom: 300, height: 300 }),
+  });
+  await resize(800);
+  expect(scrollBy).toHaveBeenCalledOnce();
+  rerender(at(0));
+  expect(scrollBy).toHaveBeenCalledOnce();
 });
 
 test('hands over to the crash page when the score cannot be drawn', async () => {

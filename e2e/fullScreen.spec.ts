@@ -46,10 +46,12 @@ test('fills the window with the score, between the two bars', async ({ page }) =
 
 test('closes with Escape and with Back, and stays on the practice page', async ({ page }) => {
   await reachPractice(page);
+  const hasWholeScreen = await page.evaluate(() => document.fullscreenEnabled);
   const title = page.getByRole('heading', { level: 1, name: 'Practice northbound' });
   for (const close of [() => page.keyboard.press('Escape'), () => page.goBack()]) {
     await openButton(page).click();
     await expect(name(page)).toBeVisible();
+    if (hasWholeScreen) await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
     await close();
     await expect(title).toBeVisible();
     // The browser takes a moment to leave it.
@@ -102,4 +104,37 @@ test('works where the browser has no full screen, as on iPhones', async ({ page 
   await reachFullScreen(page);
   await closeButton(page).click();
   await expect(openButton(page)).toBeFocused();
+});
+
+test('keeps still while a line of music is played on a phone on its side', async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 340 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await reachFullScreen(page);
+  const tops = async () =>
+    page.evaluate(() => {
+      const area = document.querySelector('[data-score-viewport]')!;
+      const note = document.querySelector('[data-current]')!.getBoundingClientRect();
+      const frame = area.getBoundingClientRect();
+      return { scrolled: area.scrollTop, isShown: note.top >= frame.top && note.bottom <= frame.bottom };
+    });
+  const seen = new Set<number>();
+  const score = page.getByRole('region', { name: /^Score, scrollable/ });
+  for (let i = 0; i < 20; i++) {
+    await score.press('ArrowRight');
+    const { scrolled, isShown } = await tops();
+    expect(isShown).toBe(true);
+    seen.add(Math.round(scrolled));
+  }
+  // Six measures take two or three lines.
+  expect(seen.size).toBeLessThanOrEqual(3);
+});
+
+test('keeps the place in the score without following the notes', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 480 });
+  await reachPractice(page);
+  await page.getByRole('switch', { name: 'Follow notes' }).click();
+  await page.getByRole('slider', { name: 'Position' }).fill('10.5');
+  await openButton(page).click();
+  await page.locator('.vf-note').last().waitFor();
+  await expect(page.locator('.vf-note').last()).toBeInViewport();
 });
