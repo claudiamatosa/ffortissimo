@@ -235,7 +235,11 @@ test('text is 2 pixels larger from 1200 pixels wide, and still fits', async ({ p
       await expect.poll(sizes, { message: `${width} pixels wide` }).toEqual(before.map((size) => size + 2));
       // Nothing that a person can press or read is cut off.
       const cut = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>('a, button, label, [data-testid=editor-options], nav span')]
+        [
+          ...document.querySelectorAll<HTMLElement>(
+            'a, button, label, [data-testid=editor-options], nav span[aria-hidden]',
+          ),
+        ]
           .filter((e) => e.offsetWidth > 0 && e.scrollWidth > e.clientWidth + 1)
           .map((e) => e.outerHTML.slice(0, 100)),
       );

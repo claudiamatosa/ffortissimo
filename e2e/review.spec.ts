@@ -140,10 +140,10 @@ test('puts buttons and badges in line with the letters of a title', async ({ pag
       [title, beside],
     );
   await reachReview(page);
-  expect(await offset('h1', '.heading__row > .button')).toBeLessThan(2.5);
+  expect(await offset('h1', 'h1 + button')).toBeLessThan(2.5);
   await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
   await page.getByTestId('difficulty').waitFor();
-  expect(await offset('.reader h2', '.reader header .badge')).toBeLessThan(1.5);
+  expect(await offset('#reader-title', '[data-testid=difficulty]')).toBeLessThan(1.5);
 });
 
 test('shows both score downloads in a section below the score, at every width', async ({ page }) => {

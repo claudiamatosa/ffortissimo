@@ -206,7 +206,7 @@ test('shows every empty measure, so notes can be added there', async ({ page }) 
   await score(page).press('ArrowLeft');
   await expect(panel(page)).toContainText('Measure 5');
   await expect(page.locator('[data-highlight=selected]')).toHaveCount(1);
-  const place = await page.locator('.selected-note .vf-note').boundingBox();
+  const place = await page.locator('[data-highlight=selected] .vf-note').boundingBox();
   await button(page, 'Add note').click();
   await page.mouse.click(place!.x + place!.width / 2, place!.y);
   await button(page, 'Select').click();

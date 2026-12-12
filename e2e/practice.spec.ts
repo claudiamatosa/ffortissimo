@@ -143,7 +143,7 @@ test('marks the beat while playing', async ({ page }) => {
   await reachPractice(page);
   const marker = page.getByTestId('beat-marker');
   await expect(marker).toHaveCount(0);
-  const beats = await recordText(page, '.beat-marker', 'data-beat');
+  const beats = await recordText(page, '[data-testid=beat-marker]', 'data-beat');
   await page.getByRole('button', { name: 'Play' }).click();
   await expect.poll(async () => (await beats()).join('')).toMatch(/^12341/);
   await page.getByRole('button', { name: 'Pause' }).click();
