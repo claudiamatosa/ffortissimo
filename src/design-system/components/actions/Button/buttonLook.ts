@@ -11,4 +11,9 @@ export interface ButtonLook {
 
 /** Shared by everything that looks like a button. */
 export const buttonClass = ({ appearance = 'secondary', size = 'default', className }: ButtonLook) =>
-  cx(styles.button, styles[appearance], size === 'large' && styles.large, className);
+  cx(
+    styles.button,
+    appearance === 'primary' ? styles.primary : styles.secondary,
+    size === 'large' && styles.large,
+    className,
+  );

@@ -102,8 +102,7 @@ test('highlights only the note being played', async () => {
   const at = (position?: number) => <ScoreView musicXml="<xml/>" label="Full score" position={position} />;
   const { container, rerender } = render(at(0 * 240));
   await resize(800);
-  const highlighted = () =>
-    [...container.querySelectorAll<SVGElement>('[data-highlight=current]')].map((n) => n.dataset.testid);
+  const highlighted = () => [...container.querySelectorAll<SVGElement>('[data-current]')].map((n) => n.dataset.testid);
   expect(highlighted()).toEqual(['note-0']);
   expect(container.querySelectorAll('[data-glow]')).toHaveLength(1);
   rerender(at(5 * 240));

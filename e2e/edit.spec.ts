@@ -142,7 +142,9 @@ test('plays from the selected note with the original recording', async ({ page }
   await button(page, 'Play from here').click();
   await expect(button(page, 'Pause')).toBeVisible();
   await expect(page.getByTestId('measure')).toContainText('Measure 2');
-  await expect(page.locator('[data-highlight=current]').first()).toBeVisible();
+  await expect(page.locator('[data-current]').first()).toBeVisible();
+  // Playback moves on from the note, which stays selected.
+  await expect(page.locator('[data-selected]:not([data-current])')).toHaveCount(1);
 });
 
 test('shows a volume only for the sounds that are heard', async ({ page }) => {
@@ -200,13 +202,13 @@ test('shows every empty measure, so notes can be added there', async ({ page }) 
     await button(page, 'Whole note').click();
     await score(page).press('Delete');
     await expect(panel(page)).toContainText(`Selected restMeasure ${measure} · Beat 1`);
-    await expect(page.locator('[data-highlight=selected]')).toHaveCount(1);
+    await expect(page.locator('[data-selected]')).toHaveCount(1);
     await score(page).press('ArrowRight');
   }
   await score(page).press('ArrowLeft');
   await expect(panel(page)).toContainText('Measure 5');
-  await expect(page.locator('[data-highlight=selected]')).toHaveCount(1);
-  const place = await page.locator('[data-highlight=selected] .vf-note').boundingBox();
+  await expect(page.locator('[data-selected]')).toHaveCount(1);
+  const place = await page.locator('[data-selected] .vf-note').boundingBox();
   await button(page, 'Add note').click();
   await page.mouse.click(place!.x + place!.width / 2, place!.y);
   await button(page, 'Select').click();
@@ -300,7 +302,7 @@ test('keeps the selection when the window changes size', async ({ page }) => {
   await page.setViewportSize({ width: width - 60, height });
   await page.waitForTimeout(300);
   await expect(panel(page)).toContainText('Selected note');
-  await expect(page.locator('[data-highlight=selected]')).toHaveCount(1);
+  await expect(page.locator('[data-selected]')).toHaveCount(1);
 });
 
 test('has speed, repeat and the beat marker while editing too', async ({ page }) => {
@@ -311,7 +313,7 @@ test('has speed, repeat and the beat marker while editing too', async ({ page })
   await expect(page.getByTestId('section-mark').first()).toBeAttached();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByText('Repeating measures 1–4')).toBeVisible();
-  await expect(page.locator('[data-highlight=current]').first()).toBeVisible();
+  await expect(page.locator('[data-current]').first()).toBeVisible();
   await expect(page.getByTestId('beat-marker')).toHaveCount(0);
   // Both settings belong to the song, so Practice has them as well.
   await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Practice' }).click();

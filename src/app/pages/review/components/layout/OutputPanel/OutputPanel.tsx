@@ -17,7 +17,7 @@ export function OutputPanel({ icon, eyebrow, title, badge, children }: OutputPan
   return (
     <section className={cx(shared.panel, styles.output)} aria-labelledby={id}>
       <header className={styles.header}>
-        <span className={cx(shared.tile, icon === 'wave' && shared.green)}>
+        <span className={cx(shared.tile, icon === 'wave' && shared.greenTile)}>
           <Icon name={icon} />
         </span>
         <div>

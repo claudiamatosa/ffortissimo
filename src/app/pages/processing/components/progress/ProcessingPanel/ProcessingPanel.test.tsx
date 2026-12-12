@@ -20,6 +20,7 @@ test('shows finished, current and waiting steps, and can be cancelled', async ()
       .getAllByRole('listitem')
       .map((li) => li.textContent?.match(/Complete|Done|Waiting|%/)?.[0]),
   ).toEqual(['Done', '%', 'Waiting', 'Waiting']);
+  expect(within(steps).getAllByRole('listitem')[1]).toHaveAttribute('aria-current', 'step');
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
   expect(screen.getByRole('log')).toHaveTextContent('The audio tools are ready');
   await user.click(screen.getByRole('button', { name: 'Cancel' }));

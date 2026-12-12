@@ -3,7 +3,7 @@ import { expect, test } from './test';
 
 test('follows the written notes during playback', async ({ page }) => {
   await reachPractice(page);
-  const current = page.locator('[data-highlight=current]');
+  const current = page.locator('[data-current]');
   await page.getByRole('button', { name: 'Play' }).click();
   await expect(current.first()).toBeVisible();
   const first = await current.first().getAttribute('id');
@@ -40,7 +40,7 @@ test('turns note following off', async ({ page }) => {
   await reachPractice(page);
   await page.getByRole('switch', { name: 'Follow notes' }).click();
   await page.getByRole('slider', { name: 'Position' }).fill('4');
-  await expect(page.locator('[data-highlight=current]')).toHaveCount(0);
+  await expect(page.locator('[data-current]')).toHaveCount(0);
 });
 
 test('keeps the difficulty when going back to review', async ({ page }) => {
@@ -61,7 +61,7 @@ test('starts from a note that is pressed, or chosen with the arrow keys', async 
   else await page.mouse.click(press.x, press.y);
   const place = page.getByTestId('measure');
   await expect(place).not.toContainText('Measure 1 of 6 · Beat 1');
-  await expect(page.locator('[data-highlight=current]')).toHaveCount(1);
+  await expect(page.locator('[data-current]')).toHaveCount(1);
   const chosen = await place.textContent();
   const time = await page.getByTestId('playback-time').textContent();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
@@ -133,7 +133,7 @@ test('hides the beat marker, and keeps following the notes', async ({ page }) =>
   await reachPractice(page);
   await page.getByRole('switch', { name: 'Beat marker' }).click();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(page.locator('[data-highlight=current]').first()).toBeVisible();
+  await expect(page.locator('[data-current]').first()).toBeVisible();
   await expect(page.getByTestId('beat-marker')).toHaveCount(0);
   await page.getByRole('switch', { name: 'Beat marker' }).click();
   await expect(page.getByTestId('beat-marker')).toHaveCount(1);

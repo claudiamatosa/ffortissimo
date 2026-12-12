@@ -46,6 +46,13 @@
   color: var(--action-secondary-text);
 }
 
+/* High-contrast modes drop backgrounds, so what is chosen needs an outline. */
+@media (forced-colors: active) {
+  .option input:checked + span {
+    outline: 2px solid Highlight;
+  }
+}
+
 .option input:focus-visible + span {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -89,12 +96,5 @@
   .segments span {
     display: grid;
     align-items: center;
-  }
-}
-
-/* High-contrast modes drop backgrounds, so what is chosen needs an outline. */
-@media (forced-colors: active) {
-  .option input:checked + span {
-    outline: 2px solid Highlight;
   }
 }

@@ -21,7 +21,7 @@ test('makes a score with the real audio models @real', async ({ page }) => {
   await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
   await page.getByRole('slider', { name: 'Position' }).fill('60');
   await page.getByRole('button', { name: 'Play' }).click();
-  await expect(page.locator('[data-highlight=current]').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-current]').first()).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: test.info().outputPath('practice.png') });
   await page.getByRole('link', { name: 'Edit', exact: true }).click();
   await page.locator('.vf-note').first().waitFor();

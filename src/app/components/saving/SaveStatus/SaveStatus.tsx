@@ -9,7 +9,10 @@ export function SaveStatus({ status }: { status: Status }) {
   const t = useT();
   const state = status === 'saved' || status === 'saving' ? status : 'problem';
   return (
-    <span className={cx(styles.saveStatus, styles[state])} data-testid="save-status">
+    <span
+      className={cx(styles.saveStatus, state === 'saved' && styles.saved, state === 'problem' && styles.problem)}
+      data-testid="save-status"
+    >
       <Icon name={state === 'problem' ? 'unsaved' : state} />
       {t(`save.${state}`)}
     </span>

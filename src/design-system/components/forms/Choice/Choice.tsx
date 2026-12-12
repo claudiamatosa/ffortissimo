@@ -23,7 +23,7 @@ export function Choice<T extends string>({
 }: ChoiceProps<T>) {
   const name = useId();
   return (
-    <fieldset className={cx(styles.choice, styles[layout], className)}>
+    <fieldset className={cx(styles.choice, layout === 'list' ? styles.list : styles.segments, className)}>
       <legend className={shared.visuallyHidden}>{label}</legend>
       {options.map((option) => (
         <label key={option.value} className={styles.option}>

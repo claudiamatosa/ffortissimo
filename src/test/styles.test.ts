@@ -21,14 +21,17 @@ const classesIn = (css: string) => {
   return new Set(selectors.flatMap((s) => [...s.matchAll(/\.([A-Za-z][\w-]*)/g)].map(([, name]) => name)));
 };
 
-/** What each file uses of each module: names, or the start of names it puts together, such as `columns${n}`. */
+/** Without comments, which can mention classes too. */
+const bare = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
+
+/** The classes each file uses of each module. */
 const uses = Object.entries(code).flatMap(([file, text]) =>
   [...text.matchAll(/^import (\w+) from '([^']+\.module\.css)';/gm)].map(([, name, from]) => ({
     file,
     sheet: from.startsWith('@/') ? from.replace('@/', '/src/') : join(dirname(file), from),
-    names: [...text.matchAll(new RegExp(`\\b${name}\\.(?!module)(\\w+)`, 'g'))].map((m) => m[1]),
-    // `styles[state]` can be any of them.
-    starts: [...text.matchAll(new RegExp(`\\b${name}\\[(?:\`(\\w*)|\\w)`, 'g'))].map((m) => m[1] ?? ''),
+    names: [...bare(text).matchAll(new RegExp(`\\b${name}\\.(?!module)(\\w+)`, 'g'))].map((m) => m[1]),
+    // Such as `styles[state]`, which no test can follow.
+    isLookedUp: new RegExp(`\\b${name}\\[`).test(bare(text)),
   })),
 );
 
@@ -47,16 +50,27 @@ test('uses only classes that exist', () => {
 test('has no classes that nothing uses', () => {
   const unused = modules.flatMap(([path, css]) => {
     const here = uses.filter(({ sheet }) => sheet === path);
-    const isUsed = (name: string) =>
-      here.some(({ names, starts }) => names.includes(name) || starts.some((start) => name.startsWith(start)));
+    const isUsed = (name: string) => here.some(({ names }) => names.includes(name));
     return [...classesIn(css)].filter((name) => !isUsed(name)).map((name) => `${path}: ${name}`);
   });
   expect(unused).toEqual([]);
 });
 
+test('names every class in full, so that the tests above see it', () => {
+  expect(uses.filter(({ isLookedUp }) => isLookedUp).map(({ file }) => file)).toEqual([]);
+});
+
 test('writes no class names as plain text', () => {
+  const PLAIN = [
+    /className=["`]/,
+    /className=\{[^}({]*(?:\? |: |&& |`)['"`][\w-]/,
+    /\bcx\([^)]*(?:\(|, |\? |: |&& )['"`][\w-]/,
+    /classList\.\w+\(/,
+    // Classes of the notation library start with vf-.
+    /(?:querySelector(?:All)?|closest|matches)(?:<\w+>)?\(\s*['"`][^'"`]*\.(?!vf-)[a-z]/,
+  ];
   const plain = Object.entries(code).flatMap(([file, text]) =>
-    [...text.matchAll(/className=(?:"|\{`)[^\n]*/g)].map(([found]) => `${file}: ${found}`),
+    PLAIN.flatMap((pattern) => bare(text).match(pattern)?.[0] ?? []).map((found) => `${file}: ${found}`),
   );
   expect(plain).toEqual([]);
 });

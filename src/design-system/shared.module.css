@@ -33,7 +33,7 @@
     color: var(--action-primary);
   }
 
-  .green {
+  .greenTile {
     background: var(--status-positive-background);
     color: var(--status-positive-text);
   }
@@ -58,14 +58,14 @@
     background: var(--surface-card);
   }
 
-  .practice {
+  .practiceColumns {
     grid-template-columns: minmax(0, 1fr) 274px;
     padding-bottom: var(--space-20);
   }
 
   /* The score stays in view beside a longer column of controls. */
   @media (min-width: 701px) {
-    .practice > :first-child {
+    .practiceColumns > :first-child {
       position: sticky;
       top: var(--space-16);
     }
@@ -77,19 +77,19 @@
     }
 
     .columns,
-    .practice {
+    .practiceColumns {
       grid-template-columns: minmax(0, 1fr) 242px;
       gap: var(--space-16);
     }
 
-    .review {
+    .reviewColumns {
       grid-template-columns: minmax(0, 1fr) 304px;
     }
   }
 
   /* Narrower than this, the score would have too little room beside the backing track. */
   @media (max-width: 800px) {
-    .review {
+    .reviewColumns {
       grid-template-columns: minmax(0, 1fr);
     }
   }
@@ -100,7 +100,7 @@
     }
 
     .columns,
-    .practice {
+    .practiceColumns {
       grid-template-columns: minmax(0, 1fr);
     }
   }

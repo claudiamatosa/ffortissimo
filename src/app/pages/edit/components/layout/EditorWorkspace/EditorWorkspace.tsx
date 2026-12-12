@@ -50,7 +50,7 @@ export function EditorWorkspace() {
 
   return (
     <>
-      <div className={cx(shared.columns, shared.practice)}>
+      <div className={cx(shared.columns, shared.practiceColumns)}>
         <section className={cx(shared.panel, styles.editor)} aria-label={t('workflow.edit')}>
           <div className={styles.options} data-testid="editor-options">
             <DifficultyChoice className={styles.difficulty} onChange={() => editor.select(undefined)} />

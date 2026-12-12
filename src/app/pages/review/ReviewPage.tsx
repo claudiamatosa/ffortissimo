@@ -25,7 +25,7 @@ export function ReviewPage() {
       titleActions={renameButton}
       intro={t(fromSheet ? 'review.sheetIntro' : 'review.intro')}
     >
-      <div className={cx(shared.columns, shared.review)}>
+      <div className={cx(shared.columns, shared.reviewColumns)}>
         <ScorePanel />
         <BackingPanel />
       </div>

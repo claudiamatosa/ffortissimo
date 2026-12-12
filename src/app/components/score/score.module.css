@@ -27,7 +27,7 @@
 }
 
 /* The notation library draws the notes, so highlight.ts marks them with attributes. */
-.view [data-highlight] :is(path, rect) {
+.view :is([data-current], [data-selected]) :is(path, rect) {
   fill: var(--score-current-note);
   stroke: var(--score-current-note);
 }

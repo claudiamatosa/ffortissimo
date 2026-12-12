@@ -52,7 +52,7 @@ test('tries the same song again after a failed download', async ({ page }) => {
 
 test('keeps a readable log of what has happened', async ({ page }) => {
   await openApp(page, 'slow');
-  const seen = await recordText(page, 'main ol li');
+  const seen = await recordText(page, '[data-testid=step]');
   await chooseFile(page);
   const log = page.getByRole('log', { name: 'What’s happening' });
   for (const entry of [

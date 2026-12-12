@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import { PlayButton } from './PlayButton';
+import styles from './PlayButton.module.css';
 
 test('swaps its picture when playing', () => {
   const { container, rerender } = render(<PlayButton surface="score" playing={false} aria-label="Play" />);
@@ -14,6 +15,7 @@ test('swaps its picture when playing', () => {
 test.each(['score', 'backing'] as const)('can be pressed on the %s surface', async (surface) => {
   const onClick = vi.fn();
   render(<PlayButton surface={surface} playing={false} aria-label="Play" onClick={onClick} />);
+  expect(screen.getByRole('button').classList.contains(styles.backing)).toBe(surface === 'backing');
   await userEvent.click(screen.getByRole('button'));
   expect(onClick).toHaveBeenCalledOnce();
 });

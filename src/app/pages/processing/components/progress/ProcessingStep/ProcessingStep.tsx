@@ -36,7 +36,11 @@ export function ProcessingStep({ step, state, fraction, seconds, pages }: Proces
     writing: '',
   }[step];
   return (
-    <li className={cx(styles.step, styles[state])} aria-current={state === 'current' ? 'step' : undefined}>
+    <li
+      data-testid="step"
+      className={cx(styles.step, state === 'done' && styles.done, state === 'current' && styles.current)}
+      aria-current={state === 'current' ? 'step' : undefined}
+    >
       <Icon name={state} className={styles.icon} />
       <strong>
         {t(`processing.${step}`)}

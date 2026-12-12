@@ -28,7 +28,7 @@ export function OutputOverview({ source = 'audio', children }: { source?: 'audio
       </section>
       <section className={cx(shared.panel, styles.deliverable)}>
         <p className={styles.marker}>
-          <span className={cx(shared.tile, shared.green)}>
+          <span className={cx(shared.tile, shared.greenTile)}>
             <Icon name="wave" />
           </span>
           02

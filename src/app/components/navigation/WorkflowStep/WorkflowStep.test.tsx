@@ -13,13 +13,13 @@ const show = (props: { to?: string; current?: 'step' | 'page' | false }) =>
   );
 const step = () => screen.getByRole('link', { name: 'Review' });
 
-test('goes to a page, and says when that page is open', () => {
+test('goes to a page, and is marked when that page is open', () => {
   show({ to: '/songs', current: 'page' });
   expect(step()).toHaveAttribute('href', '/songs');
   expect(step()).toHaveAttribute('aria-current', 'page');
 });
 
-test('says nothing more about a page that is not open', () => {
+test('has no mark when its page is not open', () => {
   show({ to: '/songs', current: false });
   expect(step()).not.toHaveAttribute('aria-current');
 });

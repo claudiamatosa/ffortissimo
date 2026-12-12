@@ -31,7 +31,7 @@ export function PracticePage() {
       title={t('practice.title', { title: project.title })}
       intro={t('practice.intro')}
     >
-      <div className={cx(shared.columns, shared.practice)}>
+      <div className={cx(shared.columns, shared.practiceColumns)}>
         <ScoreReader
           position={written}
           playing={playback.playing}

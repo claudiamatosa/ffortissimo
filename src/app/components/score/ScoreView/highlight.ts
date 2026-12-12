@@ -3,7 +3,8 @@ export const bodyOf = (element: SVGGElement) => element.querySelector<SVGGElemen
 
 /** Draws a box behind a note. Returns how to take it away. */
 export function highlight(element: SVGGElement, kind: 'current' | 'selected') {
-  element.dataset.highlight = kind;
+  // One attribute for each kind, as the selected note can also be the one that is played.
+  element.toggleAttribute(`data-${kind}`, true);
   const box = bodyOf(element).getBBox();
   const glow = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
   const shape = {
@@ -17,7 +18,7 @@ export function highlight(element: SVGGElement, kind: 'current' | 'selected') {
   for (const [name, value] of Object.entries(shape)) glow.setAttribute(name, String(value));
   element.before(glow);
   return () => {
-    delete element.dataset.highlight;
+    element.removeAttribute(`data-${kind}`);
     glow.remove();
   };
 }
