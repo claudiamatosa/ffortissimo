@@ -1,0 +1,9 @@
+.notePanel {
+  gap: var(--space-12);
+  justify-items: stretch;
+}
+
+.notePanel header {
+  display: grid;
+  gap: var(--space-4);
+}

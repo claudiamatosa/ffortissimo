@@ -1,0 +1,54 @@
+/* What the reader, the preview and the editor share. */
+
+.viewport {
+  position: relative;
+  height: max(420px, calc(100vh - 404px));
+  overflow: auto;
+  padding: var(--space-16);
+  background: var(--surface-segmented-control);
+}
+
+.viewport > * {
+  max-width: 760px;
+  margin: auto;
+}
+
+@media (max-width: 700px) {
+  .viewport {
+    height: 420px;
+    padding: var(--space-10);
+  }
+}
+
+.view {
+  min-height: 120px;
+  /* A centred sheet is as wide as this, so part of the empty side is outside. */
+  overflow-x: clip;
+}
+
+/* The notation library draws the notes, so highlight.ts marks them with attributes. */
+.view [data-highlight] :is(path, rect) {
+  fill: var(--score-current-note);
+  stroke: var(--score-current-note);
+}
+
+.view [data-glow] {
+  fill: var(--score-current-note-background);
+}
+
+.view [data-glow='selected'] {
+  stroke: var(--action-primary);
+  stroke-width: 1.5;
+}
+
+/* The pitch beside a note that is selected, dragged or being placed. */
+.pitchLabel {
+  position: absolute;
+  translate: -50% calc(-100% - 12px);
+  padding: 2px 6px;
+  border-radius: var(--radius-3);
+  background: var(--surface-sidebar);
+  font: var(--type-label-action);
+  color: var(--text-on-action);
+  pointer-events: none;
+}

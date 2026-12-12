@@ -3,8 +3,8 @@ import type { Playback } from '@/core/audio/usePlayback';
 import { PlayButton } from '@/design-system/components/actions/PlayButton/PlayButton';
 import { useT } from '@/i18n/useT';
 import { formatTime } from '@/shared/format';
+import styles from './AudioPlayer.module.css';
 import { BARS, waveformPeaks } from './waveformPeaks';
-import './AudioPlayer.css';
 
 export function AudioPlayer({
   title,
@@ -20,12 +20,12 @@ export function AudioPlayer({
   const { position, duration, playing, toggle, seek } = playback;
   const played = duration ? position / duration : 0;
   return (
-    <section className="player" aria-label={title}>
-      <p className="player__header">
+    <section className={styles.player} aria-label={title}>
+      <p className={styles.header}>
         <strong>{title}</strong>
         <span>{t('player.stereo')}</span>
       </p>
-      <div className="player__wave">
+      <div className={styles.wave}>
         <svg viewBox={`0 0 ${BARS * 4} 80`} preserveAspectRatio="none" aria-hidden="true">
           {peaks.map((p, i) => {
             const height = Math.max(2, p * 72);
@@ -33,7 +33,7 @@ export function AudioPlayer({
               <rect
                 // biome-ignore lint/suspicious/noArrayIndexKey: a bar is its place in the track.
                 key={i}
-                className={i / BARS < played ? 'played' : ''}
+                data-played={i / BARS < played || undefined}
                 x={i * 4}
                 y={40 - height / 2}
                 width={2}
@@ -54,12 +54,12 @@ export function AudioPlayer({
           onChange={(e) => seek(Number(e.target.value))}
         />
       </div>
-      <p className="player__scale" aria-hidden="true">
+      <p className={styles.scale} aria-hidden="true">
         {[0, 1, 2, 3].map((i) => (
           <span key={i}>{formatTime((duration * i) / 3)}</span>
         ))}
       </p>
-      <div className="player__controls">
+      <div className={styles.controls}>
         <PlayButton
           surface="backing"
           playing={playing}

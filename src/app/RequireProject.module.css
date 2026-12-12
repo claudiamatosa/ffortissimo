@@ -1,0 +1,7 @@
+/* While a song is read from the library. */
+.opening {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  color: var(--text-secondary);
+}

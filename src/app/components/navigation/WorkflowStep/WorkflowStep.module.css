@@ -1,0 +1,76 @@
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  width: 100%;
+  padding: 9px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: var(--radius-3);
+  background: none;
+  font:
+    500 calc(0.8125rem + var(--text-larger)) / 1.4 'Inter Variable',
+    sans-serif;
+  color: inherit;
+  text-decoration: none;
+}
+
+.step:not(.disabled, .current):hover {
+  background: var(--nav-hover-background);
+}
+
+.current {
+  border-left-color: var(--accent-brass-rule);
+  background: var(--nav-selected-background);
+  color: var(--text-on-action);
+  font-weight: 600;
+  cursor: default;
+}
+
+.disabled {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: var(--radius-3);
+  font-size: calc(0.625rem + var(--text-larger));
+  font-weight: 700;
+  background: var(--nav-step-background);
+}
+
+.disabled .number {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--nav-step-background);
+}
+
+.current .number {
+  background: var(--nav-step-active-background);
+  color: var(--nav-step-active-text);
+}
+
+@media (max-width: 700px) {
+  .step {
+    gap: var(--space-6);
+    padding-inline: var(--space-4);
+  }
+}
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .step {
+    min-height: 44px;
+  }
+}
+
+/* High-contrast modes drop backgrounds, so what is chosen needs an outline. */
+@media (forced-colors: active) {
+  .current {
+    outline: 2px solid Highlight;
+  }
+}

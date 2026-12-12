@@ -1,0 +1,46 @@
+.editor {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  height: max(520px, calc(100vh - 303px));
+}
+
+.options {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8) var(--space-14);
+  padding: var(--space-10) var(--space-16);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.options .difficulty {
+  flex: 0 1 318px;
+}
+
+.options .zoom {
+  margin-left: auto;
+}
+
+/* Without room for one row, changes and zoom share a second one. */
+@container (max-width: 620px) {
+  .options {
+    flex-wrap: wrap;
+  }
+
+  .options .difficulty {
+    flex-basis: 100%;
+  }
+}
+
+.editor .viewport {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+/* The steps are above the page here, which leaves less height. */
+@media (max-width: 1000px) {
+  .editor {
+    height: max(520px, calc(100vh - 430px));
+  }
+}

@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { scorePdf } from '@/app/pages/review/scorePdf';
 import { useOpenProject } from '@/core/project/projectStore';
 import { Button } from '@/design-system/components/actions/Button/Button';
+import shared from '@/design-system/shared.module.css';
 import { keyName, useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 import { download } from '@/shared/download';
 import { fileSlug } from '@/shared/format';
-import './ScoreExports.css';
+import styles from './ScoreExports.module.css';
 
 const MUSICXML_TYPE = 'application/vnd.recordare.musicxml+xml';
 
@@ -27,9 +29,9 @@ export function ScoreExports() {
   };
 
   return (
-    <section className="score-exports" aria-labelledby="score-exports-title">
+    <section className={styles.scoreExports} aria-labelledby="score-exports-title">
       <h3 id="score-exports-title">{t('review.download')}</h3>
-      <div className="score-exports__row">
+      <div className={styles.row}>
         <p>
           <strong>
             {t('score.clef', {
@@ -40,20 +42,27 @@ export function ScoreExports() {
           </strong>
           <span>{t(fromSheet ? 'score.asWritten' : 'score.line')}</span>
         </p>
-        <div className="actions">
+        <div className={cx(shared.actions, styles.actions)}>
           <Button
+            className={styles.button}
             icon="download"
             onClick={() => download(`${name}.musicxml`, new Blob([musicXml], { type: MUSICXML_TYPE }))}
           >
             {t('review.musicXml')}
           </Button>
-          <Button appearance="primary" icon="download" disabled={pdf === 'working'} onClick={() => void savePdf()}>
+          <Button
+            className={styles.button}
+            appearance="primary"
+            icon="download"
+            disabled={pdf === 'working'}
+            onClick={() => void savePdf()}
+          >
             {t('review.pdf')}
           </Button>
         </div>
       </div>
       {pdf === 'failed' && (
-        <p role="alert" className="score-exports__error">
+        <p role="alert" className={styles.error}>
           {t('review.pdfFailed')}
         </p>
       )}

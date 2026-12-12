@@ -10,7 +10,9 @@ import { SpeedPanel } from '@/app/components/playback/SpeedPanel/SpeedPanel';
 import { Transport } from '@/app/components/playback/Transport/Transport';
 import { useScorePlayback } from '@/app/hooks/useScorePlayback';
 import { useOpenProject } from '@/core/project/projectStore';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 import { FollowNotes } from './components/playback/FollowNotes/FollowNotes';
 import { ScoreReader } from './components/score/ScoreReader/ScoreReader';
 
@@ -29,7 +31,7 @@ export function PracticePage() {
       title={t('practice.title', { title: project.title })}
       intro={t('practice.intro')}
     >
-      <div className="columns columns--practice">
+      <div className={cx(shared.columns, shared.practice)}>
         <ScoreReader
           position={written}
           playing={playback.playing}

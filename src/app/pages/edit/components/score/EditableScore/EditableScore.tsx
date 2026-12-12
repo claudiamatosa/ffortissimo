@@ -5,6 +5,7 @@ import { anchorAt, measureAt, type Point, placeAt, positionAt } from '@/app/comp
 import { highlight, keepInView } from '@/app/components/score/ScoreView/highlight';
 import { useAnchors } from '@/app/components/score/ScoreView/useAnchors';
 import { type DrawnItem, useDrawnScore } from '@/app/components/score/ScoreView/useDrawnScore';
+import scoreStyles from '@/app/components/score/score.module.css';
 import { ScoreDraft } from '@/app/pages/edit/components/score/ScoreDraft/ScoreDraft';
 import { SpanHandle } from '@/app/pages/edit/components/score/SpanHandle/SpanHandle';
 import { useItemText } from '@/app/pages/edit/useItemText';
@@ -14,9 +15,10 @@ import { beatAt } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import { shiftPitch, staffPlace } from '@/core/score/spelling';
 import type { Span } from '@/core/score/types';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
-import '@/app/components/score/ScoreView/ScoreView.css';
-import './EditableScore.css';
+import { cx } from '@/shared/cx';
+import styles from './EditableScore.module.css';
 
 interface EditableScoreProps {
   editor: ScoreEditor;
@@ -194,11 +196,11 @@ export function EditableScore({ editor, zoom, playing, beatMarker = true, marked
   const dragged = note && drag && (drag.steps ? shiftPitch(note, drag.steps, score.key.fifths) : note);
 
   return (
-    <div className="editable-score">
+    <div>
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: an application handles its own input. */}
       <div
         ref={canvas}
-        className={`editable-score__canvas ${draft ? 'editable-score__canvas--adding' : ''}`}
+        className={cx(styles.canvas, draft && styles.adding)}
         role="application"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys work on the score itself.
         tabIndex={0}
@@ -209,16 +211,16 @@ export function EditableScore({ editor, zoom, playing, beatMarker = true, marked
         onPointerCancel={cancel}
         onKeyDown={onKeyDown}
       >
-        <div ref={host} className="score-view" aria-hidden="true" />
+        <div ref={host} className={scoreStyles.view} data-testid="score-view" aria-hidden="true" />
         {selected && !draft && (
           <span
-            className="editable-score__grip"
+            className={styles.grip}
             style={{ left: selected.x, top: selected.top, height: selected.bottom - selected.top }}
           />
         )}
         {selected && dragged && (
           <strong
-            className="editable-score__label"
+            className={scoreStyles.pitchLabel}
             style={{ left: selected.x + drag.by.x, top: selected.top + drag.by.y }}
           >
             {text.pitch(dragged.midi, dragged.alter)}
@@ -247,7 +249,7 @@ export function EditableScore({ editor, zoom, playing, beatMarker = true, marked
             );
           })}
       </div>
-      <p className="visually-hidden" aria-live="polite">
+      <p className={shared.visuallyHidden} aria-live="polite">
         {item && text.describe(item)}
       </p>
     </div>

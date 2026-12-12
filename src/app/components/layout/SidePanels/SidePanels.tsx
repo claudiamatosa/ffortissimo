@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import './SidePanels.css';
+import styles from './SidePanels.module.css';
 
 /** The column beside a full score, on practice and edit. */
 export function SidePanels({ children }: { children: ReactNode }) {
-  return <div className="side-panels">{children}</div>;
+  return <div className={styles.sidePanels}>{children}</div>;
 }

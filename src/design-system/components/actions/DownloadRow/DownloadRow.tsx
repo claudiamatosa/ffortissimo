@@ -1,5 +1,6 @@
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
-import './DownloadRow.css';
+import { cx } from '@/shared/cx';
+import styles from './DownloadRow.module.css';
 
 interface DownloadRowProps {
   label: string;
@@ -13,7 +14,7 @@ export function DownloadRow({ label, name, primary, onClick }: DownloadRowProps)
   return (
     <button
       type="button"
-      className={`download-row ${primary ? 'download-row--primary' : ''}`}
+      className={cx(styles.downloadRow, primary && styles.primary)}
       aria-label={name}
       onClick={onClick}
     >

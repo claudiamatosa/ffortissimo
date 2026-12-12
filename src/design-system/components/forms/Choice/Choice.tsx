@@ -1,5 +1,7 @@
 import { useId } from 'react';
-import './Choice.css';
+import shared from '@/design-system/shared.module.css';
+import { cx } from '@/shared/cx';
+import styles from './Choice.module.css';
 
 interface ChoiceProps<T extends string> {
   label: string;
@@ -8,15 +10,23 @@ interface ChoiceProps<T extends string> {
   onChange: (value: T) => void;
   /** Segments sit side by side; list stacks radio buttons. */
   layout?: 'segments' | 'list';
+  className?: string;
 }
 
-export function Choice<T extends string>({ label, options, value, onChange, layout = 'segments' }: ChoiceProps<T>) {
+export function Choice<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  layout = 'segments',
+  className,
+}: ChoiceProps<T>) {
   const name = useId();
   return (
-    <fieldset className={`choice choice--${layout}`}>
-      <legend className="visually-hidden">{label}</legend>
+    <fieldset className={cx(styles.choice, styles[layout], className)}>
+      <legend className={shared.visuallyHidden}>{label}</legend>
       {options.map((option) => (
-        <label key={option.value} className="choice__option">
+        <label key={option.value} className={styles.option}>
           <input
             type="radio"
             name={name}

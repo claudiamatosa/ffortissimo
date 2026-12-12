@@ -3,7 +3,7 @@ export const bodyOf = (element: SVGGElement) => element.querySelector<SVGGElemen
 
 /** Draws a box behind a note. Returns how to take it away. */
 export function highlight(element: SVGGElement, kind: 'current' | 'selected') {
-  element.classList.add(`${kind}-note`);
+  element.dataset.highlight = kind;
   const box = bodyOf(element).getBBox();
   const glow = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
   const shape = {
@@ -12,19 +12,19 @@ export function highlight(element: SVGGElement, kind: 'current' | 'selected') {
     width: box.width + 10,
     height: box.height + 12,
     rx: 4,
-    class: `note-glow note-glow--${kind}`,
+    'data-glow': kind,
   };
   for (const [name, value] of Object.entries(shape)) glow.setAttribute(name, String(value));
   element.before(glow);
   return () => {
-    element.classList.remove(`${kind}-note`);
+    delete element.dataset.highlight;
     glow.remove();
   };
 }
 
 /** Scrolls only the score's own viewport, never the page. */
 export function keepInView(element: Element) {
-  const viewport = element.closest('.score-viewport');
+  const viewport = element.closest('[data-score-viewport]');
   if (!viewport) return;
   const note = element.getBoundingClientRect();
   const frame = viewport.getBoundingClientRect();

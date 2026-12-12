@@ -1,0 +1,19 @@
+.saveProblem {
+  padding: 0 var(--space-36) var(--space-16);
+}
+
+.saveProblem .notice {
+  padding: var(--space-24);
+}
+
+@media (max-width: 1000px) {
+  .saveProblem {
+    padding-inline: var(--space-24);
+  }
+}
+
+@media (max-width: 700px) {
+  .saveProblem {
+    padding-inline: var(--space-16);
+  }
+}

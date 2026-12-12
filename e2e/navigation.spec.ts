@@ -70,7 +70,7 @@ test.describe('with a broken page', { tag: '@chrome' }, () => {
 test('skips to the content from the keyboard', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Phones have no keyboard');
   await reachReview(page);
-  await page.locator('.skip-link').focus();
+  await page.locator('a[href="#content"]').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
   await expect(page).toHaveURL(/review$/);

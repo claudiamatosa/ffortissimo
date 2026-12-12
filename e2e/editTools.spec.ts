@@ -65,7 +65,7 @@ test('adds and removes every symbol', async ({ page }) => {
   await reachEditor(page);
   await choose(page);
   await page.getByRole('tab', { name: 'Symbols' }).click();
-  const tools = panel(page).locator('.editor-tool[aria-pressed]');
+  const tools = panel(page).locator('button[aria-pressed]');
   const names = await tools.evaluateAll((all) => all.map((tool) => tool.ariaLabel!));
   expect(names).toHaveLength(25);
   for (const name of names) {
@@ -98,7 +98,7 @@ test.describe('signs', () => {
     await reachEditor(page);
     await choose(page);
     await page.getByRole('tab', { name: 'Repeats' }).click();
-    const tools = panel(page).locator('.editor-tool[aria-pressed]');
+    const tools = panel(page).locator('button[aria-pressed]');
     const names = await tools.evaluateAll((all) => all.map((tool) => tool.ariaLabel!));
     expect(names).toHaveLength(16);
     for (const name of names) {
@@ -158,7 +158,7 @@ test('adds notes and rests of any length with the keyboard alone', async ({ page
   await button(page, 'Add note').click();
   for (const name of ['Whole note', 'Half note', 'Eighth note', 'Sixteenth note', 'Quarter note', 'Dotted', 'Sharp']) {
     await button(page, name).click();
-    await expect(page.locator('.score-draft').first()).toBeVisible();
+    await expect(page.getByTestId('score-draft').first()).toBeVisible();
   }
   await button(page, 'Dotted').click();
   await score(page).focus();
@@ -173,7 +173,7 @@ test('adds notes and rests of any length with the keyboard alone', async ({ page
   await button(page, 'Add rest').click();
   for (const name of ['Whole rest', 'Half rest', 'Eighth rest', 'Sixteenth rest', 'Quarter rest', 'Dotted']) {
     await button(page, name).click();
-    await expect(page.locator('.score-draft').first()).toBeVisible();
+    await expect(page.getByTestId('score-draft').first()).toBeVisible();
   }
   await score(page).press('Enter');
   await expect(changes(page)).toHaveText('3 changes');

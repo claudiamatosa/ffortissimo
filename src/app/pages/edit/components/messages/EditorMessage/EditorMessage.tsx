@@ -1,7 +1,8 @@
 import type { ScoreEditor } from '@/app/pages/edit/useScoreEditor';
 import { Button } from '@/design-system/components/actions/Button/Button';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
-import './EditorMessage.css';
+import styles from './EditorMessage.module.css';
 
 /** Below the score, so it never moves the notes. Says what a change did, or what to do next. */
 export function EditorMessage({ editor }: { editor: ScoreEditor }) {
@@ -11,16 +12,24 @@ export function EditorMessage({ editor }: { editor: ScoreEditor }) {
   return (
     <div role="status">
       {text && (
-        <div className="editor-message">
+        <div className={styles.editorMessage}>
           <p>{text}</p>
-          <div className="actions">
+          <div className={shared.actions}>
             {offersBacking && (
-              <Button appearance="primary" onClick={adjustBacking}>
+              <Button className={styles.button} appearance="primary" onClick={adjustBacking}>
                 {t('followScore.adjust')}
               </Button>
             )}
-            {message && <Button onClick={undo}>{t('history.undo')}</Button>}
-            {draft && <Button onClick={stopAdding}>{t('message.done')}</Button>}
+            {message && (
+              <Button className={styles.button} onClick={undo}>
+                {t('history.undo')}
+              </Button>
+            )}
+            {draft && (
+              <Button className={styles.button} onClick={stopAdding}>
+                {t('message.done')}
+              </Button>
+            )}
           </div>
         </div>
       )}

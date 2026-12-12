@@ -1,8 +1,10 @@
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
+import { WorkflowStep } from '@/app/components/navigation/WorkflowStep/WorkflowStep';
 import { PATHS, songPath } from '@/app/paths';
 import { useProjectStore } from '@/core/project/projectStore';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
-import './WorkflowNav.css';
+import styles from './WorkflowNav.module.css';
 
 const STEPS = [
   { page: 'import', label: 'workflow.import', shortLabel: 'workflow.importShort' },
@@ -20,41 +22,22 @@ export function WorkflowNav() {
   const current = pathname === PATHS.processing ? PATHS.import : pathname;
   return (
     <nav aria-label={t('workflow.heading')}>
-      <ol className="workflow">
+      <ol className={styles.workflow}>
         {STEPS.map(({ page, label, shortLabel }, i) => {
-          const path = page === 'import' ? PATHS.import : id && songPath(id, page);
+          const path = page === 'import' ? PATHS.import : id === undefined ? undefined : songPath(id, page);
           const isCurrent = path === current;
           const done = page === 'import' && id && !isCurrent;
-          const content = (
-            <>
-              <span className="workflow__number" aria-hidden="true">
-                {done ? '✓' : `0${i + 1}`}
-              </span>
-              <span className="workflow__label" aria-hidden="true">
-                {t(label)}
-              </span>
-              <span className="workflow__short" aria-hidden="true">
-                {t(shortLabel)}
-              </span>
-              <span className="visually-hidden">{t(label)}</span>
-            </>
-          );
           return (
             <li key={page}>
-              {path ? (
-                <Link
-                  to={path}
-                  className={`workflow__step ${isCurrent ? 'workflow__step--current' : ''}`}
-                  aria-current={isCurrent ? 'step' : undefined}
-                >
-                  {content}
-                </Link>
-              ) : (
-                // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: a step that is not open yet has nowhere to go.
-                <span className="workflow__step workflow__step--disabled" role="link" aria-disabled="true">
-                  {content}
+              <WorkflowStep to={path} current={isCurrent && 'step'} marker={done ? '✓' : `0${i + 1}`}>
+                <span className={styles.label} aria-hidden="true">
+                  {t(label)}
                 </span>
-              )}
+                <span className={styles.short} aria-hidden="true">
+                  {t(shortLabel)}
+                </span>
+                <span className={shared.visuallyHidden}>{t(label)}</span>
+              </WorkflowStep>
             </li>
           );
         })}

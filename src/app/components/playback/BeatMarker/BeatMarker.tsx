@@ -1,7 +1,7 @@
 import { type Anchor, xOf } from '@/app/components/score/ScoreView/geometry';
 import type { DrawnMeasure } from '@/app/components/score/ScoreView/useDrawnScore';
 import { TICKS_PER_QUARTER } from '@/core/score/ticks';
-import './BeatMarker.css';
+import styles from './BeatMarker.module.css';
 
 /** How far the band reaches past the middle of the first note, in staff line gaps. */
 const MARGIN = 1;
@@ -26,7 +26,7 @@ export function BeatMarker({ position, measures, anchors, beat = TICKS_PER_QUART
   const right = end >= measure.end ? measure.right : xOf(measure, anchors, end) - MARGIN * gap;
   return (
     <span
-      className="beat-marker"
+      className={styles.beatMarker}
       data-testid="beat-marker"
       data-beat={(start - measure.start) / beat + 1}
       style={{ left, width: Math.max(gap, right - left), top: top - gap, height: 6 * gap }}

@@ -5,6 +5,7 @@ import { ToolCredits } from '@/app/pages/processing/components/credits/ToolCredi
 import { ProcessingPanel } from '@/app/pages/processing/components/progress/ProcessingPanel/ProcessingPanel';
 import { PATHS } from '@/app/paths';
 import { useProjectStore } from '@/core/project/projectStore';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 import { formatTime } from '@/shared/format';
 
@@ -24,7 +25,7 @@ export function ProcessingPage() {
       songTitle
       intro={t(job.sheet ? 'processing.readIntro' : 'processing.intro')}
     >
-      <div className="columns">
+      <div className={shared.columns}>
         <ProcessingPanel
           details={
             job.sheet && progress.pages

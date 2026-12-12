@@ -1,0 +1,44 @@
+.editorTool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-3);
+  background: none;
+  color: var(--action-secondary-text);
+}
+
+.outlined {
+  border-color: var(--border-control);
+  background: var(--surface-card);
+}
+
+.editorTool:hover {
+  background: var(--action-secondary-hover);
+}
+
+.editorTool[aria-pressed='true'] {
+  border-color: var(--action-primary);
+  background: var(--surface-option-selected);
+}
+
+.editorTool:disabled {
+  background: none;
+  opacity: 0.35;
+}
+
+.words {
+  font: var(--type-label-action);
+  font-style: italic;
+}
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .editorTool {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

@@ -1,12 +1,12 @@
 import type { LogEntry } from '@/core/engine/types';
 import { useT } from '@/i18n/useT';
-import './ActivityLog.css';
+import styles from './ActivityLog.module.css';
 
 /** What has been done so far, in plain words. */
 export function ActivityLog({ entries }: { entries: LogEntry[] }) {
   const t = useT();
   return (
-    <section className="activity">
+    <section className={styles.activity}>
       <h3 id="activity-title">{t('processing.activity')}</h3>
       <div role="log" aria-labelledby="activity-title">
         <ol>

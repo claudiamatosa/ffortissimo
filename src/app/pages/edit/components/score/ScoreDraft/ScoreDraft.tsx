@@ -1,13 +1,15 @@
 import { type Anchor, heightOf, xOf } from '@/app/components/score/ScoreView/geometry';
 import type { DrawnMeasure } from '@/app/components/score/ScoreView/useDrawnScore';
+import scoreStyles from '@/app/components/score/score.module.css';
 import { DraftNote } from '@/app/pages/edit/components/score/DraftNote/DraftNote';
 import { DraftRest } from '@/app/pages/edit/components/score/DraftRest/DraftRest';
 import { useItemText } from '@/app/pages/edit/useItemText';
 import { type Draft, draftPitch, MIDDLE_LINE } from '@/app/pages/edit/useScoreEditor';
 import { useOpenProject } from '@/core/project/projectStore';
-import { useT } from '@/i18n/useT';
-import './ScoreDraft.css';
 import { SIXTEENTH } from '@/core/score/ticks';
+import shared from '@/design-system/shared.module.css';
+import { useT } from '@/i18n/useT';
+import styles from './ScoreDraft.module.css';
 
 /** Room around the symbol for stems, flags and accidentals, in staff line gaps. */
 const ROOM = 5;
@@ -33,7 +35,8 @@ export function ScoreDraft({ draft, measures, anchors }: ScoreDraftProps) {
   return (
     <>
       <svg
-        className="score-draft"
+        className={styles.scoreDraft}
+        data-testid="score-draft"
         style={{ left, top }}
         width={2 * ROOM * measure.gap}
         height={2 * ROOM * measure.gap}
@@ -46,9 +49,9 @@ export function ScoreDraft({ draft, measures, anchors }: ScoreDraftProps) {
           <DraftNote length={draft.length / SIXTEENTH} alter={draft.alter} height={draft.place - MIDDLE_LINE} />
         )}
       </svg>
-      <strong className="editable-score__label" style={{ left, top: Math.min(top, measure.top) }} role="status">
+      <strong className={scoreStyles.pitchLabel} style={{ left, top: Math.min(top, measure.top) }} role="status">
         {isRest ? t('ghost.rest') : text.pitch(midi, alter)}
-        <span className="visually-hidden">, {text.place(draft.start)}</span>
+        <span className={shared.visuallyHidden}>, {text.place(draft.start)}</span>
       </strong>
     </>
   );

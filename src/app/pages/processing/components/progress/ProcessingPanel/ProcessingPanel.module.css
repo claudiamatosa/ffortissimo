@@ -1,0 +1,39 @@
+.processing {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-20);
+  padding: var(--space-24);
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+}
+
+.processing > * {
+  width: 100%;
+}
+
+.processing > .cancel {
+  width: auto;
+}
+
+.processing h2 {
+  font-size: calc(1.5rem + var(--text-larger));
+}
+
+.overall {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.overall p {
+  display: flex;
+  justify-content: space-between;
+}
+
+.overall strong {
+  color: var(--action-secondary-text);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-4);
+}

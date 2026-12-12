@@ -1,7 +1,9 @@
 import { AppShell } from '@/app/components/layout/AppShell/AppShell';
 import { useSongRename } from '@/app/hooks/useSongRename';
 import { useOpenProject } from '@/core/project/projectStore';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 import { BackingPanel } from './components/backing/BackingPanel/BackingPanel';
 import { ScorePanel } from './components/score/ScorePanel/ScorePanel';
 
@@ -23,7 +25,7 @@ export function ReviewPage() {
       titleActions={renameButton}
       intro={t(fromSheet ? 'review.sheetIntro' : 'review.intro')}
     >
-      <div className="columns columns--review">
+      <div className={cx(shared.columns, shared.review)}>
         <ScorePanel />
         <BackingPanel />
       </div>

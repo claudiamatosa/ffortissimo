@@ -5,8 +5,9 @@ import { VALUES } from '@/core/score/items';
 import { spell } from '@/core/score/spelling';
 import type { Alter } from '@/core/score/types';
 import { EditorTool } from '@/design-system/components/editor/EditorTool/EditorTool';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
-import './EditorToolbar.css';
+import styles from './EditorToolbar.module.css';
 
 const LENGTHS = [
   [3840, 'whole', 'rest-whole'],
@@ -40,13 +41,13 @@ export function EditorToolbar({ editor }: { editor: ScoreEditor }) {
   const alter: Alter | undefined = note ? spell(note.midi, score.key.fifths, note.alter).alter : draft?.alter;
 
   return (
-    <section className="editor-toolbar" aria-label={t('edit.toolbar')}>
+    <section className={styles.editorToolbar} aria-label={t('edit.toolbar')}>
       <div>
         <EditorTool icon="undo" label={t('history.undo')} disabled={!canUndo} onClick={editor.undo} />
         <EditorTool icon="redo" label={t('history.redo')} disabled={!canRedo} onClick={editor.redo} />
       </div>
       <fieldset>
-        <legend className="visually-hidden">{t('edit.mode')}</legend>
+        <legend className={shared.visuallyHidden}>{t('edit.mode')}</legend>
         <EditorTool icon="cursor" label={t('edit.select')} selected={!draft} onClick={editor.stopAdding} />
         <EditorTool
           icon="add-note"
@@ -62,7 +63,7 @@ export function EditorToolbar({ editor }: { editor: ScoreEditor }) {
         />
       </fieldset>
       <fieldset>
-        <legend className="visually-hidden">{t('edit.length')}</legend>
+        <legend className={shared.visuallyHidden}>{t('edit.length')}</legend>
         {LENGTHS.map(([value, icon, restIcon]) => (
           <EditorTool
             key={value}
@@ -82,7 +83,7 @@ export function EditorToolbar({ editor }: { editor: ScoreEditor }) {
         />
       </fieldset>
       <fieldset>
-        <legend className="visually-hidden">{t('edit.accidental')}</legend>
+        <legend className={shared.visuallyHidden}>{t('edit.accidental')}</legend>
         {ACCIDENTALS.map(([value, icon]) => (
           <EditorTool
             key={value}

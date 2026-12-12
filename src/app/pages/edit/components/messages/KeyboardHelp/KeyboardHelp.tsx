@@ -1,5 +1,5 @@
 import { useT } from '@/i18n/useT';
-import './KeyboardHelp.css';
+import styles from './KeyboardHelp.module.css';
 
 const KEYS = [
   ['← →', 'panel.keyChoose'],
@@ -11,7 +11,7 @@ const KEYS = [
 export function KeyboardHelp() {
   const t = useT();
   return (
-    <dl className="keyboard-help">
+    <dl className={styles.keyboardHelp}>
       {KEYS.map(([keys, action]) => (
         <div key={keys}>
           <dt translate="no">{keys}</dt>

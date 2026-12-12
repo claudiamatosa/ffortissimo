@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import '@/app/pages/processing/components/progress/ProcessingPanel/ProcessingPanel.css';
 import { ActivityLog } from './ActivityLog';
 
 export default { title: 'Pages/Processing/Progress/ActivityLog' } satisfies Meta;

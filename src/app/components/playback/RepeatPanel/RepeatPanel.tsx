@@ -3,7 +3,9 @@ import { useOpenProject } from '@/core/project/projectStore';
 import type { Section } from '@/core/score/section';
 import { EditorStepper } from '@/design-system/components/editor/EditorStepper/EditorStepper';
 import { Choice } from '@/design-system/components/forms/Choice/Choice';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 
 const CHOICES = ['off', 'whole', 'section'] as const;
 
@@ -15,7 +17,7 @@ export function RepeatPanel({ repeat }: { repeat: Repeat }) {
   const { first, last } = section;
   const step = (change: Partial<Section>) => () => changeSection({ ...section, ...change });
   return (
-    <section className="panel">
+    <section className={cx(shared.panel, shared.controls)}>
       <h2>{t('repeat.title')}</h2>
       <Choice
         label={t('repeat.title')}

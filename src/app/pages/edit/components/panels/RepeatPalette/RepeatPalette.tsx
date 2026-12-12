@@ -4,6 +4,7 @@ import { measureOf } from '@/core/score/edit';
 import type { Jump, MeasureSign, ScoreItem } from '@/core/score/types';
 import { EditorTool } from '@/design-system/components/editor/EditorTool/EditorTool';
 import { ToolGroup } from '@/design-system/components/editor/ToolGroup/ToolGroup';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 
 const REPEATS = ['repeat-start', 'repeat-end', 'ending-1', 'ending-2'] as const;
@@ -35,7 +36,7 @@ export function RepeatPalette({ editor, item }: { editor: ScoreEditor; item: Sco
   const withIcon = (sign: Exclude<MeasureSign, Jump>) => <EditorTool key={sign} icon={sign} {...tool(sign)} />;
   return (
     <>
-      <div className="tool-groups">
+      <div className={shared.toolGroups}>
         <ToolGroup label={t('repeats.repeats')} columns={4}>
           {REPEATS.map(withIcon)}
         </ToolGroup>

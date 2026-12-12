@@ -1,7 +1,9 @@
 import { BRIGHTEST, VOLUMES, type Volumes, WARMEST } from '@/core/audio/sound';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { SliderRow } from '@/design-system/components/forms/SliderRow/SliderRow';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 
 /** The volume of each sound that is heard, and how warm or bright the violin is. */
 export function SoundPanel() {
@@ -29,7 +31,7 @@ export function SoundPanel() {
   };
   const toneName = tone === 0 ? 'sound.natural' : tone < 0 ? 'sound.warm' : 'sound.bright';
   return (
-    <section className="panel">
+    <section className={cx(shared.panel, shared.controls)}>
       <h2>{t('sound.title')}</h2>
       <p>{t('sound.hint')}</p>
       {volume('violin', t('sound.violin'))}

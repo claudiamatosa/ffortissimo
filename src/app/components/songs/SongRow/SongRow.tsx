@@ -8,9 +8,11 @@ import type { SavedSong } from '@/core/project/library';
 import { useProjectStore } from '@/core/project/projectStore';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 import { daysAgo, formatTime, megabytes } from '@/shared/format';
-import './SongRow.css';
+import styles from './SongRow.module.css';
 
 interface SongRowProps {
   song: SavedSong;
@@ -34,7 +36,7 @@ export function SongRow({ song, heading: Heading = 'h3' }: SongRowProps) {
 
   if (asking === 'name')
     return (
-      <li className="panel song-row song-row--renaming">
+      <li className={cx(shared.panel, styles.row)}>
         <SongNameForm
           title={title}
           onCancel={() => setAsking(undefined)}
@@ -46,7 +48,7 @@ export function SongRow({ song, heading: Heading = 'h3' }: SongRowProps) {
       </li>
     );
   return (
-    <li className="panel song-row">
+    <li className={cx(shared.panel, styles.row)}>
       <div>
         <Heading translate="no">{title}</Heading>
         <p>
@@ -58,7 +60,7 @@ export function SongRow({ song, heading: Heading = 'h3' }: SongRowProps) {
           })}
         </p>
       </div>
-      <div className="actions">
+      <div className={shared.actions}>
         <ButtonLink appearance="primary" to={songPath(id, 'review')} label={t('songs.openLabel', { title })}>
           {t('songs.open')}
         </ButtonLink>

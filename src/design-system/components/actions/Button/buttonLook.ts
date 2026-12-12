@@ -1,11 +1,14 @@
 import type { IconName } from '@/design-system/components/icons/Icon/Icon';
+import { cx } from '@/shared/cx';
+import styles from './Button.module.css';
 
 export interface ButtonLook {
   appearance?: 'primary' | 'secondary';
   size?: 'default' | 'large';
   icon?: IconName;
+  className?: string;
 }
 
 /** Shared by everything that looks like a button. */
-export const buttonClass = ({ appearance = 'secondary', size = 'default' }: ButtonLook) =>
-  `button button--${appearance} button--${size}`;
+export const buttonClass = ({ appearance = 'secondary', size = 'default', className }: ButtonLook) =>
+  cx(styles.button, styles[appearance], size === 'large' && styles.large, className);

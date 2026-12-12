@@ -1,8 +1,7 @@
 import { type ReactNode, useId } from 'react';
 import { type ButtonLook, buttonClass } from '@/design-system/components/actions/Button/buttonLook';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
-import '@/design-system/components/actions/Button/Button.css';
-import './FileButton.css';
+import styles from './FileButton.module.css';
 
 type FileButtonProps = ButtonLook & {
   /** Lets another label open the same file window. */
@@ -20,6 +19,7 @@ export function FileButton({
   appearance,
   size,
   icon,
+  className,
   accept,
   onFile,
   onFiles,
@@ -28,7 +28,7 @@ export function FileButton({
   const ownId = useId();
   const id = givenId ?? ownId;
   return (
-    <span className="file-button">
+    <span className={styles.fileButton}>
       <input
         id={id}
         type="file"
@@ -43,7 +43,7 @@ export function FileButton({
           else onFile(files[0]);
         }}
       />
-      <label htmlFor={id} className={buttonClass({ appearance, size })}>
+      <label htmlFor={id} className={buttonClass({ appearance, size, className })}>
         {icon && <Icon name={icon} />}
         {children}
       </label>

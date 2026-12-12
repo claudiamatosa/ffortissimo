@@ -9,8 +9,10 @@ import type { Span } from '@/core/score/types';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { EditorStepper } from '@/design-system/components/editor/EditorStepper/EditorStepper';
 import { Tabs } from '@/design-system/components/navigation/Tabs/Tabs';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
-import './NotePanel.css';
+import { cx } from '@/shared/cx';
+import styles from './NotePanel.module.css';
 
 interface NotePanelProps {
   editor: ScoreEditor;
@@ -26,7 +28,7 @@ export function NotePanel({ editor, onPlayFrom }: NotePanelProps) {
   const { item, note, tuplet } = editor;
   if (!item)
     return (
-      <section className="panel note-panel" aria-labelledby="note-panel-title">
+      <section className={cx(shared.panel, shared.controls, styles.notePanel)} aria-labelledby="note-panel-title">
         <header>
           <h2 id="note-panel-title">{t('panel.none')}</h2>
           <p>{t('panel.noneHint')}</p>
@@ -42,7 +44,7 @@ export function NotePanel({ editor, onPlayFrom }: NotePanelProps) {
   const tupletName = tuplet && text.tupletName(tuplet.actual);
   const graces = note?.graces?.length ?? 0;
   return (
-    <section className="panel note-panel" aria-labelledby="note-panel-title">
+    <section className={cx(shared.panel, shared.controls, styles.notePanel)} aria-labelledby="note-panel-title">
       <header>
         <h2 id="note-panel-title">{title}</h2>
         <p>
@@ -103,12 +105,8 @@ export function NotePanel({ editor, onPlayFrom }: NotePanelProps) {
                 onClick: () => longer && editor.setLength(longer),
               }}
             />
-            {tupletName && (
-              <p className="note-panel__hint">
-                {t('panel.tupletHint', { name: tupletName, kind: note ? 'note' : 'rest' })}
-              </p>
-            )}
-            <div className="actions">
+            {tupletName && <p>{t('panel.tupletHint', { name: tupletName, kind: note ? 'note' : 'rest' })}</p>}
+            <div className={shared.actions}>
               <Button onClick={() => onPlayFrom(item.start)}>{t('panel.playFrom')}</Button>
               {note ? (
                 <Button onClick={editor.remove}>{t('edit.delete')}</Button>

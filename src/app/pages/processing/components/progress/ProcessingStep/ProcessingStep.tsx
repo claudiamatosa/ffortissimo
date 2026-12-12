@@ -2,8 +2,9 @@ import { FormattedNumber } from 'react-intl';
 import type { Step } from '@/core/engine/types';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 import { formatTime } from '@/shared/format';
-import './ProcessingStep.css';
+import styles from './ProcessingStep.module.css';
 
 const TOOLS_MB = 264;
 const READING_MB = 175;
@@ -35,8 +36,8 @@ export function ProcessingStep({ step, state, fraction, seconds, pages }: Proces
     writing: '',
   }[step];
   return (
-    <li className={`step step--${state}`} aria-current={state === 'current' ? 'step' : undefined}>
-      <Icon name={state} />
+    <li className={cx(styles.step, styles[state])} aria-current={state === 'current' ? 'step' : undefined}>
+      <Icon name={state} className={styles.icon} />
       <strong>
         {t(`processing.${step}`)}
         {state === 'current' && detail && <small>{detail}</small>}

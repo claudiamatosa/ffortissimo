@@ -5,8 +5,10 @@ import { overallProgress } from '@/app/pages/processing/overallProgress';
 import { type LogEntry, type Progress, SHEET_STEPS, STEPS } from '@/core/engine/types';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { ProgressBar } from '@/design-system/components/feedback/ProgressBar/ProgressBar';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
-import './ProcessingPanel.css';
+import { cx } from '@/shared/cx';
+import styles from './ProcessingPanel.module.css';
 
 interface ProcessingPanelProps {
   details: string;
@@ -35,12 +37,12 @@ export function ProcessingPanel({
   const current = steps.indexOf(progress.step);
   const percent = overallProgress(progress);
   return (
-    <section className="panel processing" aria-labelledby="processing-title">
+    <section className={cx(shared.panel, styles.processing)} aria-labelledby="processing-title">
       <header>
         <h2 id="processing-title">{t(sheet ? 'processing.readTitle' : 'processing.title')}</h2>
         <p translate="no">{details}</p>
       </header>
-      <div className="processing__overall">
+      <div className={styles.overall}>
         <ProgressBar label={t('processing.overall')} percent={percent} />
         <p>
           <span>
@@ -59,7 +61,7 @@ export function ProcessingPanel({
           </strong>
         </p>
       </div>
-      <ol className="processing__steps">
+      <ol className={styles.steps}>
         {steps.map((step, i) => (
           <ProcessingStep
             key={step}
@@ -73,7 +75,9 @@ export function ProcessingPanel({
       </ol>
       <ActivityLog entries={log} />
       <p>{t('processing.keepOpen')}</p>
-      <Button onClick={onCancel}>{t('action.cancel')}</Button>
+      <Button className={styles.cancel} onClick={onCancel}>
+        {t('action.cancel')}
+      </Button>
     </section>
   );
 }

@@ -1,0 +1,46 @@
+.switchPanel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.switchPanel {
+  display: grid;
+  gap: 7px;
+  padding: var(--space-14) 15px;
+  border: 1px solid var(--border-follow-notes);
+  border-radius: var(--radius-3);
+  background: var(--surface-follow-notes);
+}
+
+.switchPanel h2 {
+  font:
+    600 calc(0.8125rem + var(--text-larger)) / 1.5 'Inter Variable',
+    sans-serif;
+  color: var(--text-practice-emphasis);
+}
+
+.switchPanel button {
+  min-width: 36px;
+  min-height: 24px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: var(--surface-card);
+  font:
+    700 calc(0.5625rem + var(--text-larger)) / 1.5 'Inter Variable',
+    sans-serif;
+  color: var(--action-secondary-text);
+}
+
+.switchPanel button[aria-checked='true'] {
+  background: var(--status-follow-active);
+}
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .switchPanel button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

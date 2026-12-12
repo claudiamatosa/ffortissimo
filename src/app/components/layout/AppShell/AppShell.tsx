@@ -7,9 +7,10 @@ import { FileActions } from '@/app/components/saving/FileActions/FileActions';
 import { SaveProblem } from '@/app/components/saving/SaveProblem/SaveProblem';
 import { PATHS } from '@/app/paths';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
-import './AppShell.css';
+import styles from './AppShell.module.css';
 
 interface AppShellProps {
   /** The page belongs to the open song, so it shows whether the song is saved. */
@@ -54,24 +55,24 @@ export function AppShell({
   }, [title, t]);
   const actionsInHeading = withSong && isSmall;
   return (
-    <div className="shell">
+    <div className={styles.shell}>
       {/* biome-ignore lint/a11y/useValidAnchor: it goes to a place on this page, but the router owns the address. */}
-      <a className="skip-link" href="#content" onClick={skipToContent}>
+      <a className={styles.skipLink} href="#content" onClick={skipToContent}>
         {t('app.skip')}
       </a>
-      <aside className="sidebar">
-        <p className="wordmark" translate="no">
+      <aside className={styles.sidebar}>
+        <p className={styles.wordmark} translate="no">
           <span>
             <Icon name="signal" />
           </span>
           Counterpoint
         </p>
         <SongsLink />
-        <p className="sidebar__heading">{t('workflow.heading')}</p>
+        <p className={styles.sidebarHeading}>{t('workflow.heading')}</p>
         <WorkflowNav />
       </aside>
-      <div className="workspace">
-        <header className="workspace__header">
+      <div className={styles.workspace}>
+        <header className={styles.header}>
           <nav aria-label={t('app.breadcrumb')}>
             {breadcrumb ? (
               <>
@@ -84,18 +85,18 @@ export function AppShell({
               <span aria-current="page">{t('app.crumb')}</span>
             )}
           </nav>
-          <div className="workspace__actions">
+          <div className={styles.actions}>
             {!actionsInHeading && <FileActions song={withSong} />}
-            <NewScoreLink />
+            <NewScoreLink className={styles.newScore} />
           </div>
         </header>
-        <main id="content" tabIndex={-1}>
-          <div className="heading">
-            <p className="eyebrow">{eyebrow}</p>
-            <div className="heading__row">
+        <main id="content" className={styles.main} tabIndex={-1}>
+          <div className={styles.heading}>
+            <p className={shared.eyebrow}>{eyebrow}</p>
+            <div className={styles.headingRow}>
               <h1
                 tabIndex={-1}
-                className={titleForm ? 'visually-hidden' : undefined}
+                className={titleForm ? shared.visuallyHidden : undefined}
                 translate={songTitle ? 'no' : undefined}
               >
                 {title}

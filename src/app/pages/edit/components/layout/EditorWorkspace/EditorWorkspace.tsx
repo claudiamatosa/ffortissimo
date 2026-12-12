@@ -9,6 +9,7 @@ import { SpeedPanel } from '@/app/components/playback/SpeedPanel/SpeedPanel';
 import { Transport } from '@/app/components/playback/Transport/Transport';
 import { DifficultyChoice } from '@/app/components/score/DifficultyChoice/DifficultyChoice';
 import { ScorePaper } from '@/app/components/score/ScorePaper/ScorePaper';
+import scoreStyles from '@/app/components/score/score.module.css';
 import { useScorePlayback } from '@/app/hooks/useScorePlayback';
 import { ChangeStatus } from '@/app/pages/edit/components/messages/ChangeStatus/ChangeStatus';
 import { EditorMessage } from '@/app/pages/edit/components/messages/EditorMessage/EditorMessage';
@@ -18,8 +19,10 @@ import { EditorToolbar } from '@/app/pages/edit/components/toolbar/EditorToolbar
 import { ZoomControl } from '@/app/pages/edit/components/toolbar/ZoomControl/ZoomControl';
 import { useScoreEditor } from '@/app/pages/edit/useScoreEditor';
 import { useOpenProject } from '@/core/project/projectStore';
+import shared from '@/design-system/shared.module.css';
 import { keyName, useT } from '@/i18n/useT';
-import './EditorWorkspace.css';
+import { cx } from '@/shared/cx';
+import styles from './EditorWorkspace.module.css';
 
 export function EditorWorkspace() {
   const t = useT();
@@ -47,15 +50,15 @@ export function EditorWorkspace() {
 
   return (
     <>
-      <div className="columns columns--practice">
-        <section className="panel editor" aria-label={t('workflow.edit')}>
-          <div className="editor__options">
-            <DifficultyChoice onChange={() => editor.select(undefined)} />
+      <div className={cx(shared.columns, shared.practice)}>
+        <section className={cx(shared.panel, styles.editor)} aria-label={t('workflow.edit')}>
+          <div className={styles.options} data-testid="editor-options">
+            <DifficultyChoice className={styles.difficulty} onChange={() => editor.select(undefined)} />
             <ChangeStatus />
-            <ZoomControl zoom={zoom} onChange={setZoom} />
+            <ZoomControl className={styles.zoom} zoom={zoom} onChange={setZoom} />
           </div>
           <EditorToolbar editor={editor} />
-          <div className="score-viewport">
+          <div className={cx(scoreStyles.viewport, styles.viewport)} data-score-viewport>
             <ScorePaper
               heading="h2"
               title={title}

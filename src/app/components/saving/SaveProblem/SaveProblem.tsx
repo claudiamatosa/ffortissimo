@@ -4,7 +4,7 @@ import { Button } from '@/design-system/components/actions/Button/Button';
 import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
 import { Notice } from '@/design-system/components/feedback/Notice/Notice';
 import { useT } from '@/i18n/useT';
-import './SaveProblem.css';
+import styles from './SaveProblem.module.css';
 
 /** Appears when the browser could not keep the latest changes. */
 export function SaveProblem() {
@@ -12,8 +12,9 @@ export function SaveProblem() {
   const { saving, saveFile } = useProjectStore();
   if (saving !== 'no-space' && saving !== 'blocked') return null;
   return (
-    <div className="save-problem">
+    <div className={styles.saveProblem}>
       <Notice
+        className={styles.notice}
         title={t(`save.${saving}.title`)}
         actions={
           <>

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import { Button } from './Button';
+import styles from './Button.module.css';
 
 test('does what it says when pressed, without submitting a form', async () => {
   const onClick = vi.fn();
@@ -36,6 +37,6 @@ test('is secondary unless told otherwise', () => {
       </Button>
     </>,
   );
-  expect(screen.getByText('One')).toHaveClass('button--secondary', 'button--default');
-  expect(screen.getByText('Two')).toHaveClass('button--primary', 'button--large');
+  expect(screen.getByText('One')).toHaveClass(styles.secondary);
+  expect(screen.getByText('Two')).toHaveClass(styles.primary, styles.large);
 });

@@ -1,0 +1,16 @@
+.badge {
+  flex: none;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-3);
+  font:
+    600 calc(0.625rem + var(--text-larger)) / 1.5 'Inter Variable',
+    sans-serif;
+  background: var(--surface-source-badge);
+  color: var(--text-badge);
+  white-space: nowrap;
+}
+
+.positive {
+  background: var(--status-positive-background);
+  color: var(--status-positive-text);
+}

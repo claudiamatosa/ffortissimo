@@ -1,0 +1,15 @@
+.audioExports {
+  display: grid;
+  gap: 3px;
+}
+
+.audioExports header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+
+.heading {
+  font-size: calc(0.625rem + var(--text-larger));
+}

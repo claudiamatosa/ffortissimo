@@ -8,10 +8,12 @@ import { ButtonLink } from '@/design-system/components/actions/ButtonLink/Button
 import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
 import { InfoNote } from '@/design-system/components/feedback/InfoNote/InfoNote';
 import { Notice } from '@/design-system/components/feedback/Notice/Notice';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 import { megabytes } from '@/shared/format';
 import { AudioTools } from './components/storage/AudioTools/AudioTools';
-import './SongsPage.css';
+import styles from './SongsPage.module.css';
 
 export function SongsPage() {
   const t = useT();
@@ -21,8 +23,8 @@ export function SongsPage() {
 
   return (
     <AppShell eyebrow={t('songs.eyebrow')} title={t('songs.title')} intro={t('songs.intro')}>
-      <div className="columns">
-        <div className="songs">
+      <div className={shared.columns}>
+        <div className={styles.songs}>
           {problem?.reason === 'song-not-found' && (
             <Notice
               title={t('failure.song-not-found.title')}
@@ -37,16 +39,16 @@ export function SongsPage() {
           )}
           {songs && songs.length > 0 && <SongList songs={songs} label={t('songs.title')} heading="h2" />}
           {songs?.length === 0 && (
-            <section className="panel songs__none">
+            <section className={cx(shared.panel, styles.none)}>
               <h2>{t('songs.none')}</h2>
               <p>{t('songs.noneHint')}</p>
-              <ButtonLink appearance="primary" to={PATHS.import}>
+              <ButtonLink className={styles.add} appearance="primary" to={PATHS.import}>
                 {t('songs.add')}
               </ButtonLink>
             </section>
           )}
         </div>
-        <div className="songs">
+        <div className={styles.songs}>
           {songs && songs.length > 0 && (
             <InfoNote title={t('songs.storage', { count: songs.length, size })}>{t('songs.storageHint')}</InfoNote>
           )}

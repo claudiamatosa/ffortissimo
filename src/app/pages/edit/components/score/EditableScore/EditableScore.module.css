@@ -1,0 +1,18 @@
+.canvas {
+  position: relative;
+  cursor: default;
+  user-select: none;
+}
+
+.adding {
+  cursor: crosshair;
+}
+
+/* Where the selected note can be dragged from. Elsewhere, a finger scrolls the score. */
+.grip {
+  position: absolute;
+  width: 28px;
+  translate: -50%;
+  cursor: grab;
+  touch-action: none;
+}

@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import '@/app/components/layout/AppShell/AppShell.css';
+import shell from '@/app/components/layout/AppShell/AppShell.module.css';
 import { SongsLink } from './SongsLink';
 
 const meta = {
   title: 'App/Navigation/SongsLink',
   parameters: { width: 224 },
   render: () => (
-    <div className="sidebar">
+    <div className={shell.sidebar}>
       <SongsLink />
     </div>
   ),

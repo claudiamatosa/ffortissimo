@@ -159,9 +159,9 @@ test('header fits at every width', async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const isCut = () =>
       page.evaluate(() => {
-        const header = document.querySelector('.workspace__header')!;
+        const header = document.querySelector('header')!;
         const crumb = header.querySelector('nav')!.getBoundingClientRect();
-        const actions = header.querySelector('.workspace__actions')!.getBoundingClientRect();
+        const actions = header.querySelector(':scope > div')!.getBoundingClientRect();
         const name = header.querySelector('strong')!.getBoundingClientRect();
         const overlaps = crumb.right > actions.left && crumb.bottom > actions.top && crumb.top < actions.bottom;
         return document.documentElement.scrollWidth > innerWidth || overlaps || name.width < 40;
@@ -183,10 +183,11 @@ test('everything a finger presses is big enough', async ({ page, hasTouch }) => 
   for (const name of ['import', 'review', 'editor', 'practice', 'repeating a section', 'songs']) {
     await screens[name](page);
     const small = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>('a, button, label.button, .choice__option span')]
+      [...document.querySelectorAll<HTMLElement>('a, button, input[type=file] + label, input[type=radio] + span')]
         .map((element) => ({ element, box: element.getBoundingClientRect() }))
         .filter(
-          ({ element, box }) => box.width > 0 && !element.matches('.skip-link') && (box.width < 44 || box.height < 44),
+          ({ element, box }) =>
+            box.width > 0 && element.getAttribute('href') !== '#content' && (box.width < 44 || box.height < 44),
         )
         .map(({ element, box }) => `${element.ariaLabel ?? element.textContent} ${box.width}x${box.height}`),
     );
@@ -203,7 +204,7 @@ test('moves focus to each new page, and never behind the playback bar', async ({
   for (let i = 0; i < 45; i++) {
     await page.keyboard.press('Tab');
     const hidden = await page.evaluate(() => {
-      const bar = document.querySelector('.transport')!;
+      const bar = document.querySelector('section[aria-label=Playback]')!;
       const focused = document.activeElement!;
       const box = focused.getBoundingClientRect();
       const isTall = box.height > innerHeight / 2;
@@ -219,9 +220,11 @@ test('text is 2 pixels larger from 1200 pixels wide, and still fits', async ({ p
   test.skip(isMobile, 'Phones are never that wide');
   const sizes = () =>
     page.evaluate(() =>
-      [...document.querySelectorAll('h1, .eyebrow, .button, .workflow__label, .badge, .transport p span')].map((e) =>
-        Number.parseFloat(getComputedStyle(e).fontSize),
-      ),
+      [
+        ...document.querySelectorAll(
+          'h1, main p, main a, main button, main label, nav a span, [data-testid=difficulty], [data-testid=measure]',
+        ),
+      ].map((e) => Number.parseFloat(getComputedStyle(e).fontSize)),
     );
   for (const open of [reachReview, reachEditor, reachPractice]) {
     await page.setViewportSize({ width: 1199, height: 960 });
@@ -232,7 +235,7 @@ test('text is 2 pixels larger from 1200 pixels wide, and still fits', async ({ p
       await expect.poll(sizes, { message: `${width} pixels wide` }).toEqual(before.map((size) => size + 2));
       // Nothing that a person can press or read is cut off.
       const cut = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>('.button, .choice__option span, .editor__options, .workflow__label')]
+        [...document.querySelectorAll<HTMLElement>('a, button, label, [data-testid=editor-options], nav span')]
           .filter((e) => e.offsetWidth > 0 && e.scrollWidth > e.clientWidth + 1)
           .map((e) => e.outerHTML.slice(0, 100)),
       );

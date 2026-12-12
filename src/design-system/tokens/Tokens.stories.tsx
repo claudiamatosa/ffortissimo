@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import shared from '@/design-system/shared.module.css';
 import tokens from './figma-tokens.json';
 
 const slug = (name: string) =>
@@ -13,7 +14,7 @@ export const Colours: StoryObj = {
   render: () => (
     <ul style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
       {Object.keys(tokens.semantic).map((name) => (
-        <li key={name} className="caption">
+        <li key={name} className={shared.caption}>
           <span
             style={{
               display: 'block',
@@ -45,7 +46,7 @@ export const Spacing: StoryObj = {
   render: () => (
     <ul style={{ display: 'grid', gap: 8 }}>
       {Object.entries(tokens.layout).map(([name, value]) => (
-        <li key={name} className="caption">
+        <li key={name} className={shared.caption}>
           <span
             style={{
               display: 'inline-block',

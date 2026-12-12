@@ -8,9 +8,9 @@ test('works in a folder, as on GitHub Pages', async ({ page, baseURL }) => {
   await page.goto(`${baseURL}/some/folder/?engine=ok`);
   await chooseFile(page);
   await expect(page.getByText('Ready to export')).toBeVisible();
-  await expect(page.locator('.score-view svg').first()).toBeVisible();
+  await expect(page.getByTestId('score-view').locator('svg').first()).toBeVisible();
   await page.reload();
-  await expect(page.locator('.score-view svg').first()).toBeVisible();
+  await expect(page.getByTestId('score-view').locator('svg').first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
@@ -65,7 +65,7 @@ test.describe('when a new version has replaced the files of an open tab', () => 
     await page.route('**/opensheetmusicdisplay*.js', (route) => route.abort(), { times: 1 });
     await openApp(page);
     await chooseFile(page);
-    await expect(page.locator('.score-view svg').first()).toBeVisible();
+    await expect(page.getByTestId('score-view').locator('svg').first()).toBeVisible();
   });
 
   test('says when a PDF cannot be made, and lets someone try again', async ({ page }) => {

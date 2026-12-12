@@ -3,7 +3,7 @@ import { ResetDialog } from '@/app/components/score/ResetDialog/ResetDialog';
 import { useOpenProject } from '@/core/project/projectStore';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { useT } from '@/i18n/useT';
-import './ChangeStatus.css';
+import styles from './ChangeStatus.module.css';
 
 /** Changes to the chosen difficulty since the score was generated, with a button to remove them. */
 export function ChangeStatus() {
@@ -11,7 +11,7 @@ export function ChangeStatus() {
   const { changes } = useOpenProject();
   const [resetting, setResetting] = useState(false);
   return (
-    <div className="change-status">
+    <div className={styles.changeStatus}>
       <span data-testid="changes">{t('edit.changes', { count: changes })}</span>
       <Button disabled={!changes} onClick={() => setResetting(true)}>
         {t('history.reset')}

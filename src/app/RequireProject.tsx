@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Outlet, useParams } from 'react-router';
 import { useProjectStore } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
+import styles from './RequireProject.module.css';
 
 /** Pages inside this need the song named in their address. After a refresh, it comes from the library. */
 export function RequireProject() {
@@ -16,7 +17,7 @@ export function RequireProject() {
   return isOpen ? (
     <Outlet key={id} context={open} />
   ) : (
-    <main className="opening">
+    <main className={styles.opening}>
       <p role="status">{t('songs.opening')}</p>
     </main>
   );

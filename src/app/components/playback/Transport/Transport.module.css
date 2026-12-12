@@ -1,0 +1,71 @@
+/* Whatever the keyboard reaches stays clear of the bar. */
+html:has(.transport) {
+  scroll-padding-bottom: 100px;
+}
+
+/* The bar is the end of the page. */
+main:has(.transport) {
+  padding-bottom: 0;
+}
+
+.transport {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: auto;
+  padding: 17px var(--space-36);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+}
+
+.transport p {
+  min-width: 150px;
+}
+
+.transport p strong {
+  display: block;
+  font-size: calc(0.8125rem + var(--text-larger));
+  color: var(--text-practice-emphasis);
+}
+
+.transport p span {
+  font:
+    500 calc(0.6875rem + var(--text-larger)) / 1.4 'Inter Variable',
+    sans-serif;
+  color: var(--text-playback-position);
+}
+
+.time {
+  font: var(--type-label-action);
+  font-variant-numeric: tabular-nums;
+  color: var(--action-secondary-text);
+}
+
+@media (max-width: 1000px) {
+  .transport {
+    padding-inline: var(--space-24);
+  }
+}
+
+@media (max-width: 700px) {
+  .transport {
+    padding-inline: var(--space-16);
+  }
+
+  .transport {
+    flex-wrap: wrap;
+    gap: var(--space-8) 13px;
+    padding-block: var(--space-10);
+  }
+
+  .transport p {
+    flex: 1;
+  }
+
+  .transport .slider {
+    order: 4;
+    flex-basis: 100%;
+  }
+}

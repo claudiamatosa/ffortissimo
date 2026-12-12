@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import shared from '@/design-system/shared.module.css';
 import { PlayButton } from './PlayButton';
 
 export default { title: 'Design system/Actions/PlayButton' } satisfies Meta;
 
 const all = (surface: 'score' | 'backing') => (
-  <div className="actions">
+  <div className={shared.actions}>
     <PlayButton surface={surface} playing={false} aria-label="Play" />
     <PlayButton surface={surface} playing aria-label="Pause" />
     <PlayButton surface={surface} playing={false} disabled aria-label="Play" />
@@ -12,4 +13,4 @@ const all = (surface: 'score' | 'backing') => (
 );
 
 export const Score: StoryObj = { render: () => all('score') };
-export const Backing: StoryObj = { render: () => <div className="player">{all('backing')}</div> };
+export const Backing: StoryObj = { render: () => all('backing') };

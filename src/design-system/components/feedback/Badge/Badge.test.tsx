@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { Badge } from './Badge';
+import styles from './Badge.module.css';
 
 test('keeps names out of translation, but not ordinary words', () => {
   render(
@@ -12,6 +13,6 @@ test('keeps names out of translation, but not ordinary words', () => {
     </>,
   );
   expect(screen.getByText('CC BY')).toHaveAttribute('translate', 'no');
-  expect(screen.getByText('CC BY')).toHaveClass('badge--positive');
+  expect(screen.getByText('CC BY')).toHaveClass(styles.positive);
   expect(screen.getByText('Ready')).not.toHaveAttribute('translate');
 });

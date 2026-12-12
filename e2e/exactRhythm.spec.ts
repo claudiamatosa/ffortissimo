@@ -13,7 +13,7 @@ async function openWaltz(page: Page) {
 test('draws triplets, grace notes and time changes as written', async ({ page }) => {
   await openWaltz(page);
   await expect(page.getByText('4 measures', { exact: false })).toBeVisible();
-  const drawn = page.locator('.score-view svg').first();
+  const drawn = page.getByTestId('score-view').locator('svg').first();
   await expect(drawn.locator('.vf-tuplet, .vf-tupletbracket').first()).toBeAttached();
   // Ten notes and the grace note before the F. The grace note has no class of its own.
   await expect(drawn.locator('.vf-notehead')).toHaveCount(11);

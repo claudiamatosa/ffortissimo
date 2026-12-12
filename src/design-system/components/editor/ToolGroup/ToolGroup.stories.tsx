@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { EditorTool } from '@/design-system/components/editor/EditorTool/EditorTool';
+import shared from '@/design-system/shared.module.css';
 import { ToolGroup } from './ToolGroup';
 
 const tool = (icon: 'hold' | 'breath' | 'break' | 'staccato' | 'tenuto' | 'accent') => (
@@ -12,7 +13,7 @@ const meta = {
   parameters: { width: 240 },
   decorators: [
     (Story) => (
-      <div className="tool-groups">
+      <div className={shared.toolGroups}>
         <Story />
       </div>
     ),

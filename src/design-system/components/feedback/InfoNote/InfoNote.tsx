@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import './InfoNote.css';
+import shared from '@/design-system/shared.module.css';
+import styles from './InfoNote.module.css';
 
 export interface InfoNoteItem {
   text: string;
@@ -23,11 +24,11 @@ interface InfoNoteProps {
 /** Something worth knowing that needs no attention now. */
 export function InfoNote({ title, heading: Heading = 'h2', action, items, newTab, children }: InfoNoteProps) {
   return (
-    <section className="info-note">
+    <section className={styles.infoNote}>
       <Heading>{title}</Heading>
       <p>{children}</p>
       {items?.length ? (
-        <ul className="info-note__items">
+        <ul className={styles.items}>
           {items.map(({ text, href }) => (
             <li key={text}>
               {href ? (
@@ -36,7 +37,7 @@ export function InfoNote({ title, heading: Heading = 'h2', action, items, newTab
                   {newTab && (
                     <>
                       {' '}
-                      <span className="visually-hidden">({newTab})</span>
+                      <span className={shared.visuallyHidden}>({newTab})</span>
                     </>
                   )}
                 </a>

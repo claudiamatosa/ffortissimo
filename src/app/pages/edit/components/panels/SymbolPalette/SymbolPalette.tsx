@@ -4,6 +4,7 @@ import { REST_MARKS } from '@/core/score/edit';
 import type { Finger, Loudness, Mark, Span } from '@/core/score/types';
 import { EditorTool } from '@/design-system/components/editor/EditorTool/EditorTool';
 import { ToolGroup } from '@/design-system/components/editor/ToolGroup/ToolGroup';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 
 type Symbol = { mark: Mark } | { finger: Finger } | { loudness: Loudness } | { span: Span };
@@ -63,7 +64,7 @@ export function SymbolPalette({ editor }: { editor: ScoreEditor }) {
   };
 
   return (
-    <div className="tool-groups">
+    <div className={shared.toolGroups}>
       {GROUPS.map(([name, symbols]) => {
         const half = name === 'pauses' || name === 'accents';
         return (

@@ -1,0 +1,16 @@
+.saveStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font: var(--type-body-compact);
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.saved {
+  color: var(--status-positive-text);
+}
+
+.problem {
+  color: var(--status-error-text);
+}

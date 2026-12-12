@@ -41,6 +41,8 @@ When you do this:
 - A component that knows nothing about songs or scores belongs in `src/design-system`, with a story and a matching Figma component. It takes its text as props.
 - Fix what Biome reports. If a rule is wrong for one line, use `biome-ignore` with the reason.
 - One component per file, in its own folder with its CSS and, where useful, a story.
+- Styles are CSS modules, such as `Button.module.css`, with short names: `styles.primary`. A component never uses the module of another one. To restyle a component from outside, pass it a `className` and write the rule as `.parent .child`, so that it wins whatever loads last. Classes many components use are in `src/design-system/shared.module.css`, and `base.css` styles only plain elements. Join names with `cx`. `src/test/styles.test.ts` finds missing and unused classes.
+- Code finds elements by `data-` attributes, and tests by role, text or test ID, never by a class name written as text.
 - All text goes in `src/i18n/en.json`.
 
 ## Songs and scores

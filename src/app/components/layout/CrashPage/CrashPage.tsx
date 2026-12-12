@@ -1,16 +1,17 @@
+import { buttonClass } from '@/design-system/components/actions/Button/buttonLook';
 import { Notice } from '@/design-system/components/feedback/Notice/Notice';
 import { useT } from '@/i18n/useT';
-import './CrashPage.css';
+import styles from './CrashPage.module.css';
 
 /** A full reload, because whatever broke may still be in memory. */
 export function CrashPage() {
   const t = useT();
   return (
-    <main className="crash">
+    <main className={styles.crash}>
       <Notice
         title={t('failure.failed.title')}
         actions={
-          <a className="button button--primary button--default" href="./">
+          <a className={buttonClass({ appearance: 'primary' })} href="./">
             {t('action.startAgain')}
           </a>
         }

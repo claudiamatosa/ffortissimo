@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import './ToolGroup.css';
+import { cx } from '@/shared/cx';
+import styles from './ToolGroup.module.css';
 
 interface ToolGroupProps {
   label: string;
@@ -10,12 +11,12 @@ interface ToolGroupProps {
   children: ReactNode;
 }
 
-/** Editor tools under a heading, in a grid. Groups go inside a `tool-groups` element. */
+/** Editor tools under a heading, in a grid. Groups go inside an element with the shared `toolGroups` class. */
 export function ToolGroup({ label, columns, half, children }: ToolGroupProps) {
   return (
-    <fieldset className={`tool-group ${half ? 'tool-group--half' : ''}`}>
+    <fieldset className={cx(styles.toolGroup, half && styles.half)}>
       <legend>{label}</legend>
-      <div className={`tool-group__tools tool-group__tools--${columns}`}>{children}</div>
+      <div className={cx(styles.tools, styles[`columns${columns}`])}>{children}</div>
     </fieldset>
   );
 }

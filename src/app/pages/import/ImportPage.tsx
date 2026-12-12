@@ -14,9 +14,11 @@ import { FileButton } from '@/design-system/components/actions/FileButton/FileBu
 import { Badge } from '@/design-system/components/feedback/Badge/Badge';
 import { InfoNote } from '@/design-system/components/feedback/InfoNote/InfoNote';
 import { Notice } from '@/design-system/components/feedback/Notice/Notice';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
+import styles from './ImportPage.module.css';
 import { useRowsThatFit } from './useRowsThatFit';
-import './ImportPage.css';
 
 /** The latest songs shown even when the window has no room for them. */
 const RECENT = 2;
@@ -72,12 +74,12 @@ export function ImportPage() {
       title={t('import.title')}
       intro={t('import.intro')}
     >
-      <div className="columns">
-        <div className="import">
-          <section className="panel source" aria-labelledby="source-title">
+      <div className={shared.columns}>
+        <div className={styles.import}>
+          <section className={cx(shared.panel, styles.source)} aria-labelledby="source-title">
             <header>
               <h2 id="source-title">{t('import.source')}</h2>
-              <Badge>{t('import.formats')}</Badge>
+              <Badge className={styles.badge}>{t('import.formats')}</Badge>
             </header>
             {slowFile ? (
               <Notice
@@ -101,11 +103,11 @@ export function ImportPage() {
                 {t('import.slow.text')}
               </Notice>
             ) : hardToRead && !refused ? (
-              <div className="hard-to-read" role="status">
+              <div className={styles.hardToRead} role="status">
                 <InfoNote title={t('import.hard.title')} heading="h3">
                   {t('import.hard.text', { name: hardToRead })}
                 </InfoNote>
-                <div className="actions">
+                <div className={shared.actions}>
                   <Button appearance="primary" onClick={readAnyway}>
                     {t('import.hard.proceed')}
                   </Button>
@@ -147,11 +149,13 @@ export function ImportPage() {
             )}
           </section>
           {songs && songs.length > 0 && (
-            <section ref={recent} className="recent">
+            <section ref={recent} className={styles.recent}>
               <h2>{t('songs.title')}</h2>
               <SongList songs={songs.slice(0, shown)} label={t('songs.title')} />
               {shown < songs.length && (
-                <ButtonLink to={PATHS.songs}>{t('songs.seeAll', { count: songs.length })}</ButtonLink>
+                <ButtonLink className={styles.all} to={PATHS.songs}>
+                  {t('songs.seeAll', { count: songs.length })}
+                </ButtonLink>
               )}
             </section>
           )}

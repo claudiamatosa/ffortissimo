@@ -11,8 +11,9 @@ import { previewBars } from '@/core/score/score';
 import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
 import { Badge } from '@/design-system/components/feedback/Badge/Badge';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 import { formatTime } from '@/shared/format';
-import './ScorePanel.css';
+import styles from './ScorePanel.module.css';
 
 const PREVIEW_MEASURES = 8;
 
@@ -29,22 +30,22 @@ export function ScorePanel() {
       badge={<Badge tone="positive">{t('review.ready')}</Badge>}
     >
       {!fromSheet && (
-        <div className="difficulty">
+        <div className={styles.difficulty}>
           <p>
             <strong>{t('difficulty.label')}</strong>
             <span>{t('difficulty.hint')}</span>
           </p>
-          <DifficultyChoice />
+          <DifficultyChoice className={styles.choice} />
         </div>
       )}
-      <div className="score-entry score-entry--edit">
+      <div className={cx(styles.scoreEntry, styles.editEntry)}>
         <p>
           <strong>{t('review.edit')}</strong>
           <span>{t('review.editHint')}</span>
         </p>
         <ButtonLink to={songPath(project.id, 'edit')}>{t('review.editScore')}</ButtonLink>
       </div>
-      <div className="score-entry">
+      <div className={styles.scoreEntry}>
         <p>
           <strong>{t('review.practice')}</strong>
           <span>{t('review.practiceDetails', { measures: score.measures, time: formatTime(project.duration) })}</span>
@@ -55,6 +56,7 @@ export function ScorePanel() {
       </div>
       <ScoreChanges />
       <ScorePaper
+        className={styles.paper}
         title={project.title}
         part={t('score.solo')}
         details={[t('review.preview'), t('review.excerpt', { first, last })]}

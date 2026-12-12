@@ -1,0 +1,40 @@
+.zone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-14);
+  padding: var(--space-18) var(--space-20);
+  border: 1px solid var(--border-upload);
+  border-radius: var(--radius-3);
+  background: var(--surface-upload);
+  text-align: center;
+  color: var(--text-instructions);
+}
+
+.zone img {
+  max-width: 100%;
+  height: auto;
+}
+
+.zone h3 {
+  font-size: calc(1.5rem + var(--text-larger));
+  color: var(--text-upload-heading);
+}
+
+.dragOver {
+  outline: 2px dashed var(--action-primary);
+  outline-offset: -2px;
+  background: var(--surface-upload-active);
+}
+
+.wrongFile {
+  border-color: var(--status-error-border);
+  background: var(--status-error-background);
+}
+
+.wrongFile h3 {
+  color: var(--status-error-text);
+}
+
+.zone p {
+  white-space: pre-line;
+}

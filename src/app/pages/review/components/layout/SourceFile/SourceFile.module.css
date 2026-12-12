@@ -1,0 +1,24 @@
+.sourceFile strong {
+  display: block;
+  color: var(--text-control-value);
+}
+
+.sourceFile p span {
+  font: var(--type-caption-small);
+  color: var(--text-instructions);
+}
+
+.sourceFile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-3);
+  background: var(--surface-search-result);
+  color: var(--action-primary);
+}
+
+.sourceFile p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,48 @@
+.infoNote {
+  display: grid;
+  gap: 5px;
+  padding: 13px 15px;
+  border-radius: var(--radius-3);
+  background: var(--surface-segmented-control);
+  font: var(--type-body-compact);
+  color: var(--text-instructions);
+}
+
+.infoNote > :is(a, button) {
+  justify-self: start;
+  margin-top: var(--space-4);
+}
+
+.infoNote :is(h2, h3) {
+  font:
+    700 calc(0.75rem + var(--text-larger)) / 1.4 'Inter Variable',
+    sans-serif;
+  color: var(--text-practice-emphasis);
+}
+
+.items {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.items a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .items {
+    gap: 0;
+  }
+
+  .items a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

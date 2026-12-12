@@ -1,5 +1,6 @@
 import { Icon, type IconName } from '@/design-system/components/icons/Icon/Icon';
-import './EditorTool.css';
+import { cx } from '@/shared/cx';
+import styles from './EditorTool.module.css';
 
 type Face = { icon: IconName; text?: undefined } | { icon?: undefined; text: string };
 
@@ -19,14 +20,20 @@ export function EditorTool({ icon, text, label, selected, disabled, outlined, on
   return (
     <button
       type="button"
-      className={`editor-tool ${outlined ? 'editor-tool--outlined' : ''}`}
+      className={cx(styles.editorTool, outlined && styles.outlined)}
       aria-label={label}
       title={label}
       aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
     >
-      {icon ? <Icon name={icon} /> : <span translate="no">{text}</span>}
+      {icon ? (
+        <Icon name={icon} />
+      ) : (
+        <span className={styles.words} translate="no">
+          {text}
+        </span>
+      )}
     </button>
   );
 }

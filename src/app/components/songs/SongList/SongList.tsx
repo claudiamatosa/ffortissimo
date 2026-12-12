@@ -1,6 +1,6 @@
 import { SongRow } from '@/app/components/songs/SongRow/SongRow';
 import type { SavedSong } from '@/core/project/library';
-import './SongList.css';
+import styles from './SongList.module.css';
 
 interface SongListProps {
   songs: SavedSong[];
@@ -10,7 +10,7 @@ interface SongListProps {
 
 export function SongList({ songs, label, heading }: SongListProps) {
   return (
-    <ul className="song-list" aria-label={label}>
+    <ul className={styles.songList} aria-label={label}>
       {songs.map((song) => (
         <SongRow key={song.id} song={song} heading={heading} />
       ))}

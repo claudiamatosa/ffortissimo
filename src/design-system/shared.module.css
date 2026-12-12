@@ -1,0 +1,126 @@
+/*
+ * What many components use. The layer comes before every component, so a class of the component itself always wins.
+ */
+@layer shared {
+  .visuallyHidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .eyebrow {
+    font: var(--type-eyebrow-section);
+    letter-spacing: var(--tracking-eyebrow-section);
+    text-transform: uppercase;
+    color: var(--accent-brass-text);
+  }
+
+  .caption {
+    font: var(--type-caption-small);
+    color: var(--text-secondary);
+  }
+
+  .tile {
+    display: inline-grid;
+    place-items: center;
+    min-width: 38px;
+    min-height: 38px;
+    border-radius: var(--radius-3);
+    background: var(--surface-difficulty-badge);
+    color: var(--action-primary);
+  }
+
+  .green {
+    background: var(--status-positive-background);
+    color: var(--status-positive-text);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 308px;
+    gap: var(--space-20);
+    align-items: start;
+    padding: 0 var(--space-36);
+  }
+
+  .panel {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-3);
+    background: var(--surface-card);
+  }
+
+  .practice {
+    grid-template-columns: minmax(0, 1fr) 274px;
+    padding-bottom: var(--space-20);
+  }
+
+  /* The score stays in view beside a longer column of controls. */
+  @media (min-width: 701px) {
+    .practice > :first-child {
+      position: sticky;
+      top: var(--space-16);
+    }
+  }
+
+  @media (max-width: 1000px) {
+    .columns {
+      padding-inline: var(--space-24);
+    }
+
+    .columns,
+    .practice {
+      grid-template-columns: minmax(0, 1fr) 242px;
+      gap: var(--space-16);
+    }
+
+    .review {
+      grid-template-columns: minmax(0, 1fr) 304px;
+    }
+  }
+
+  /* Narrower than this, the score would have too little room beside the backing track. */
+  @media (max-width: 800px) {
+    .review {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 700px) {
+    .columns {
+      padding-inline: var(--space-16);
+    }
+
+    .columns,
+    .practice {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Groups of editor tools, side by side where two halves fit. */
+  .toolGroups {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-8) var(--space-4);
+  }
+
+  /* A panel of controls in the column beside a score. */
+  .controls {
+    display: grid;
+    justify-items: start;
+    gap: 11px;
+    padding: var(--space-16);
+  }
+
+  .controls strong {
+    color: var(--text-primary);
+  }
+}

@@ -1,6 +1,6 @@
 import { type PointerEvent, useRef, useState } from 'react';
 import type { Point } from '@/app/components/score/ScoreView/geometry';
-import './SpanHandle.css';
+import styles from './SpanHandle.module.css';
 
 interface SpanHandleProps {
   x: number;
@@ -23,7 +23,7 @@ export function SpanHandle({ x, y, onDrop }: SpanHandleProps) {
   };
   return (
     <span
-      className="span-handle"
+      className={styles.spanHandle}
       data-testid="span-handle"
       style={{ left: x + by.x, top: y + by.y }}
       onPointerDown={(event) => {

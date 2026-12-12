@@ -1,6 +1,8 @@
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { Button } from '@/design-system/components/actions/Button/Button';
-import './Dialog.css';
+import shared from '@/design-system/shared.module.css';
+import { cx } from '@/shared/cx';
+import styles from './Dialog.module.css';
 
 interface DialogProps {
   title: string;
@@ -21,7 +23,7 @@ export function Dialog({ title, children, confirm, cancel, onConfirm, onCancel }
     // biome-ignore lint/a11y/useKeyWithClickEvents: clicking outside is a shortcut; the keyboard has Escape and the button.
     <dialog
       ref={dialog}
-      className="dialog"
+      className={styles.dialog}
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-text`}
       onCancel={onCancel}
@@ -29,10 +31,10 @@ export function Dialog({ title, children, confirm, cancel, onConfirm, onCancel }
         if (event.target === dialog.current) onCancel();
       }}
     >
-      <div className="dialog__content">
+      <div className={styles.content}>
         <h2 id={`${id}-title`}>{title}</h2>
         <p id={`${id}-text`}>{children}</p>
-        <div className="actions">
+        <div className={cx(shared.actions, styles.actions)}>
           <Button appearance="primary" onClick={onConfirm}>
             {confirm}
           </Button>

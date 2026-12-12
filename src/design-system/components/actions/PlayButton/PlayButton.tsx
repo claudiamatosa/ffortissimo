@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
-import './PlayButton.css';
+import { cx } from '@/shared/cx';
+import styles from './PlayButton.module.css';
 
 interface PlayButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'className' | 'type'> {
   /** Where it sits, as named in Figma. */
@@ -12,7 +13,7 @@ interface PlayButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
 
 export function PlayButton({ surface, playing, ...rest }: PlayButtonProps) {
   return (
-    <button type="button" className={`play-button play-button--${surface}`} {...rest}>
+    <button type="button" className={cx(styles.playButton, surface === 'backing' && styles.backing)} {...rest}>
       <Icon name={playing ? 'pause' : 'play'} />
     </button>
   );

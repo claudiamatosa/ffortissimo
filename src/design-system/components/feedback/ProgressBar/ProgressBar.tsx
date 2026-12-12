@@ -1,9 +1,9 @@
-import './ProgressBar.css';
+import styles from './ProgressBar.module.css';
 
 export function ProgressBar({ label, percent }: { label: string; percent: number }) {
   return (
     <div
-      className="progress-bar"
+      className={styles.progressBar}
       role="progressbar"
       aria-label={label}
       aria-valuenow={percent}

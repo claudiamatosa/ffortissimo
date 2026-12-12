@@ -1,4 +1,5 @@
-import './Slider.css';
+import { cx } from '@/shared/cx';
+import styles from './Slider.module.css';
 
 interface SliderProps {
   label: string;
@@ -9,14 +10,15 @@ interface SliderProps {
   step: number;
   value: number;
   onChange: (value: number) => void;
+  className?: string;
 }
 
 /** A value to drag along a line, with the part before it filled in. The arrow keys change it by one step. */
-export function Slider({ label, valueText, min, max, step, value, onChange }: SliderProps) {
+export function Slider({ label, valueText, min, max, step, value, onChange, className }: SliderProps) {
   return (
     <input
       type="range"
-      className="slider"
+      className={cx(styles.slider, className)}
       aria-label={label}
       aria-valuetext={valueText}
       min={min}

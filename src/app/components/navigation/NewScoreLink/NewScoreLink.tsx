@@ -3,10 +3,10 @@ import { ButtonLink } from '@/design-system/components/actions/ButtonLink/Button
 import { useT } from '@/i18n/useT';
 
 /** Starts another score. In the header of every page. */
-export function NewScoreLink() {
+export function NewScoreLink({ className }: { className?: string }) {
   const t = useT();
   return (
-    <ButtonLink to={PATHS.import}>
+    <ButtonLink className={className} to={PATHS.import}>
       <span aria-hidden="true">+</span> {t('score.new')}
     </ButtonLink>
   );

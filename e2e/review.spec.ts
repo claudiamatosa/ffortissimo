@@ -87,11 +87,13 @@ test('keeps the score preview centred on wide screens, and inside the panel when
   /** How far the staff is from being centred, and whether the preview is wider than the panel. */
   const layout = () =>
     page.evaluate(() => {
-      const paper = document.querySelector('.paper')!.getBoundingClientRect();
-      const staff = [...document.querySelectorAll('.score-view .vf-measure')].map((s) => s.getBoundingClientRect());
+      const paper = document.querySelector('[data-testid=score-paper]')!.getBoundingClientRect();
+      const staff = [...document.querySelectorAll('[data-testid=score-view] .vf-measure')].map((s) =>
+        s.getBoundingClientRect(),
+      );
       const left = Math.min(...staff.map((s) => s.left)) - paper.left;
       const right = paper.right - Math.max(...staff.map((s) => s.right));
-      const panel = document.querySelector('.output')!.getBoundingClientRect();
+      const panel = document.querySelector('[data-testid=score-paper]')!.closest('section')!.getBoundingClientRect();
       const overflows = document.documentElement.scrollWidth > innerWidth;
       return {
         isCentred: staff.length > 0 && Math.abs(left - right) < 12,
@@ -152,7 +154,7 @@ test('shows both score downloads in a section below the score, at every width', 
     await section.scrollIntoViewIfNeeded();
     for (const name of ['Download PDF', 'Download MusicXML'])
       await expect(section.getByRole('button', { name }), `${width} pixels wide`).toBeInViewport({ ratio: 1 });
-    const paper = (await page.locator('.output .paper').boundingBox())!;
+    const paper = (await page.getByTestId('score-paper').boundingBox())!;
     expect((await section.boundingBox())!.y).toBeGreaterThanOrEqual(paper.y + paper.height);
   }
 });

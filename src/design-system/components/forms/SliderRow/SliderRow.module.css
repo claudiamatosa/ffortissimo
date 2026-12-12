@@ -1,0 +1,24 @@
+.sliderRow {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin: 0;
+  font: var(--type-body-compact);
+  color: var(--text-instructions);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}

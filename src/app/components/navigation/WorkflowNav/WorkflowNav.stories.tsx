@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import shell from '@/app/components/layout/AppShell/AppShell.module.css';
 import { ProjectContext, type ProjectStore } from '@/core/project/projectStore';
-import '@/app/components/layout/AppShell/AppShell.css';
 import { WorkflowNav } from './WorkflowNav';
 
 const meta = {
@@ -8,7 +8,7 @@ const meta = {
   parameters: { width: 224 },
   render: (_, { parameters }) => (
     <ProjectContext value={{ open: parameters.song && { project: { id: parameters.song } } } as ProjectStore}>
-      <div className="sidebar">
+      <div className={shell.sidebar}>
         <WorkflowNav />
       </div>
     </ProjectContext>

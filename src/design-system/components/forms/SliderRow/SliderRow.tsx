@@ -1,6 +1,6 @@
 import { EditorTool } from '@/design-system/components/editor/EditorTool/EditorTool';
 import { Slider } from '@/design-system/components/forms/Slider/Slider';
-import './SliderRow.css';
+import styles from './SliderRow.module.css';
 
 interface SliderRowProps {
   label: string;
@@ -21,15 +21,15 @@ interface SliderRowProps {
 /** A slider with buttons that change it one step at a time. */
 export function SliderRow({ label, valueText, named, less, more, min, max, step, value, onChange }: SliderRowProps) {
   return (
-    <div className="slider-row">
+    <div className={styles.sliderRow}>
       {/* The slider has the same name and value for screen readers. */}
       {named && (
-        <p className="slider-row__heading" aria-hidden="true">
-          <span className="slider-row__name">{label}</span>
+        <p className={styles.heading} aria-hidden="true">
+          <span className={styles.name}>{label}</span>
           <span>{valueText}</span>
         </p>
       )}
-      <div className="slider-row__line">
+      <div className={styles.line}>
         <EditorTool
           outlined
           icon="minus"

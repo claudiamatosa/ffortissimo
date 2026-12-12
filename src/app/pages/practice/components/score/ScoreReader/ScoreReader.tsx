@@ -1,12 +1,15 @@
 import { type KeyboardEvent, useState } from 'react';
 import { ScorePaper } from '@/app/components/score/ScorePaper/ScorePaper';
 import { ScoreView } from '@/app/components/score/ScoreView/ScoreView';
+import scoreStyles from '@/app/components/score/score.module.css';
 import { useOpenProject } from '@/core/project/projectStore';
 import { beatAt } from '@/core/score/bars';
 import { Badge } from '@/design-system/components/feedback/Badge/Badge';
+import shared from '@/design-system/shared.module.css';
 import { keyName, useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 import { formatTime } from '@/shared/format';
-import './ScoreReader.css';
+import styles from './ScoreReader.module.css';
 
 interface ScoreReaderProps {
   /** The written place playback is at, in ticks. */
@@ -60,15 +63,25 @@ export function ScoreReader({
     choose(next.start);
   };
   return (
-    <section className="panel reader" aria-labelledby="reader-title">
+    <section className={cx(shared.panel, styles.reader)} aria-labelledby="reader-title">
       <header>
         <h2 id="reader-title">{t('score.full')}</h2>
-        {!fromSheet && <Badge testId="difficulty">{t(`difficulty.${settings.difficulty}`)}</Badge>}
+        {!fromSheet && (
+          <Badge className={styles.badge} testId="difficulty">
+            {t(`difficulty.${settings.difficulty}`)}
+          </Badge>
+        )}
         <span>{t('score.length', { measures: score.measures, time: formatTime(performance.duration) })}</span>
       </header>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard needs to reach an area that scrolls. */}
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: the arrow keys choose notes, as pressing them does. */}
-      <section className="score-viewport" tabIndex={0} aria-label={t('practice.scroll')} onKeyDown={onKeyDown}>
+      <section
+        className={scoreStyles.viewport}
+        data-score-viewport
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard needs to reach an area that scrolls.
+        tabIndex={0}
+        aria-label={t('practice.scroll')}
+        onKeyDown={onKeyDown}
+      >
         <ScorePaper
           title={title}
           part={t('score.soloInKey', { key: keyName(t, score.key) })}
@@ -84,7 +97,7 @@ export function ScoreReader({
           />
         </ScorePaper>
       </section>
-      <p className="visually-hidden" aria-live="polite">
+      <p className={shared.visuallyHidden} aria-live="polite">
         {isAtChosen && place}
       </p>
     </section>

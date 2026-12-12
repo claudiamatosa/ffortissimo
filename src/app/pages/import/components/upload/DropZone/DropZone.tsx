@@ -2,8 +2,9 @@ import { useId, useState } from 'react';
 import { ACCEPTED_FILES, isAcceptedFile } from '@/core/project/sources';
 import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
+import styles from './DropZone.module.css';
 import wave from './upload-wave.svg';
-import './DropZone.css';
 
 export type DropZoneState = 'default' | 'drag-over' | 'wrong-file';
 
@@ -34,7 +35,7 @@ export function DropZone({
   return (
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: dropping is a shortcut; the button inside does the same from the keyboard.
     <fieldset
-      className={`drop-zone drop-zone--${state}`}
+      className={cx(styles.zone, state === 'drag-over' && styles.dragOver, state === 'wrong-file' && styles.wrongFile)}
       aria-label={t('drop.label')}
       onDragOver={(event) => {
         event.preventDefault();

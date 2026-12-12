@@ -1,3 +1,6 @@
+import { cx } from '@/shared/cx';
+import styles from './Icon.module.css';
+
 const files = import.meta.glob<string>('./svg/*.svg', { query: '?raw', import: 'default', eager: true });
 
 export type IconName =
@@ -84,7 +87,8 @@ export type IconName =
   | 'whole';
 
 /** Exported from Figma. Takes its colour from the surrounding text. */
-export function Icon({ name }: { name: IconName }) {
+export function Icon({ name, className }: { name: IconName; className?: string }) {
+  const svg = { __html: files[`./svg/${name}.svg`] };
   // biome-ignore lint/security/noDangerouslySetInnerHtml: these are our own files, bundled with the app.
-  return <span className="icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: files[`./svg/${name}.svg`] }} />;
+  return <span className={cx(styles.icon, className)} aria-hidden="true" dangerouslySetInnerHTML={svg} />;
 }

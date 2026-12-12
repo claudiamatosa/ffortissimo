@@ -1,22 +1,24 @@
 import type { ReactNode } from 'react';
 import { InfoNote } from '@/design-system/components/feedback/InfoNote/InfoNote';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
+import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
-import './OutputOverview.css';
+import { cx } from '@/shared/cx';
+import styles from './OutputOverview.module.css';
 
 /** What a new song gives, from a recording or from sheet music, with room for notes that only some pages need. */
 export function OutputOverview({ source = 'audio', children }: { source?: 'audio' | 'sheet'; children?: ReactNode }) {
   const t = useT();
   const sheet = source === 'sheet';
   return (
-    <aside className="overview" aria-labelledby="overview-title">
+    <aside className={styles.overview} aria-labelledby="overview-title">
       <header>
-        <p className="eyebrow">{t('overview.eyebrow')}</p>
+        <p className={shared.eyebrow}>{t('overview.eyebrow')}</p>
         <h2 id="overview-title">{t('overview.title')}</h2>
       </header>
-      <section className="panel deliverable">
-        <p className="deliverable__marker">
-          <span className="tile">
+      <section className={cx(shared.panel, styles.deliverable)}>
+        <p className={styles.marker}>
+          <span className={shared.tile}>
             <Icon name="note" />
           </span>
           01
@@ -24,9 +26,9 @@ export function OutputOverview({ source = 'audio', children }: { source?: 'audio
         <h3>{t('overview.score')}</h3>
         <p>{t(sheet ? 'overview.scoreSheet' : 'overview.scoreText')}</p>
       </section>
-      <section className="panel deliverable">
-        <p className="deliverable__marker">
-          <span className="tile tile--green">
+      <section className={cx(shared.panel, styles.deliverable)}>
+        <p className={styles.marker}>
+          <span className={cx(shared.tile, shared.green)}>
             <Icon name="wave" />
           </span>
           02

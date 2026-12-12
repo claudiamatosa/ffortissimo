@@ -1,11 +1,13 @@
 import { type MouseEvent, useEffect, useRef } from 'react';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
+import scoreStyles from '@/app/components/score/score.module.css';
+import { cx } from '@/shared/cx';
 import { anchorAt, measureAt } from './geometry';
 import { highlight, keepInView } from './highlight';
+import styles from './ScoreView.module.css';
 import { useAnchors } from './useAnchors';
 import { useDrawnScore } from './useDrawnScore';
-import './ScoreView.css';
 
 interface ScoreViewProps {
   musicXml: string;
@@ -67,12 +69,12 @@ export function ScoreView({
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: as above.
     <div
       ref={canvas}
-      className={`score-canvas ${onChoose ? 'score-canvas--choosing' : ''}`}
+      className={cx(styles.scoreCanvas, onChoose && styles.choosing)}
       role="img"
       aria-label={label}
       onClick={onChoose && choose}
     >
-      <div ref={host} className="score-view" />
+      <div ref={host} className={scoreStyles.view} data-testid="score-view" />
       {beat !== undefined && position !== undefined && (
         <BeatMarker position={position} measures={drawn.measures} anchors={anchors} beat={beat} />
       )}

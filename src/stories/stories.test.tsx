@@ -1,6 +1,7 @@
 import { composeStories, type Meta, type StoryObj, setProjectAnnotations } from '@storybook/react-vite';
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import english from '@/i18n/en.json';
 import { fakeAudio } from '@/test/fakeAudio';
 import preview from '../../.storybook/preview';
 
@@ -59,7 +60,7 @@ test.each(stories)('shows %s', async (_, Story) => {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
-  expect(container.querySelector('.opening')).toBeNull();
+  expect(screen.queryByText(english['songs.opening'])).not.toBeInTheDocument();
   expect(container.querySelector('div > div')?.childNodes.length).toBeGreaterThan(0);
   expect(problems.mock.calls).toEqual([]);
 });

@@ -18,9 +18,9 @@ test('shows how far the track has played', () => {
     <AudioPlayer title="Backing stem" samples={new Float32Array(100)} playback={playback} />,
   );
   expect(screen.getByRole('region', { name: 'Backing stem' })).toHaveTextContent('0:50 / 3:20');
-  expect(container.querySelectorAll('rect.played').length / container.querySelectorAll('rect').length).toBeCloseTo(
-    0.25,
-  );
+  expect(
+    container.querySelectorAll('rect[data-played]').length / container.querySelectorAll('rect').length,
+  ).toBeCloseTo(0.25);
 });
 
 test('plays, pauses and moves to another place', async () => {

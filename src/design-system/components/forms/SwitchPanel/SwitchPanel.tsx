@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import './SwitchPanel.css';
+import styles from './SwitchPanel.module.css';
 
 interface SwitchPanelProps {
   title: string;
@@ -14,7 +14,7 @@ interface SwitchPanelProps {
 export function SwitchPanel({ title, hint, on, state, onChange }: SwitchPanelProps) {
   const id = useId();
   return (
-    <section className="switch-panel">
+    <section className={styles.switchPanel}>
       <header>
         <h2 id={id}>{title}</h2>
         <button type="button" role="switch" aria-checked={on} aria-labelledby={id} onClick={() => onChange(!on)}>

@@ -102,9 +102,10 @@ test('highlights only the note being played', async () => {
   const at = (position?: number) => <ScoreView musicXml="<xml/>" label="Full score" position={position} />;
   const { container, rerender } = render(at(0 * 240));
   await resize(800);
-  const highlighted = () => [...container.querySelectorAll<SVGElement>('.current-note')].map((n) => n.dataset.testid);
+  const highlighted = () =>
+    [...container.querySelectorAll<SVGElement>('[data-highlight=current]')].map((n) => n.dataset.testid);
   expect(highlighted()).toEqual(['note-0']);
-  expect(container.querySelectorAll('.note-glow')).toHaveLength(1);
+  expect(container.querySelectorAll('[data-glow]')).toHaveLength(1);
   rerender(at(5 * 240));
   expect(highlighted()).toEqual([]);
   rerender(at(12 * 240));
@@ -114,7 +115,7 @@ test('highlights only the note being played', async () => {
   expect(highlighted()).toEqual(['note-8']);
   rerender(at(undefined));
   expect(highlighted()).toEqual([]);
-  expect(container.querySelectorAll('.note-glow')).toHaveLength(0);
+  expect(container.querySelectorAll('[data-glow]')).toHaveLength(0);
 });
 
 test('marks the beat only while playing', async () => {
@@ -134,7 +135,7 @@ test.each([
 ])('scrolls its own area to the note (reduced motion: %s)', async (matches, behavior) => {
   vi.stubGlobal('matchMedia', () => ({ matches }));
   const at = (position: number) => (
-    <div className="score-viewport" data-testid="viewport">
+    <div data-score-viewport data-testid="viewport">
       <ScoreView musicXml="<xml/>" label="Full score" position={position} />
     </div>
   );
@@ -159,16 +160,16 @@ test('hands over to the crash page when the score cannot be drawn', async () => 
 });
 
 test('centres music that does not fill the width', async () => {
-  const { container } = render(<ScoreView musicXml="<xml/>" label="Full score" centred />);
+  render(<ScoreView musicXml="<xml/>" label="Full score" centred />);
   await resize(1000);
   // The measure is 360 pixels wide, at nine tenths of full size.
-  const sheet = container.querySelector<HTMLElement>('.score-view > div')!;
+  const sheet = screen.getByTestId('score-view').firstElementChild as HTMLElement;
   expect(sheet.style.transform).toBe('translateX(320px)');
 });
 
 test('keeps room for the score until it is drawn', async () => {
-  const { container } = render(<ScoreView musicXml="<xml/>" label="Full score" expectHeight={() => 304} />);
-  const view = container.querySelector<HTMLElement>('.score-view')!;
+  render(<ScoreView musicXml="<xml/>" label="Full score" expectHeight={() => 304} />);
+  const view = screen.getByTestId('score-view');
   expect(view.style.minHeight).toBe('304px');
   await resize(500);
   expect(view.style.minHeight).toBe('');

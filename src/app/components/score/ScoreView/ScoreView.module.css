@@ -1,0 +1,7 @@
+.scoreCanvas {
+  position: relative;
+}
+
+.choosing {
+  cursor: pointer;
+}
