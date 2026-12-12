@@ -23,7 +23,7 @@
 - The address gets `?view=full`, so Back closes it. `useFullScreen` in `pages/practice` opens and closes it, and asks the browser for its own full screen, which can be refused without a message. If the browser leaves full screen by itself, the score closes too.
 - `useWakeLock` in `src/shared` keeps the screen on. Browsers stop that when the tab is hidden, so it asks again when the tab is back.
 - `PracticePage` keeps the playback, and shows either the page or `FullScreenScore`, which has `FullScreenBar`, `ScoreReader` with `full`, and `Transport`.
-- `ScoreView` gets the `zoom` that `useDrawnScore` already has: 1 up to 700 px wide, 1.3 up to 1100 px, then 1.5.
+- `ScoreView` gets the `zoom` that `useDrawnScore` already has: 1 up to 700 px wide, 1.3 up to 1100 px, then 1.5, as a music stand is further away than a hand.
 
 ## Steps
 

@@ -49,3 +49,25 @@ test('reads out the place once playback is at the chosen note', async () => {
   // Playback has not moved, as nothing here moves it.
   expect(screen.queryByText('Measure 1 of 8 · Beat 1')).not.toBeInTheDocument();
 });
+
+test('opens on the full screen from its header, with an icon alone on phones', async () => {
+  const onFullScreen = vi.fn();
+  const { user, unmount } = renderInApp(<ScoreReader position={0} onFullScreen={onFullScreen} />, {
+    open: sampleOpen(),
+  });
+  expect(screen.getByRole('button', { name: 'Full screen' })).toHaveTextContent('Full screen');
+  await user.click(screen.getByRole('button', { name: 'Full screen' }));
+  expect(onFullScreen).toHaveBeenCalledOnce();
+  unmount();
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  renderInApp(<ScoreReader position={0} onFullScreen={onFullScreen} />, { open: sampleOpen() });
+  expect(screen.getByRole('button', { name: 'Full screen' })).toHaveTextContent('');
+  vi.unstubAllGlobals();
+});
+
+test('is only the music when it is on the full screen', () => {
+  renderInApp(<ScoreReader position={0} full />, { open: sampleOpen() });
+  expect(screen.getByRole('region', { name: /^Score, scrollable/ })).toBeInTheDocument();
+  expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'Full violin score for Winter Song' })).toBeInTheDocument();
+});

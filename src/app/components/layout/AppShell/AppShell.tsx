@@ -1,10 +1,11 @@
-import { type ReactNode, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { NewScoreLink } from '@/app/components/navigation/NewScoreLink/NewScoreLink';
 import { SongsLink } from '@/app/components/navigation/SongsLink/SongsLink';
 import { WorkflowNav } from '@/app/components/navigation/WorkflowNav/WorkflowNav';
 import { FileActions } from '@/app/components/saving/FileActions/FileActions';
 import { SaveProblem } from '@/app/components/saving/SaveProblem/SaveProblem';
+import { useWindowTitle } from '@/app/hooks/useWindowTitle';
 import { PATHS } from '@/app/paths';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import shared from '@/design-system/shared.module.css';
@@ -50,9 +51,7 @@ export function AppShell({
 }: AppShellProps) {
   const t = useT();
   const isSmall = useMediaQuery(SMALL_SCREEN);
-  useEffect(() => {
-    document.title = t('app.pageTitle', { page: title, app: 'Counterpoint' });
-  }, [title, t]);
+  useWindowTitle(title);
   const actionsInHeading = withSong && isSmall;
   return (
     <div className={styles.shell}>

@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { Icon, type IconName } from '@/design-system/components/icons/Icon/Icon';
 import { cx } from '@/shared/cx';
 import styles from './EditorTool.module.css';
@@ -14,11 +15,13 @@ type EditorToolProps = Face & {
   /** Draws a border, for buttons that stand apart from a toolbar. */
   outlined?: boolean;
   onClick: () => void;
+  ref?: Ref<HTMLButtonElement>;
 };
 
-export function EditorTool({ icon, text, label, selected, disabled, outlined, onClick }: EditorToolProps) {
+export function EditorTool({ icon, text, label, selected, disabled, outlined, onClick, ref }: EditorToolProps) {
   return (
     <button
+      ref={ref}
       type="button"
       className={cx(styles.editorTool, outlined && styles.outlined)}
       aria-label={label}

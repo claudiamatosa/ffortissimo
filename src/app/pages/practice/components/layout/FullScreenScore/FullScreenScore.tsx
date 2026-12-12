@@ -1,0 +1,31 @@
+import type { ReactNode } from 'react';
+import { useWindowTitle } from '@/app/hooks/useWindowTitle';
+import { FullScreenBar } from '@/app/pages/practice/components/layout/FullScreenBar/FullScreenBar';
+import { useOpenProject } from '@/core/project/projectStore';
+import { useT } from '@/i18n/useT';
+import { useWakeLock } from '@/shared/useWakeLock';
+import styles from './FullScreenScore.module.css';
+
+interface FullScreenScoreProps {
+  onClose: () => void;
+  /** Stays at the bottom. */
+  transport: ReactNode;
+  children: ReactNode;
+}
+
+/** Takes the place of the practice page to play along with, such as from a music stand. */
+export function FullScreenScore({ onClose, transport, children }: FullScreenScoreProps) {
+  const t = useT();
+  const { title } = useOpenProject().project;
+  useWindowTitle(t('practice.title', { title }));
+  useWakeLock();
+  return (
+    <div className={styles.screen}>
+      <FullScreenBar title={title} onClose={onClose} />
+      <main className={styles.main}>
+        {children}
+        {transport}
+      </main>
+    </div>
+  );
+}

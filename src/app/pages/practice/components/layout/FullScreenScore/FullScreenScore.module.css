@@ -1,0 +1,13 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  /* What is left between the bars of a phone's browser. */
+  height: 100dvh;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}

@@ -70,6 +70,12 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('alert').waitFor();
   },
   practice: reachPractice,
+  'full screen': async (page) => {
+    await reachPractice(page);
+    await page.getByRole('button', { name: 'Full screen', exact: true }).click();
+    await page.getByRole('button', { name: 'Close full screen' }).waitFor();
+    await page.locator('.vf-note').first().waitFor();
+  },
   'repeating a section': async (page) => {
     await reachPractice(page);
     await page.getByRole('radio', { name: 'Section' }).check({ force: true });
@@ -180,7 +186,7 @@ test('can be used with the keyboard alone', async ({ page, isMobile }) => {
 
 test('everything a finger presses is big enough', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'Needs a touch screen');
-  for (const name of ['import', 'review', 'editor', 'practice', 'repeating a section', 'songs']) {
+  for (const name of ['import', 'review', 'editor', 'practice', 'full screen', 'repeating a section', 'songs']) {
     await screens[name](page);
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('a, button, input[type=file] + label, input[type=radio] + span')]

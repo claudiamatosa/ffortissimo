@@ -15,6 +15,8 @@ interface ScoreViewProps {
   /** Show only these bars, counted from 1. */
   firstBar?: number;
   lastBar?: number;
+  /** 1 is the usual size. */
+  zoom?: number;
   /** Centre the music when one line does not fill the width. */
   centred?: boolean;
   /** About how tall the score will be at a width, to keep room for it. */
@@ -34,6 +36,7 @@ export function ScoreView({
   label,
   firstBar,
   lastBar,
+  zoom,
   centred,
   expectHeight,
   position,
@@ -41,7 +44,7 @@ export function ScoreView({
   marked,
   onChoose,
 }: ScoreViewProps) {
-  const { host, drawn } = useDrawnScore(musicXml, { firstBar, lastBar, centred, expectHeight });
+  const { host, drawn } = useDrawnScore(musicXml, { firstBar, lastBar, zoom, centred, expectHeight });
   const canvas = useRef<HTMLDivElement>(null);
   const anchors = useAnchors(drawn, canvas);
   const sounding =

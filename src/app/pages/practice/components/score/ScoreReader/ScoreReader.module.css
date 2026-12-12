@@ -2,10 +2,11 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 13px 17px;
+  padding: 6px 17px;
+  min-height: 48px;
 }
 
-.reader > header > :last-child {
+.length {
   margin-left: auto;
   font:
     600 calc(0.6875rem + var(--text-larger)) / 1.5 'Inter Variable',
@@ -17,4 +18,31 @@
 .reader > header > .badge {
   position: relative;
   top: 2px;
+}
+
+/* The whole screen, apart from the bars above and below. */
+.full {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.full .viewport {
+  flex: 1;
+  height: auto;
+}
+
+.full .paper {
+  max-width: 1400px;
+  padding: var(--space-16) var(--space-18);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-3);
+  background: var(--surface-score-paper);
+}
+
+@media (max-width: 700px) {
+  .full .paper {
+    padding: var(--space-10);
+  }
 }

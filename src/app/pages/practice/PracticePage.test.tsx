@@ -132,3 +132,22 @@ test('moves to a note chosen with the keyboard, and says where it is', async () 
   await user.click(screen.getByRole('button', { name: 'Play' }));
   await waitFor(() => expect(audio.sounding[0]?.offset).toBeCloseTo(0.5, 2));
 });
+
+test('keeps playing when the score opens on the full screen and closes', async () => {
+  const { user } = renderInApp(<PracticePage />, {
+    open: sampleOpen({ settings: settings('none', 5) }),
+    path: '/practice',
+  });
+  await user.click(screen.getByRole('button', { name: 'Play' }));
+  await waitFor(() => expect(audio.sounding).toHaveLength(1));
+  const [playing] = audio.sounding;
+  await user.click(screen.getByRole('button', { name: 'Full screen' }));
+  expect(screen.getByRole('heading', { level: 1, name: 'Winter Song' })).toHaveFocus();
+  expect(screen.queryByRole('slider', { name: 'Violin volume' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+  expect(measure()).toBe('Measure 3 of 8 · Beat 3');
+  await user.click(screen.getByRole('button', { name: 'Close full screen' }));
+  expect(screen.getByRole('slider', { name: 'Violin volume' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Full screen' })).toHaveFocus();
+  expect(audio.sounding).toEqual([playing]);
+});

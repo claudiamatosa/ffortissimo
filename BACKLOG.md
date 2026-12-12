@@ -4,7 +4,6 @@ The next changes, in a suggested order. Work on them one by one. Each has a GitH
 
 How to work is in `AGENTS.md`: Figma and the code change together, every change has unit and end to end tests, and the full checks run before every push. Ask before merging or pushing to `main`, as that deploys the app.
 
-- [ ] Add full screen in all screen sizes, with a bar at the top showing the name of the piece and a close button
 - [ ] Project: Generate a piano or guitar accompaniment from a melody that doesn’t have one (either written from scratch or imported without backing). Should be simple, chords following the main melody, maybe a few sensible configuration options.
 - [ ] Project: Redesign the app so that it doesn’t look vibe coded, and this is a practice app, so we’ll redesign it as that (the purpose kind of changed as we evolved). Logo also needs redesign. Maybe just a single musical symbol, no square background?
 

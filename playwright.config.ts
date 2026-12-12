@@ -27,7 +27,7 @@ export default defineConfig({
     {
       name: 'tablet',
       use: { ...chrome, viewport: { width: 834, height: 1112 }, hasTouch: true },
-      testMatch: /(edit\w*|quality)\.spec/,
+      testMatch: /(edit\w*|fullScreen|quality)\.spec/,
     },
     // Scores are made in Chrome or Edge, but saved songs open, play and can be edited anywhere. Tests that cause errors
     // on purpose (@chrome) stay there, because other browsers describe them differently.
@@ -36,7 +36,7 @@ export default defineConfig({
       { name: 'safari', use: devices['Desktop Safari'] },
     ].map((browser) => ({
       ...browser,
-      testMatch: /(edit\w*|import|navigation|practice|review|songs)\.spec/,
+      testMatch: /(edit\w*|fullScreen|import|navigation|practice|review|songs)\.spec/,
       grepInvert: /@real|@chrome/,
     })),
     // Downloads about 260 MB. 'real' needs a graphics chip; 'real-slow' runs without one: npm run e2e:real
