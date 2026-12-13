@@ -15,6 +15,7 @@ export const savedSong = (over: Partial<SavedSong> = {}): SavedSong => ({
   key: D_MAJOR,
   bpm: 100,
   openedAt: new Date(2026, 11, 8, 14, 20).getTime(),
+  addedAt: new Date(2026, 11, 8).getTime(),
   measure: 9,
   bytes: 4_000_000,
   score: () => score,

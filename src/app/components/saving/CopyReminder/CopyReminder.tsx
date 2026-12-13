@@ -1,0 +1,34 @@
+import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
+import { Button } from '@/design-system/components/actions/Button/Button';
+import { Notice } from '@/design-system/components/feedback/Notice/Notice';
+import { useT } from '@/i18n/useT';
+import styles from './CopyReminder.module.css';
+
+/** After the first change to a song that has no copy: how to keep it safe. Shown until it is answered, once a song. */
+export function CopyReminder() {
+  const t = useT();
+  const { saving, saveFile, skipCopy } = useProjectStore();
+  const { project, changes } = useOpenProject();
+  // A song that can't be kept here has a problem to solve first.
+  const isKept = saving === 'saved' || saving === 'saving';
+  if (!isKept || !changes || project.copy || project.reminded) return null;
+  return (
+    <div className={styles.reminder}>
+      <Notice
+        kind="reminder"
+        className={styles.notice}
+        title={t('copy.title')}
+        actions={
+          <>
+            <Button onClick={skipCopy}>{t('copy.later')}</Button>
+            <Button appearance="primary" onClick={saveFile}>
+              {t('file.copy')}
+            </Button>
+          </>
+        }
+      >
+        {t('copy.text')}
+      </Notice>
+    </div>
+  );
+}

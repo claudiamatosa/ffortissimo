@@ -1,4 +1,5 @@
-import { useProjectStore } from '@/core/project/projectStore';
+import { useCopyText } from '@/app/hooks/useCopyText';
+import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
 import styles from './SaveStatus.module.css';
@@ -10,11 +11,13 @@ import styles from './SaveStatus.module.css';
 export function SaveStatus() {
   const t = useT();
   const { saving, saveFile } = useProjectStore();
+  const { copy } = useOpenProject().project;
+  const copyText = useCopyText();
   const state = saving === 'saved' || saving === 'saving' ? saving : 'problem';
   return (
     <p className={styles.saveStatus}>
       <span className={cx(state === 'problem' && styles.problem)} data-testid="save-status">
-        {t(`save.${state}`)}
+        {state === 'saved' ? copyText(copy) : t(`save.${state}`)}
       </span>
       <button type="button" onClick={saveFile}>
         {t('file.copy')}

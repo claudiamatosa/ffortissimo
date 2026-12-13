@@ -32,7 +32,7 @@ const LARGEST_FILE = Object.values(LARGEST).reduce((sum, bytes) => sum + bytes);
 
 /** `sounds` are the recordings as the browser keeps them. The compressed ones are copied, never compressed again. */
 export function savePracticeFile(project: Project, sounds: Recordings = project.compressed ?? {}): Blob {
-  const { id: _, original, backing, compressed: __, ...details } = project;
+  const { id: _, original, backing, compressed: __, copy: _c, reminded: _r, ...details } = project;
   const recording = (kind: keyof Recordings, sound?: Stereo) => {
     const kept = sounds[kind];
     if (kept && isCompressed(kept)) return { [`${kind}.opus`]: new Uint8Array(kept) };

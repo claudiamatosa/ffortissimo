@@ -1,19 +1,20 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ProjectContext, type ProjectStore } from '@/core/project/projectStore';
+import type { Copy } from '@/core/project/types';
+import { IN_SONG, InSong } from '@/stories/InSong';
 import { SaveStatus } from './SaveStatus';
 
-export default { title: 'App/Saving/SaveStatus' } satisfies Meta;
+export default { title: 'App/Saving/SaveStatus', parameters: IN_SONG } satisfies Meta;
 
-const show = (saving: ProjectStore['saving']): StoryObj => ({
+const show = (copy?: Copy): StoryObj => ({
   render: () => (
     <div style={{ padding: 12, background: 'var(--surface-dark-control)', color: 'var(--text-on-dark-secondary)' }}>
-      <ProjectContext value={{ saving } as ProjectStore}>
+      <InSong song={{ copy }}>
         <SaveStatus />
-      </ProjectContext>
+      </InSong>
     </div>
   ),
 });
 
-export const Saved = show('saved');
-export const Saving = show('saving');
-export const Problem = show('no-space');
+export const NoCopy = show();
+export const Copied = show({ at: Date.now() });
+export const ChangedSince = show({ at: 0, changed: true });

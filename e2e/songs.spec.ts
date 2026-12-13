@@ -369,21 +369,17 @@ test.describe('with a song that could not be saved', { tag: '@chrome' }, () => {
     await chooseFile(page);
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('Songs can’t be kept in this browser');
-    const started = page.waitForEvent('download');
-    await alert.getByRole('button', { name: 'Save a copy' }).click();
-    expect((await started).suggestedFilename()).toBe('northbound.ffortissimo');
 
+    // Another song would take the place of this one.
     await addAnother(page);
-    const questions: string[] = [];
-    page.once('dialog', (dialog) => {
-      questions.push(dialog.message());
-      void dialog.dismiss();
-    });
+    const question = page.getByRole('dialog', { name: 'Leave this song?' });
     await chooseFile(page, 'tone.wav');
-    await expect.poll(() => questions).toHaveLength(1);
+    await question.getByRole('button', { name: 'Stay' }).click();
     await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
-    page.once('dialog', (dialog) => void dialog.accept());
     await chooseFile(page, 'tone.wav');
+    const started = page.waitForEvent('download');
+    await question.getByRole('button', { name: 'Save a copy' }).click();
+    expect((await started).suggestedFilename()).toBe('northbound.ffortissimo');
     await expect(page.getByRole('heading', { level: 1, name: 'tone' })).toBeVisible();
   });
 });

@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, screen as page, render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { decodeSong } from '@/core/audio/decode';
@@ -44,11 +44,19 @@ function fakeLibrary(...songs: Project[]) {
     open: vi.fn<Library['open']>(async (id) => kept.get(id)),
     save: vi.fn<Library['save']>(async (song) => void kept.set(song.id, song)),
     rename: vi.fn<Library['rename']>(async (id, title) => void kept.set(id, { ...kept.get(id)!, title })),
+    copied: vi.fn<Library['copied']>(async () => {}),
     remove: vi.fn<Library['remove']>(async (id) => void kept.delete(id)),
     sounds: vi.fn<Library['sounds']>(async () => undefined),
     shrink: vi.fn<Library['shrink']>(async () => false),
   };
 }
+
+const answer = (name: string) => act(async () => page.getByRole('button', { name }).click());
+const changeScore = (store: () => ProjectStore) =>
+  act(async () => {
+    const { score } = store().open!;
+    store().changeScore(remove(score, score.notes[0]).score);
+  });
 
 /** An engine that waits for the test to say what happens. */
 function setUp(library = fakeLibrary()) {
@@ -243,7 +251,7 @@ test('saves the open song to the computer', async () => {
   await act(() => store().openSong('winter'));
   await act(async () => store().saveFile());
   expect(download).toHaveBeenCalledWith('winter-song.ffortissimo', expect.any(Blob));
-  expect(savePracticeFile).toHaveBeenLastCalledWith(store().open!.project, undefined);
+  expect(savePracticeFile).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'winter' }), undefined);
 });
 
 test('saves a copy of a song from the list, without opening it', async () => {
@@ -264,7 +272,7 @@ test('saves the recordings to the computer as the browser keeps them', async () 
   const sounds = { original: new ArrayBuffer(3) };
   library.sounds.mockResolvedValue(sounds);
   await act(async () => store().saveFile());
-  expect(savePracticeFile).toHaveBeenLastCalledWith(store().open!.project, sounds);
+  expect(savePracticeFile).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'winter' }), sounds);
 });
 
 test('still saves the song to the computer when the storage of the browser is blocked', async () => {
@@ -275,7 +283,7 @@ test('still saves the song to the computer when the storage of the browser is bl
   vi.mocked(download).mockClear();
   await act(async () => store().saveFile());
   expect(download).toHaveBeenCalledOnce();
-  expect(savePracticeFile).toHaveBeenLastCalledWith(store().open!.project, undefined);
+  expect(savePracticeFile).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'winter' }), undefined);
 });
 
 test('opens a saved song without saving it again', async () => {
@@ -357,20 +365,26 @@ test('lists, renames and deletes songs, including the open one', async () => {
 
 test('warns while a song is not saved, and tries again after another is deleted', async () => {
   const library = fakeLibrary(sampleProject({ id: 'old' }));
-  library.save.mockRejectedValueOnce(new DOMException('', 'QuotaExceededError'));
+  const save = library.save.getMockImplementation()!;
+  library.save.mockRejectedValue(new DOMException('', 'QuotaExceededError'));
   vi.mocked(openPracticeFile).mockResolvedValue(sampleProject());
   const { store, begin, path } = setUp(library);
   await act(() => store().openFile(new File([], 'a.ffortissimo')));
+  // The file still has everything, so nothing would be lost yet.
+  expect(closingWarns()).toBe(false);
+  await changeScore(store);
   expect(store().saving).toBe('no-space');
   expect(closingWarns()).toBe(true);
 
   // Starting another song would lose this one.
-  vi.stubGlobal('confirm', () => false);
   await begin();
-  await act(() => store().openFile(new File([], 'b.ffortissimo')));
+  await answer('Stay');
+  await act(async () => void store().openFile(new File([], 'b.ffortissimo')));
+  await answer('Stay');
   expect(path()).toBe('/songs/winter/practice');
-  vi.unstubAllGlobals();
+  expect(store().job).toBeUndefined();
 
+  library.save.mockImplementation(save);
   await act(() => store().deleteSong('old'));
   expect(store().saving).toBe('saved');
   expect(store().songs!.map((s) => s.id)).toEqual(['winter']);
@@ -551,20 +565,20 @@ test('forgets a piece that is hard to read when something else is chosen', async
 
 test('asks before a piece that is hard to read replaces a song that is not saved', async () => {
   const library = fakeLibrary();
-  library.save.mockRejectedValueOnce(new DOMException('', 'QuotaExceededError'));
+  library.save.mockRejectedValue(new DOMException('', 'QuotaExceededError'));
   vi.mocked(openPracticeFile).mockResolvedValueOnce(sampleProject());
   const { store, reading } = setUp(library);
   await act(() => store().openFile(new File([], 'a.ffortissimo')));
+  await changeScore(store);
   expect(store().saving).toBe('no-space');
   const before = store().open!.project.id;
-  vi.stubGlobal('confirm', () => true);
   await act(async () => void store().process(pdf()));
+  await answer('Leave');
   await act(async () => reading.finish({ musicXml: odeXml(), hardToRead: true }));
-  vi.stubGlobal('confirm', () => false);
-  act(() => store().readAnyway());
+  await act(async () => void store().readAnyway());
+  await answer('Stay');
   expect(store().open!.project.id).toBe(before);
   expect(store().hardToRead).toBe('ode.pdf');
-  vi.unstubAllGlobals();
 });
 
 test('remembers the step where the work stopped', async () => {
@@ -582,4 +596,54 @@ test('leaves a piece that is hard to read without opening it', async () => {
   act(() => store().leaveHardToRead());
   expect(store().hardToRead).toBeUndefined();
   expect(store().open).toBeUndefined();
+});
+
+test('keeps track of the last copy, and of changes since', async () => {
+  const { store } = setUp(fakeLibrary(sampleProject()));
+  await act(() => store().openSong('winter'));
+  expect(store().open!.project.copy).toBeUndefined();
+  await act(async () => store().saveFile());
+  expect(store().open!.project.copy).toEqual({ at: expect.any(Number) });
+  // Practising doesn't change what is in the file.
+  act(() => store().changeSettings({ speed: 0.5 }));
+  expect(store().open!.project.copy?.changed).toBeUndefined();
+  const { score } = store().open!;
+  act(() => store().changeScore(remove(score, score.notes[0]).score));
+  expect(store().open!.project.copy?.changed).toBe(true);
+  await act(() => store().saveCopy('winter'));
+  expect(store().open!.project.copy?.changed).toBeUndefined();
+  await act(() => store().renameSong('winter', 'Summer Song'));
+  expect(store().open!.project.copy?.changed).toBe(true);
+});
+
+test('notes a copy of a song from the list', async () => {
+  const library = fakeLibrary(sampleProject({ id: 'a' }));
+  const { store } = setUp(library);
+  await act(() => store().saveCopy('a'));
+  expect(library.copied).toHaveBeenCalledExactlyOnceWith('a');
+  await act(() => store().saveCopy('gone'));
+  expect(library.copied).toHaveBeenCalledOnce();
+});
+
+test('counts a song opened from a file as copied, and remembers "Not now"', async () => {
+  vi.mocked(openPracticeFile).mockResolvedValueOnce(sampleProject());
+  const { store } = setUp();
+  await act(() => store().openFile(new File([], 'a.ffortissimo')));
+  expect(store().open!.project.copy).toEqual({ at: expect.any(Number) });
+  act(() => store().skipCopy());
+  expect(store().open!.project.reminded).toBe(true);
+});
+
+test('saves a copy before leaving a song that can’t be kept here', async () => {
+  const library = fakeLibrary(sampleProject({ id: 'a' }));
+  library.save.mockRejectedValue(new DOMException('', 'QuotaExceededError'));
+  const { store, begin, path } = setUp(library);
+  await act(() => store().openSong('a'));
+  await changeScore(store);
+  expect(store().saving).toBe('no-space');
+  expect(closingWarns()).toBe(true);
+  await begin();
+  await answer('Save a copy');
+  expect(path()).toBe('/processing');
+  expect(store().open!.project.copy).toEqual({ at: expect.any(Number) });
 });

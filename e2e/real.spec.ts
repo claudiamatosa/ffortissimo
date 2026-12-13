@@ -29,7 +29,7 @@ test('makes a score with the real audio models @real', async ({ page }) => {
   const score = page.getByRole('application');
   while (!(await page.getByText('Selected note').isVisible())) await score.press('ArrowRight');
   await score.press('ArrowUp');
-  await expect(page.getByText('Only in this browser')).toBeVisible();
+  await expect(page.getByText(/^(Only in this browser|Copy saved|Changed since)/)).toBeVisible();
   await page.reload();
   await expect(page.getByTestId('changes')).toHaveText('1 change');
   await page.locator('.vf-note').first().waitFor();

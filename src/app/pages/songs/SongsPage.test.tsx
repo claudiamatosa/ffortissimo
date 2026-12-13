@@ -5,7 +5,7 @@ import { savedSongs } from '@/test/songs';
 import { SongsPage } from './SongsPage';
 
 const songs = savedSongs();
-const rows = () => screen.queryAllByRole('rowheader').map((heading) => heading.textContent);
+const rows = () => screen.queryAllByRole('rowheader').map((heading) => heading.textContent.trim());
 beforeEach(() => localStorage.clear());
 
 test('lists saved songs, the latest first, with the same ones above as sheets', () => {

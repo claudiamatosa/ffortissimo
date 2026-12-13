@@ -4,6 +4,7 @@ import { PlaybackBar } from '@/app/components/playback/PlaybackBar/PlaybackBar';
 import { RepeatPanel } from '@/app/components/playback/RepeatPanel/RepeatPanel';
 import { SoundPanel } from '@/app/components/playback/SoundPanel/SoundPanel';
 import { SpeedPanel } from '@/app/components/playback/SpeedPanel/SpeedPanel';
+import { CopyReminder } from '@/app/components/saving/CopyReminder/CopyReminder';
 import { useReturnFocus } from '@/app/hooks/useReturnFocus';
 import { useScorePlayback } from '@/app/hooks/useScorePlayback';
 import { useShortcuts } from '@/app/hooks/useShortcuts';
@@ -95,7 +96,10 @@ export function PracticePage() {
         </PlaybackBar>
       }
     >
-      <ScoreReader {...music} />
+      <div className={styles.music}>
+        <CopyReminder />
+        <ScoreReader {...music} />
+      </div>
       {!isSmall && <PlayingHelp position={written} follow={follow} onFollow={setFollow} />}
     </SongShell>
   );

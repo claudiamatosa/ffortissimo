@@ -5,17 +5,22 @@ import { cx } from '@/shared/cx';
 import styles from './Notice.module.css';
 
 interface NoticeProps {
+  /** A reminder can wait. A problem can't, so it is read out at once. */
+  kind?: 'problem' | 'reminder';
   title: string;
   className?: string;
   children: ReactNode;
   actions?: ReactNode;
 }
 
-/** Says what went wrong, then offers the next thing to try. */
-export function Notice({ title, className, children, actions }: NoticeProps) {
+/** Says what went wrong or is worth doing, then offers the next thing to do. */
+export function Notice({ kind = 'problem', title, className, children, actions }: NoticeProps) {
   return (
-    <div className={cx(styles.notice, className)} role="alert">
-      <Icon name="error" className={styles.icon} />
+    <div
+      className={cx(styles.notice, kind === 'problem' ? styles.problem : styles.reminder, className)}
+      role={kind === 'problem' ? 'alert' : 'status'}
+    >
+      <Icon name={kind === 'problem' ? 'error' : 'download'} className={styles.icon} />
       <h2>{title}</h2>
       <p>{children}</p>
       {actions && <div className={shared.actions}>{actions}</div>}

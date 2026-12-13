@@ -4,9 +4,10 @@ import { encodeWav } from '@/core/audio/wav';
 import { findKey, makeScore } from '@/core/score/score';
 import type { Key, Score } from '@/core/score/types';
 import { withOwnAccompaniment } from './accompaniment';
+import { outdated, withCopy } from './copy';
 import { applyHistory, changeCount } from './history';
 import { inTicks } from './inTicks';
-import type { Project, Recordings } from './types';
+import type { Copy, Project, Recordings } from './types';
 
 export interface SavedSong {
   id: string;
@@ -24,6 +25,10 @@ export interface SavedSong {
   /** Where practice stopped, counted from 1. Missing before it has started. */
   measure?: number;
   finished?: boolean;
+  /** When it was added, in milliseconds since 1970. */
+  addedAt: number;
+  /** The last file that was saved of it, if any. */
+  copy?: Copy;
   /** The score as it is now. Worked out when asked for, as that takes a moment. */
   score: () => Score;
   /** Space the audio takes. Everything else is tiny. */
@@ -37,6 +42,8 @@ export interface Library {
   open: (id: string) => Promise<Project | undefined>;
   save: (project: Project) => Promise<void>;
   rename: (id: string, title: string) => Promise<void>;
+  /** Notes that a file was saved of a song that isn't open. */
+  copied: (id: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
   /** The recordings as they are kept. */
   sounds: (id: string) => Promise<Recordings | undefined>;
@@ -48,6 +55,8 @@ export interface Library {
 type Details = Omit<Project, 'original' | 'backing' | 'compressed'> & {
   changedAt: number;
   openedAt?: number;
+  /** Missing for songs from before this was kept, until their next change. */
+  addedAt?: number;
   bytes: number;
 };
 /** Songs saved since scores count in ticks have `ticks`. */
@@ -175,7 +184,7 @@ export function browserLibrary(): Library {
       const original = kept.original && (await decodeSound(new Uint8Array(kept.original)));
       const backing = kept.backing && (await decodeSound(new Uint8Array(kept.backing)));
       // Songs saved before scores counted in ticks count in sixteenths. They are saved in ticks on their next change.
-      const { changedAt: _, openedAt: __, bytes: ___, ticks: ____, ...project } = current(song);
+      const { changedAt: _, openedAt: __, addedAt: _a, bytes: ___, ticks: ____, ...project } = current(song);
       return withOwnAccompaniment({
         ...project,
         ...(original && { original }),
@@ -185,16 +194,17 @@ export function browserLibrary(): Library {
 
     save: ({ original, backing, compressed, ...project }) =>
       transact('readwrite', async (details, audio) => {
+        const before = await result<Details | undefined>(details.get(project.id));
         const put = (bytes: number) =>
           details.put({
             ...project,
             changedAt: Date.now(),
             openedAt: Date.now(),
+            addedAt: before ? addedAt(before) : Date.now(),
             bytes,
             ticks: true,
           } satisfies Saved);
         if (await result(audio.getKey(project.id))) {
-          const before = await result<Details | undefined>(details.get(project.id));
           return void (await result(put(before?.bytes ?? 0)));
         }
         const sound: Audio = {
@@ -211,7 +221,13 @@ export function browserLibrary(): Library {
     rename: (id, title) =>
       transact('readwrite', async (details) => {
         const song = await result<Details | undefined>(details.get(id));
-        if (song) await result(details.put({ ...song, title }));
+        if (song) await result(details.put(outdated({ ...song, title })));
+      }),
+
+    copied: (id) =>
+      transact('readwrite', async (details) => {
+        const song = await result<Details | undefined>(details.get(id));
+        if (song) await result(details.put(withCopy(song)));
       }),
 
     remove: (id) =>
@@ -244,10 +260,13 @@ export function browserLibrary(): Library {
   };
 }
 
+const addedAt = (song: Pick<Details, 'addedAt' | 'changedAt'>) => song.addedAt ?? song.changedAt;
+
 const current = (song: Saved) => (song.ticks ? song : inTicks(song)) as Saved;
 
 function describe(saved: Saved): SavedSong {
-  const { id, title, composer, duration, melody, grid, sheet, settings, edits, changedAt, openedAt, bytes } = saved;
+  const { id, title, composer, duration, melody, grid, sheet, settings, edits, changedAt, openedAt, bytes, copy } =
+    saved;
   const { speed = 1, measure, finished } = settings;
   return {
     id,
@@ -261,6 +280,8 @@ function describe(saved: Saved): SavedSong {
     openedAt: openedAt ?? changedAt,
     ...(measure && { measure }),
     ...(finished && { finished }),
+    addedAt: addedAt(saved),
+    ...(copy && { copy }),
     bytes,
     score: () => {
       const { sheet, edits } = current(saved);

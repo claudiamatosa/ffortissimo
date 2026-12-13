@@ -74,6 +74,8 @@ export interface ProjectStore {
   undo: () => void;
   redo: () => void;
   resetScore: () => void;
+  /** Answers the reminder to save a copy of the open song with "Not now". It isn't shown again for this song. */
+  skipCopy: () => void;
   /** Downloads the open song as an .ffortissimo file. */
   saveFile: () => void;
   /** Downloads a song from the list, without opening it. */

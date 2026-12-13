@@ -7,10 +7,11 @@ import { useSongText } from '@/app/pages/songs/useSongText';
 import { songPath } from '@/app/paths';
 import type { SavedSong } from '@/core/project/library';
 import { useProjectStore } from '@/core/project/projectStore';
+import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import { cx } from '@/shared/cx';
 import styles from './SongRow.module.css';
 
-/** A song in the list. On phones it is two lines, without the details that don't fit. */
+/** A song in the list. On phones it is two lines, without the details that don't fit. The play button opens it, as the whole row does. */
 export function SongRow({ song }: { song: SavedSong }) {
   const { renameSong } = useProjectStore();
   const [renaming, setRenaming] = useState(false);
@@ -36,7 +37,12 @@ export function SongRow({ song }: { song: SavedSong }) {
   return (
     <tr className={styles.row} data-song={id}>
       <th className={styles.title} scope="row" translate="no">
-        <Link to={songPath(id, 'practice')}>{title}</Link>
+        <Link to={songPath(id, 'practice')}>
+          <span className={styles.play}>
+            <Icon name="play" />
+          </span>
+          {title}
+        </Link>
       </th>
       <td className={styles.composer} translate="no">
         {composer}

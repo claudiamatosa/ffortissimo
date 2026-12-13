@@ -1,0 +1,32 @@
+.songs {
+  display: grid;
+  max-height: 45vh;
+  overflow: auto;
+  margin: var(--space-8) calc(-1 * var(--space-8)) 0;
+  padding: 0 var(--space-8);
+}
+
+.songs li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 var(--space-12);
+  padding: var(--space-10) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.songs strong {
+  font: var(--type-heading-item);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.songs span {
+  grid-row: 2;
+  font: var(--type-body-compact);
+}
+
+.songs button {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}

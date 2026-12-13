@@ -39,9 +39,10 @@ test.each([
   expect(screen.getByText(text)).toBeInTheDocument();
 });
 
-test('opens the song for practice', async () => {
+test('opens the song for practice with its play button', async () => {
   const { user, path } = show();
-  await user.click(screen.getByRole('link', { name: 'Ode to Joy' }));
+  const link = screen.getByRole('link', { name: 'Ode to Joy' });
+  await user.click(link.querySelector('svg')!);
   expect(path()).toBe('/songs/ode/practice');
 });
 

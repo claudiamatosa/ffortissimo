@@ -1,4 +1,5 @@
 import { type Ref, useState } from 'react';
+import { useCopyText } from '@/app/hooks/useCopyText';
 import { DeleteSongDialog } from '@/app/pages/songs/components/list/DeleteSongDialog/DeleteSongDialog';
 import { songPath } from '@/app/paths';
 import type { SavedSong } from '@/core/project/library';
@@ -19,9 +20,10 @@ interface SongMenuProps {
 /** Everything that can be done with a song in the list. */
 export function SongMenu({ song, onRename, buttonRef }: SongMenuProps) {
   const t = useT();
+  const copyText = useCopyText();
   const { deleteSong, saveCopy } = useProjectStore();
   const [deleting, setDeleting] = useState(false);
-  const { id, title, changes, bytes } = song;
+  const { id, title, changes, bytes, copy } = song;
   return (
     <>
       <Opener
@@ -63,6 +65,8 @@ export function SongMenu({ song, onRename, buttonRef }: SongMenuProps) {
                 changes: changes ? t('history.count', { count: changes }) : t('history.none'),
                 size: megabytes(bytes),
               })}
+              <br />
+              {copyText(copy)}
             </p>
           </>
         )}

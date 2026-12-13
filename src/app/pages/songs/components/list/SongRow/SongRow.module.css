@@ -30,6 +30,28 @@
   position: relative;
 }
 
+.play {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: var(--space-12);
+  border: 2px solid var(--action-play-edge);
+  border-radius: 50%;
+  background: var(--action-play);
+  color: var(--text-on-gold);
+  vertical-align: middle;
+}
+
+.play svg {
+  width: 16px;
+  height: 16px;
+}
+
+.row:hover .play {
+  background: var(--action-play-edge);
+}
+
 .title a::after {
   content: '';
   position: absolute;
@@ -73,12 +95,24 @@
     grid-template-columns: auto auto 1fr 44px;
     gap: 0 var(--space-12);
     margin: 0 var(--space-16);
-    padding: var(--space-12) 0;
+    padding: var(--space-12) 0 var(--space-12) 48px;
     border-top: 1px solid var(--border-subtle);
   }
 
   .row:has(.naming) {
     display: block;
+    padding-left: 0;
+  }
+
+  /* Beside both lines. */
+  .play {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    translate: 0 -50%;
   }
 
   .row > * {

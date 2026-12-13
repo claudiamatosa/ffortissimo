@@ -1,3 +1,11 @@
+/* The reminder covers only this. */
+.music {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
 .fullScreen {
   display: grid;
   place-items: center;

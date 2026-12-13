@@ -16,10 +16,22 @@ interface DialogProps {
   onCancel: () => void;
   /** In place of the two buttons, where one of them is something else, such as a file button. */
   actions?: ReactNode;
+  /** Below the text, such as a list to choose from. */
+  details?: ReactNode;
 }
 
 /** Asks before doing something. Show it to open it. Escape and a click outside cancel. */
-export function Dialog({ title, children, confirm, cancel, danger, onConfirm, onCancel, actions }: DialogProps) {
+export function Dialog({
+  title,
+  children,
+  confirm,
+  cancel,
+  danger,
+  onConfirm,
+  onCancel,
+  actions,
+  details,
+}: DialogProps) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current!.showModal(), []);
@@ -38,6 +50,7 @@ export function Dialog({ title, children, confirm, cancel, danger, onConfirm, on
       <div className={styles.content}>
         <h2 id={`${id}-title`}>{title}</h2>
         <p id={`${id}-text`}>{children}</p>
+        {details}
         <div className={cx(shared.actions, styles.actions)}>
           {actions ?? (
             <>

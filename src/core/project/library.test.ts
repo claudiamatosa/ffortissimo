@@ -294,3 +294,24 @@ test('keeps recordings too large for one value apart, as Chrome takes at most 13
   });
   expect(left).toEqual([]);
 }, 30_000);
+
+test('remembers when a song was added, and its last copy', async () => {
+  const library = browserLibrary();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  await library.save(sampleProject({ id: 'a' }));
+  clock.mockReturnValue(2000);
+  await library.save(sampleProject({ id: 'a', edits }));
+  expect((await library.list())[0]).toMatchObject({ addedAt: 1000 });
+  expect((await library.list())[0]).not.toHaveProperty('copy');
+  clock.mockReturnValue(3000);
+  await library.copied('a');
+  expect((await library.list())[0]).toMatchObject({ copy: { at: 3000 } });
+  const opened = (await library.open('a'))!;
+  expect(opened.copy).toEqual({ at: 3000 });
+  expect(opened).not.toHaveProperty('addedAt');
+  await library.rename('a', 'Another name');
+  expect((await library.list())[0]).toMatchObject({ copy: { at: 3000, changed: true } });
+  await library.copied('gone');
+  clock.mockRestore();
+  expect(await library.list()).toHaveLength(1);
+});

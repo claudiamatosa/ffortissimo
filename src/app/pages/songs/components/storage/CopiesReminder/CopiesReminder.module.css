@@ -1,0 +1,29 @@
+/* Above the line with the shortcuts, which is as high as this is from the bottom. */
+.reminder {
+  position: sticky;
+  z-index: 2;
+  bottom: 32px;
+  padding: var(--space-12) var(--space-24);
+  background: var(--surface-paper);
+}
+
+.reminder .notice {
+  box-shadow: 0 8px 24px rgb(2 27 32 / 35%);
+}
+
+/* Whatever the keyboard reaches stays clear of it. */
+html:has(.reminder) {
+  scroll-padding-bottom: 170px;
+}
+
+@media (pointer: coarse) {
+  .reminder {
+    bottom: 44px;
+  }
+}
+
+@media (max-width: 700px) {
+  .reminder {
+    padding-inline: var(--space-10);
+  }
+}

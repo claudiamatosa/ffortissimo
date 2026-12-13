@@ -76,7 +76,7 @@ test('stays open after a reload, and can still be closed', async ({ page }) => {
   await expect(page).toHaveURL(/view=full/);
   // The song has to be saved before it can be opened again.
   await closeButton(page).click();
-  await expect(page.getByText('Only in this browser')).toBeVisible();
+  await expect(page.getByText(/^(Only in this browser|Copy saved|Changed since)/)).toBeVisible();
   await openButton(page).click();
   await page.reload();
   await expect(name(page)).toBeVisible();

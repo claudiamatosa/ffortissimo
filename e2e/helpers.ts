@@ -123,7 +123,8 @@ export async function withSong(page: Page, title: string, choice: string) {
     .click();
 }
 
-export const saved = (page: Page) => expect(page.getByText('Only in this browser')).toBeVisible();
+export const saved = (page: Page) =>
+  expect(page.getByText(/^(Only in this browser|Copy saved|Changed since)/)).toBeVisible();
 
 export async function download(page: Page, button: string | RegExp) {
   const started = page.waitForEvent('download');

@@ -32,6 +32,14 @@ export interface Recordings {
   backing?: ArrayBuffer;
 }
 
+/** The last file of a song that was saved to a computer. The app can't see whether it is still there. */
+export interface Copy {
+  /** In milliseconds since 1970. */
+  at: number;
+  /** The score or the name changed since. The speed, the place and other settings don't count. */
+  changed?: boolean;
+}
+
 export interface Project {
   /** Its place in this browser's library, and in page addresses. */
   id: string;
@@ -54,4 +62,8 @@ export interface Project {
   settings: PracticeSettings;
   /** Changes to the score. Each difficulty has its own notes, so each keeps its own changes. */
   edits?: Partial<Record<Difficulty, ScoreHistory>>;
+  /** Only in this browser, so files don't have these two. Missing when no copy was saved. */
+  copy?: Copy;
+  /** The person was reminded to save a copy, and chose not to. */
+  reminded?: boolean;
 }

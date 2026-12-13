@@ -114,6 +114,25 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.goto('/?engine=ok');
     await page.getByRole('heading', { name: 'Interactive violin practice' }).waitFor();
   },
+  'songs without a copy': async (page) => {
+    await screens.songs(page);
+    await page.clock.setSystemTime(Date.now() + 8 * 86_400_000);
+    await page.reload();
+    await page.getByRole('button', { name: 'Choose songs to save' }).waitFor();
+  },
+  'choosing songs to save': async (page) => {
+    await screens['songs without a copy'](page);
+    await page.getByRole('button', { name: 'Choose songs to save' }).click();
+    await page.getByRole('dialog').waitFor();
+  },
+  'reminder to save a copy': async (page) => {
+    if (test.info().project.name === 'phone') return screens.practice(page);
+    await reachEditor(page);
+    await page.getByRole('application').press('ArrowRight');
+    await page.getByRole('application').press('ArrowUp');
+    await toPractice(page);
+    await page.getByRole('button', { name: 'Not now' }).waitFor();
+  },
   'missing song': async (page) => {
     await page.goto('/?engine=ok#/songs/missing/ready');
     await page.getByRole('alert').waitFor();

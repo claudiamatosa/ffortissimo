@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { LeaveDialog } from '@/app/components/saving/LeaveDialog/LeaveDialog';
 import { arrangeAudio } from '@/core/audio/arrange';
 import { decodeSong } from '@/core/audio/decode';
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
@@ -12,6 +13,7 @@ import {
   type Step,
   type Update,
 } from '@/core/engine/types';
+import { isCopied, outdated, withCopy } from '@/core/project/copy';
 import { WORTH_RETRYING } from '@/core/project/failures';
 import {
   applyHistory,
@@ -62,7 +64,6 @@ export function ProjectProvider({
   library: Library;
   children: ReactNode;
 }) {
-  const t = useT();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [job, setJob] = useState<Job>();
@@ -77,7 +78,9 @@ export function ProjectProvider({
   const opening = useRef<string>(undefined);
   const open = useWrittenProject(project);
   const { status: saving, alreadySaved, forget, retry } = useAutosave(library, project, removeModels);
-  const isUnsaved = saving === 'no-space' || saving === 'blocked';
+  const isUnsaved = (saving === 'no-space' || saving === 'blocked') && !(project && isCopied(project));
+  // Waits for an answer before another song takes the place of one that isn't saved.
+  const [leaving, setLeaving] = useState<{ answer: (leave: boolean) => void }>();
 
   // Leaving the processing page, by any route, cancels the work.
   useEffect(() => {
@@ -96,7 +99,7 @@ export function ProjectProvider({
     page.current = pathname;
   }, [pathname]);
 
-  const hasSomethingToLose = Boolean(job) || saving !== 'saved';
+  const hasSomethingToLose = Boolean(job) || saving === 'saving' || isUnsaved;
   useEffect(() => {
     if (!hasSomethingToLose) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -104,7 +107,12 @@ export function ProjectProvider({
     return () => window.removeEventListener('beforeunload', warn);
   }, [hasSomethingToLose]);
 
-  const mayReplaceSong = () => !isUnsaved || window.confirm(t('save.confirmLeave'));
+  const mayReplaceSong = async () => {
+    if (!isUnsaved) return true;
+    const leave = await new Promise<boolean>((answer) => setLeaving({ answer }));
+    setLeaving(undefined);
+    return leave;
+  };
 
   /** Sheet music is read at once: there is nothing to separate or listen for. */
   const openSheet = async (source: Source) => {
@@ -175,7 +183,7 @@ export function ProjectProvider({
   };
 
   const process = async (source: Source) => {
-    if (!mayReplaceSong()) return;
+    if (!(await mayReplaceSong())) return;
     setHardToRead(undefined);
     if (isPicturedMusic(source.fileName)) return readPictures(source);
     if (isSheetMusic(source.fileName)) return openSheet(source);
@@ -218,10 +226,10 @@ export function ProjectProvider({
   };
 
   const openFile = async (file: File) => {
-    if (!mayReplaceSong()) return;
+    if (!(await mayReplaceSong())) return;
     setHardToRead(undefined);
     try {
-      const song = await openPracticeFile(file);
+      const song = withCopy(await openPracticeFile(file));
       setProject(song);
       setProblem(undefined);
       void navigate(songPath(song.id, 'practice'));
@@ -264,13 +272,19 @@ export function ProjectProvider({
       const { difficulty } = p.settings;
       const before = p.edits?.[difficulty] ?? NO_HISTORY;
       const after = change(before);
-      return after === before ? p : { ...p, edits: { ...p.edits, [difficulty]: after } };
+      return after === before ? p : outdated({ ...p, edits: { ...p.edits, [difficulty]: after } });
     });
 
   const downloadSong = async (song: Project) => {
     // Without them, as when the browser keeps nothing, the song has all that the file needs.
     const sounds = await library.sounds(song.id).catch(() => undefined);
     download(`${fileSlug(song.title)}${FILE_ENDING}`, savePracticeFile(song, sounds));
+  };
+
+  const saveFile = async () => {
+    if (!project) return;
+    await downloadSong(project);
+    setProject((p) => (p?.id === project.id ? withCopy(p) : p));
   };
 
   const store: ProjectStore = {
@@ -281,8 +295,8 @@ export function ProjectProvider({
     songs,
     process,
     hardToRead: hardToRead?.fileName,
-    readAnyway: () => {
-      if (!hardToRead || !mayReplaceSong()) return;
+    readAnyway: async () => {
+      if (!hardToRead || !(await mayReplaceSong())) return;
       const { song } = hardToRead;
       setHardToRead(undefined);
       setProject(song);
@@ -294,7 +308,7 @@ export function ProjectProvider({
     openSong,
     readSongs,
     renameSong: async (id, title) => {
-      if (project?.id === id) setProject({ ...project, title });
+      if (project?.id === id) setProject(title === project.title ? project : outdated({ ...project, title }));
       await library.rename(id, title).catch(console.error);
       await readSongs();
     },
@@ -311,15 +325,29 @@ export function ProjectProvider({
     undo: () => changeHistory(undo),
     redo: () => changeHistory(redo),
     resetScore: () => changeHistory(reset),
-    saveFile: async () => {
-      if (project) await downloadSong(project);
-    },
+    skipCopy: () => setProject((p) => p && { ...p, reminded: true }),
+    saveFile,
     saveCopy: async (id) => {
       const song = project?.id === id ? project : await library.open(id).catch(console.error);
-      if (song) await downloadSong(song);
+      if (!song) return;
+      await downloadSong(song);
+      if (project?.id === id) return setProject((p) => p && withCopy(p));
+      await library.copied(id).catch(console.error);
+      await readSongs();
     },
   };
-  return <ProjectContext value={store}>{children}</ProjectContext>;
+  return (
+    <ProjectContext value={store}>
+      {children}
+      {leaving && (
+        <LeaveDialog
+          onStay={() => leaving.answer(false)}
+          onLeave={() => leaving.answer(true)}
+          onSave={() => void saveFile().then(() => leaving.answer(true))}
+        />
+      )}
+    </ProjectContext>
+  );
 }
 
 const reasonFor = (error: unknown): FailureReason => (error instanceof EngineError ? error.reason : 'failed');

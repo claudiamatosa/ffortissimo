@@ -1,0 +1,42 @@
+import { useState } from 'react';
+import { CopiesDialog } from '@/app/pages/songs/components/storage/CopiesDialog/CopiesDialog';
+import { useCopiesReminder } from '@/app/pages/songs/useCopiesReminder';
+import type { SavedSong } from '@/core/project/library';
+import { Button } from '@/design-system/components/actions/Button/Button';
+import { Notice } from '@/design-system/components/feedback/Notice/Notice';
+import { useT } from '@/i18n/useT';
+import styles from './CopiesReminder.module.css';
+
+/** Over the end of the list, when songs have been only in this browser for a week. */
+export function CopiesReminder({ songs }: { songs: SavedSong[] }) {
+  const t = useT();
+  const { without, isDue, later } = useCopiesReminder(songs);
+  // The songs to choose from stay in the list while copies of them are saved.
+  const [choosing, setChoosing] = useState<string[]>();
+  return (
+    <>
+      {isDue && (
+        <div className={styles.reminder}>
+          <Notice
+            kind="reminder"
+            className={styles.notice}
+            title={t('copies.title', { count: without.length })}
+            actions={
+              <>
+                <Button onClick={later}>{t('copy.later')}</Button>
+                <Button appearance="primary" onClick={() => setChoosing(without.map(({ id }) => id))}>
+                  {t('copies.choose')}
+                </Button>
+              </>
+            }
+          >
+            {t('copies.text', { count: without.length })}
+          </Notice>
+        </div>
+      )}
+      {choosing && (
+        <CopiesDialog songs={songs.filter(({ id }) => choosing.includes(id))} onClose={() => setChoosing(undefined)} />
+      )}
+    </>
+  );
+}
