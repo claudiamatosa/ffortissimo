@@ -1,5 +1,6 @@
 import { type Ref, useState } from 'react';
 import { useCopyText } from '@/app/hooks/useCopyText';
+import { MODES } from '@/app/modes';
 import { DeleteSongDialog } from '@/app/pages/songs/components/list/DeleteSongDialog/DeleteSongDialog';
 import { songPath } from '@/app/paths';
 import type { SavedSong } from '@/core/project/library';
@@ -35,9 +36,12 @@ export function SongMenu({ song, onRename, buttonRef }: SongMenuProps) {
       >
         {(close) => (
           <>
-            <ButtonLink className={styles.item} to={songPath(id, 'practice')}>
-              {t('songs.open')}
-            </ButtonLink>
+            {MODES.map(({ page, label }) => (
+              <ButtonLink key={page} className={styles.item} to={songPath(id, page)}>
+                {t(label)}
+              </ButtonLink>
+            ))}
+            <hr />
             <button type="button" onClick={onRename}>
               {t('songs.rename')}
             </button>
@@ -50,6 +54,7 @@ export function SongMenu({ song, onRename, buttonRef }: SongMenuProps) {
             >
               {t('file.copy')}
             </button>
+            <hr />
             <button
               type="button"
               className={styles.delete}

@@ -1,12 +1,8 @@
 import { NavLink } from 'react-router';
+import { MODES } from '@/app/modes';
 import { songPath } from '@/app/paths';
 import { useT } from '@/i18n/useT';
 import styles from './ModeTabs.module.css';
-
-const MODES = [
-  { page: 'practice', label: 'mode.practice' },
-  { page: 'edit', label: 'mode.arrange' },
-] as const;
 
 /** The ways to work on the same song. */
 export function ModeTabs({ songId }: { songId: string }) {

@@ -383,3 +383,13 @@ test.describe('with a song that could not be saved', { tag: '@chrome' }, () => {
     await expect(page.getByRole('heading', { level: 1, name: 'tone' })).toBeVisible();
   });
 });
+
+test('goes straight to a mode from the menu for a song', async ({ page }) => {
+  await reachReady(page);
+  await toSongs(page);
+  await withSong(page, 'northbound', 'Arrange');
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit northbound' })).toBeVisible();
+  await toSongs(page);
+  await withSong(page, 'northbound', 'Practice');
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+});

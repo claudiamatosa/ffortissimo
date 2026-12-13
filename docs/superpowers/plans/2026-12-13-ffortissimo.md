@@ -24,7 +24,7 @@
 6. [ ] **Arrange** (E1, E2, E4 to E10). The Add and Selected note panels replace the toolbar and palettes.
 7. [ ] **Strings.** The string of every note, chosen automatically and changed by hand, with the fingerboard in Playing help. Needs a spec: how strings and positions are chosen.
 8. [ ] **Pencil** (C5, E3, F3). Marks drawn on the score, kept with the song and on the PDF. Needs a spec: how marks stay with the notes when the layout changes.
-9. [ ] **Compose** (F1 to F4). Needs a spec: recording with a microphone, other endings, and more than one part.
+9. [ ] **Compose** (F1 to F4). Adding Compose to `src/app/modes.ts` shows it in the tabs and in the menu for a song. Needs a spec: recording with a microphone, other endings, and more than one part.
 
 Steps 2 to 6 only rearrange what the app already does, apart from the small additions listed. Steps 7 to 9 are new features, and each one gets a spec first.
 

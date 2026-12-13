@@ -30,10 +30,15 @@
   color: var(--status-error-text);
 }
 
-.menu > p {
-  margin-top: var(--space-6);
-  padding: var(--space-10) var(--space-14) var(--space-6);
+.menu > hr {
+  width: auto;
+  margin: var(--space-6) var(--space-14);
+  border: 0;
   border-top: 1px solid var(--border-subtle);
+}
+
+.menu > p {
+  padding: var(--space-4) var(--space-14) var(--space-6);
   font: var(--type-body-compact);
   color: var(--text-secondary);
 }

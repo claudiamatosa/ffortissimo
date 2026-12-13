@@ -13,6 +13,16 @@ const open = async () => {
   return { ...view, choose };
 };
 
+test.each([
+  ['Practice', '/songs/ode/practice'],
+  ['Arrange', '/songs/ode/edit'],
+])('opens the song in %s', async (mode, page) => {
+  const { user, path } = await open();
+  await user.click(screen.getByRole('button', { name: 'More for Ode to Joy' }));
+  await user.click(screen.getByRole('link', { name: mode }));
+  expect(path()).toBe(page);
+});
+
 test('saves a copy without opening the song', async () => {
   const { store, choose, path } = await open();
   await choose('Save a copy');
