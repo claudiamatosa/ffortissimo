@@ -1,8 +1,10 @@
 import { decodeSound } from '@/core/audio/opus';
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
 import { encodeWav } from '@/core/audio/wav';
+import { findKey, makeScore } from '@/core/score/score';
+import type { Key, Score } from '@/core/score/types';
 import { withOwnAccompaniment } from './accompaniment';
-import { changeCount } from './history';
+import { applyHistory, changeCount } from './history';
 import { inTicks } from './inTicks';
 import type { Project, Recordings } from './types';
 
@@ -12,8 +14,18 @@ export interface SavedSong {
   /** In seconds. */
   duration: number;
   changes: number;
-  /** In milliseconds since 1970. */
-  changedAt: number;
+  composer?: string;
+  fromSheet: boolean;
+  key: Key;
+  /** Quarter notes a minute, at the speed chosen for practice. */
+  bpm: number;
+  /** When it was last opened or changed, in milliseconds since 1970. */
+  openedAt: number;
+  /** Where practice stopped, counted from 1. Missing before it has started. */
+  measure?: number;
+  finished?: boolean;
+  /** The score as it is now. Worked out when asked for, as that takes a moment. */
+  score: () => Score;
   /** Space the audio takes. Everything else is tiny. */
   bytes: number;
 }
@@ -32,7 +44,12 @@ export interface Library {
   shrink: (id: string, compressed: Recordings) => Promise<boolean>;
 }
 
-type Details = Omit<Project, 'original' | 'backing' | 'compressed'> & { changedAt: number; bytes: number };
+/** Songs from before `openedAt` was kept have only `changedAt`. */
+type Details = Omit<Project, 'original' | 'backing' | 'compressed'> & {
+  changedAt: number;
+  openedAt?: number;
+  bytes: number;
+};
 /** Songs saved since scores count in ticks have `ticks`. */
 type Saved = Details & { ticks?: true };
 /**
@@ -140,17 +157,8 @@ export function browserLibrary(): Library {
   return {
     list: () =>
       transact('readonly', async (details) => {
-        const songs = await result<Details[]>(details.getAll());
-        return songs
-          .map(({ id, title, duration, edits, changedAt, bytes }) => ({
-            id,
-            title,
-            duration,
-            changes: Object.values(edits ?? {}).reduce((sum, history) => sum + changeCount(history), 0),
-            changedAt,
-            bytes,
-          }))
-          .sort((a, b) => b.changedAt - a.changedAt);
+        const songs = await result<Saved[]>(details.getAll());
+        return songs.map(describe).sort((a, b) => b.openedAt - a.openedAt);
       }),
 
     open: async (id) => {
@@ -158,11 +166,16 @@ export function browserLibrary(): Library {
         Promise.all([result<Saved | undefined>(details.get(id)), readAudio(audio, id)]),
       );
       if (!song || !sound) return undefined;
+      // Only for the order of the list, so a full disk must not stop the song from opening.
+      await transact('readwrite', async (details) => {
+        const now = await result<Saved | undefined>(details.get(id));
+        if (now) await result(details.put({ ...now, openedAt: Date.now() }));
+      }).catch(() => {});
       const kept = recordingsOf(sound);
       const original = kept.original && (await decodeSound(new Uint8Array(kept.original)));
       const backing = kept.backing && (await decodeSound(new Uint8Array(kept.backing)));
       // Songs saved before scores counted in ticks count in sixteenths. They are saved in ticks on their next change.
-      const { changedAt: _, bytes: __, ticks: ___, ...project } = (song.ticks ? song : inTicks(song)) as Saved;
+      const { changedAt: _, openedAt: __, bytes: ___, ticks: ____, ...project } = current(song);
       return withOwnAccompaniment({
         ...project,
         ...(original && { original }),
@@ -173,7 +186,13 @@ export function browserLibrary(): Library {
     save: ({ original, backing, compressed, ...project }) =>
       transact('readwrite', async (details, audio) => {
         const put = (bytes: number) =>
-          details.put({ ...project, changedAt: Date.now(), bytes, ticks: true } satisfies Saved);
+          details.put({
+            ...project,
+            changedAt: Date.now(),
+            openedAt: Date.now(),
+            bytes,
+            ticks: true,
+          } satisfies Saved);
         if (await result(audio.getKey(project.id))) {
           const before = await result<Details | undefined>(details.get(project.id));
           return void (await result(put(before?.bytes ?? 0)));
@@ -222,6 +241,31 @@ export function browserLibrary(): Library {
         await result(details.put({ ...song, bytes: sizeOf(next) }));
         return true;
       }),
+  };
+}
+
+const current = (song: Saved) => (song.ticks ? song : inTicks(song)) as Saved;
+
+function describe(saved: Saved): SavedSong {
+  const { id, title, composer, duration, melody, grid, sheet, settings, edits, changedAt, openedAt, bytes } = saved;
+  const { speed = 1, measure, finished } = settings;
+  return {
+    id,
+    title,
+    duration,
+    changes: Object.values(edits ?? {}).reduce((sum, history) => sum + changeCount(history), 0),
+    ...(composer && { composer }),
+    fromSheet: Boolean(sheet),
+    key: sheet?.key ?? findKey(melody),
+    bpm: (sheet?.bpm ?? grid.bpm) * speed,
+    openedAt: openedAt ?? changedAt,
+    ...(measure && { measure }),
+    ...(finished && { finished }),
+    bytes,
+    score: () => {
+      const { sheet, edits } = current(saved);
+      return applyHistory(sheet ?? makeScore(melody, grid, settings.difficulty), edits?.[settings.difficulty]);
+    },
   };
 }
 

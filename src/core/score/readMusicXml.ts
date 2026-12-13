@@ -22,6 +22,7 @@ export interface SheetMusic {
   /** Every note of the piano part, for the backing. Empty when there is no piano. */
   piano: PlacedNote[];
   title?: string;
+  composer?: string;
 }
 
 const EXTENSIONS = /\.(musicxml|xml|mxl)$/i;
@@ -107,7 +108,8 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
     document.querySelector('work > work-title')?.textContent?.trim() ||
     document.querySelector('movement-title')?.textContent?.trim() ||
     undefined;
-  return { score: violin.score, piano, title };
+  const composer = document.querySelector('identification > creator[type=composer]')?.textContent?.trim() || undefined;
+  return { score: violin.score, piano, title, ...(composer && { composer }) };
 }
 
 /**

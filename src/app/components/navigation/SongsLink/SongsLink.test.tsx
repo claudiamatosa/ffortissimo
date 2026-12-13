@@ -8,6 +8,6 @@ test('leads to the songs, and shows when they are open', async () => {
   const link = screen.getByRole('link', { name: 'Your songs' });
   expect(link).not.toHaveAttribute('aria-current');
   await user.click(link);
-  expect(path()).toBe('/songs');
+  expect(path()).toBe('/');
   expect(link).toHaveAttribute('aria-current', 'page');
 });

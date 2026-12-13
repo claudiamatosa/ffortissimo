@@ -127,7 +127,7 @@ test('saves changes in the file', async ({ page }) => {
   const file = await download(page, SAVE_FILE);
   await openApp(page);
   await page
-    .getByLabel('Open saved project')
+    .getByLabel('Open a saved file')
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
   await toReview(page);

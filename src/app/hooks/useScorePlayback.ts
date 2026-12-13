@@ -104,13 +104,14 @@ export function useScorePlayback() {
     place.current = { tracks, written };
   });
 
+  const measure = measureAt(score, written);
   const remembered = playing ? Math.floor(position / REMEMBER_EVERY) * REMEMBER_EVERY : position;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a new place is worth remembering.
   useEffect(() => {
-    if (remembered !== savedPosition) changeSettings({ position: remembered });
+    if (remembered !== savedPosition)
+      changeSettings({ position: remembered, measure: measure + 1, finished: remembered >= duration - JUST_AFTER });
   }, [remembered]);
 
-  const measure = measureAt(score, written);
   const placeText = t('practice.place', {
     measure: measure + 1,
     total: score.measures,

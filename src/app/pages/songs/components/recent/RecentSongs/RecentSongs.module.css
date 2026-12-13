@@ -1,0 +1,167 @@
+.recent {
+  position: relative;
+  height: 324px;
+  overflow: hidden;
+}
+
+.recent h2 {
+  position: absolute;
+  top: var(--space-14);
+  left: var(--space-24);
+  font: var(--type-heading-panel);
+  color: var(--text-on-dark-heading);
+}
+
+.sheet a {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  width: 290px;
+  height: 380px;
+  padding: var(--space-14) var(--space-20);
+  border-radius: var(--radius-4);
+  background: var(--surface-paper);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 35%);
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: translate 0.15s;
+}
+
+.sheet a:hover {
+  translate: 0 -6px;
+}
+
+.sheet a:focus-visible {
+  z-index: 4;
+  outline: 3px solid var(--focus-ring-on-dark);
+}
+
+.sheet strong,
+.sheet strong + span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet strong {
+  font: var(--type-heading-panel);
+  color: var(--text-primary);
+}
+
+.sheet.middle a {
+  z-index: 3;
+  top: 24px;
+  width: 400px;
+  height: 420px;
+  margin-left: -200px;
+  rotate: 0.8deg;
+  text-align: center;
+}
+
+.middle strong {
+  font: var(--type-heading-score);
+}
+
+.sheet.right a {
+  z-index: 2;
+  top: 34px;
+  margin-left: 214px;
+  rotate: 2.5deg;
+  text-align: right;
+}
+
+.sheet.left a {
+  z-index: 2;
+  top: 36px;
+  margin-left: -504px;
+  rotate: -2.5deg;
+}
+
+.sheet.farRight a {
+  z-index: 1;
+  top: 60px;
+  width: 280px;
+  margin-left: 430px;
+  rotate: 5deg;
+  text-align: right;
+}
+
+.sheet.farLeft a {
+  z-index: 1;
+  top: 62px;
+  width: 280px;
+  margin-left: -710px;
+  rotate: -5deg;
+}
+
+.play {
+  position: absolute;
+  top: 214px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-left: -38px;
+  border: 6px solid var(--action-play-edge);
+  border-radius: 50%;
+  background: var(--action-play);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 35%);
+  color: var(--text-on-gold);
+}
+
+.play svg {
+  width: 34px;
+  height: 34px;
+}
+
+/* Too little room beside the sheets, so the heading would be behind them. */
+@media (max-width: 1400px) {
+  .farLeft,
+  .farRight {
+    display: none;
+  }
+
+  .recent h2 {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 700px) {
+  .recent {
+    height: 252px;
+  }
+
+  .sheet.middle a {
+    top: 28px;
+    width: 300px;
+    margin-left: -150px;
+  }
+
+  .middle strong {
+    font: var(--type-heading-panel);
+  }
+
+  .sheet.right a {
+    margin-left: 120px;
+  }
+
+  .sheet.left a {
+    margin-left: -410px;
+  }
+
+  .play {
+    top: 140px;
+  }
+}
+
+/* Little height, as on a phone on its side: the list matters more. */
+@media (max-height: 560px) {
+  .recent {
+    display: none;
+  }
+}

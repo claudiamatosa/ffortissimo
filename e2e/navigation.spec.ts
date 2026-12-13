@@ -1,4 +1,4 @@
-import { chooseFile, openApp, reachPractice, reachReview } from './helpers';
+import { chooseFile, openApp, reachPractice, reachReview, songRows } from './helpers';
 import { expect, test } from './test';
 
 const importTitle = 'Make a violin score';
@@ -45,13 +45,13 @@ test('stops processing when leaving with the back button', async ({ page }) => {
   await expect(page.getByRole('progressbar')).toHaveCount(0);
 });
 
-for (const path of ['processing', 'nowhere']) {
-  test(`opens the import page when /${path} has nothing to show`, async ({ page }) => {
-    await page.goto(`/?engine=ok#/${path}`);
-    await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
-    await expect(page).toHaveURL(/#\/$/);
-  });
-}
+test('opens a page that has something to show', async ({ page }) => {
+  await page.goto('/?engine=ok#/processing');
+  await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
+  await page.goto('/?engine=ok#/nowhere');
+  await expect(page.getByRole('heading', { level: 1, name: 'Interactive violin practice' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/$/);
+});
 
 test.describe('with a broken page', { tag: '@chrome' }, () => {
   test.use({ expectedErrors: /ResizeObserver is not defined/ });
@@ -63,7 +63,7 @@ test.describe('with a broken page', { tag: '@chrome' }, () => {
     await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('Something went wrong');
     await page.getByRole('link', { name: 'Start again' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
+    await expect(songRows(page)).toHaveCount(1);
   });
 });
 
@@ -91,7 +91,6 @@ test('offers only the steps that a song is ready for', async ({ page }) => {
 });
 
 test('reaches the songs from every page', async ({ page }) => {
-  const title = page.getByRole('heading', { level: 1, name: 'Your songs' });
   const link = page.getByRole('complementary').getByRole('link', { name: 'Your songs' });
   await reachReview(page);
   const review = page.url();
@@ -99,29 +98,23 @@ test('reaches the songs from every page', async ({ page }) => {
     review,
     review.replace('review', 'edit'),
     review.replace('review', 'practice'),
-    '/?engine=ok',
+    '/?engine=ok#/add',
   ]) {
     await page.goto(address);
     await expect(link).toBeInViewport();
     await link.click();
-    await expect(title).toBeVisible();
-    await expect(link).toHaveAttribute('aria-current', 'page');
+    await expect(songRows(page)).toHaveCount(1);
   }
-  await page.getByRole('link', { name: 'Open northbound' }).click();
+  await songRows(page).getByRole('link', { name: 'northbound' }).click();
   await page.getByRole('banner').getByRole('link', { name: 'Your songs' }).click();
-  await expect(title).toBeVisible();
+  await expect(songRows(page)).toHaveCount(1);
 });
 
 test('starts a new score from every page', async ({ page }) => {
   const link = page.getByRole('banner').getByRole('link', { name: 'New score' });
   await reachReview(page);
   const review = page.url();
-  for (const address of [
-    review,
-    review.replace('review', 'edit'),
-    review.replace('review', 'practice'),
-    '/?engine=ok#/songs',
-  ]) {
+  for (const address of [review, review.replace('review', 'edit'), review.replace('review', 'practice')]) {
     await page.goto(address);
     await link.click();
     await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();

@@ -1,0 +1,123 @@
+.row {
+  color: var(--text-secondary);
+}
+
+.row > * {
+  height: 49px;
+  padding: 0 var(--space-12) 0 0;
+  border-top: 1px solid var(--border-subtle);
+  font: var(--type-body-default);
+  text-align: left;
+}
+
+.row:hover > * {
+  background: var(--surface-selected);
+}
+
+.row .title {
+  padding-left: var(--space-24);
+  font: var(--type-heading-item);
+  overflow-wrap: anywhere;
+}
+
+/* The whole row is the link, except the menu. */
+.title a {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.row {
+  position: relative;
+}
+
+.title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.title a:focus-visible {
+  outline: none;
+}
+
+.title a:focus-visible::after {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.row .menu {
+  position: relative;
+  width: 68px;
+  padding-right: var(--space-24);
+  text-align: right;
+}
+
+.row .naming {
+  padding: var(--space-10) var(--space-24);
+}
+
+.naming form {
+  max-width: 640px;
+}
+
+@media (max-width: 1100px) {
+  .row .extra {
+    display: none;
+  }
+}
+
+/* Two lines: the name above, then the length, the speed and the day. */
+@media (max-width: 700px) {
+  .row {
+    display: grid;
+    grid-template-columns: auto auto 1fr 44px;
+    gap: 0 var(--space-12);
+    margin: 0 var(--space-16);
+    padding: var(--space-12) 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .row:has(.naming) {
+    display: block;
+  }
+
+  .row > * {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .row .title {
+    grid-column: 1 / 4;
+    padding: 0;
+  }
+
+  .row .composer {
+    display: none;
+  }
+
+  .row .length {
+    display: block;
+    order: 1;
+  }
+
+  .row .speed {
+    order: 2;
+  }
+
+  .row .opened {
+    order: 3;
+    text-align: right;
+  }
+
+  .row .menu {
+    grid-area: 1 / 4 / 3 / 5;
+    align-self: center;
+    width: auto;
+    padding: 0;
+  }
+
+  .row .naming {
+    padding: 0;
+  }
+}

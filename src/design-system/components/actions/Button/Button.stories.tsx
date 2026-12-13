@@ -12,4 +12,13 @@ export const WithIcon: StoryObj = {
     </Button>
   ),
 };
+export const OnDark: StoryObj = {
+  render: () => (
+    <div style={{ display: 'flex', gap: 12, padding: 16, background: 'var(--background-app)' }}>
+      <Button appearance="on-dark">Action</Button>
+      <Button appearance="quiet">Action</Button>
+    </div>
+  ),
+};
+export const Danger: StoryObj = { render: () => <Button appearance="danger">Action</Button> };
 export const Disabled: StoryObj = { render: () => <Button disabled>Action</Button> };

@@ -37,10 +37,42 @@ test('lists songs with the latest first', async () => {
   clock.mockReturnValue(3000);
   await library.save(sampleProject({ id: 'a', title: 'First', edits }));
   clock.mockRestore();
-  expect(await library.list()).toEqual([
-    { id: 'a', title: 'First', duration: 16, changes: 1, changedAt: 3000, bytes: 152 },
-    { id: 'b', title: 'Second', duration: 16, changes: 0, changedAt: 2000, bytes: 152 },
+  expect(await library.list()).toMatchObject([
+    { id: 'a', title: 'First', duration: 16, changes: 1, openedAt: 3000, bytes: 152 },
+    { id: 'b', title: 'Second', duration: 16, changes: 0, openedAt: 2000, bytes: 152 },
   ]);
+});
+
+test('puts a song first once it is opened again', async () => {
+  const library = browserLibrary();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  await library.save(sampleProject({ id: 'a' }));
+  clock.mockReturnValue(2000);
+  await library.save(sampleProject({ id: 'b' }));
+  clock.mockReturnValue(3000);
+  expect(await library.open('a')).not.toHaveProperty('openedAt');
+  clock.mockRestore();
+  expect((await library.list()).map(({ id, openedAt }) => [id, openedAt])).toEqual([
+    ['a', 3000],
+    ['b', 2000],
+  ]);
+});
+
+test('says what each song is like, without opening it', async () => {
+  const library = browserLibrary();
+  const settings = { ...sampleProject().settings, speed: 0.5, measure: 6 };
+  await library.save(sampleProject({ id: 'a', settings, edits }));
+  const [fromRecording] = await library.list();
+  expect(fromRecording).toMatchObject({ fromSheet: false, bpm: 60, measure: 6, key: { tonic: 7 } });
+  expect(fromRecording).not.toHaveProperty('finished');
+  // As it was changed, so the first note has gone.
+  expect(fromRecording.score().notes[0].start).toBe(score.notes[1].start);
+
+  await library.remove('a');
+  await library.save(sheetProject({}, { id: 'b', composer: 'A. Winter', settings: { ...settings, finished: true } }));
+  const [fromSheet] = await library.list();
+  expect(fromSheet).toMatchObject({ fromSheet: true, composer: 'A. Winter', finished: true });
+  expect(fromSheet.score().notes).toEqual(sheetProject().sheet!.notes);
 });
 
 test('renames and deletes songs', async () => {

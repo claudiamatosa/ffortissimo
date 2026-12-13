@@ -14,7 +14,7 @@ test('offers two ways out when the browser is full', async () => {
   await user.click(screen.getByRole('button', { name: 'Save to computer' }));
   expect(store.saveFile).toHaveBeenCalledOnce();
   await user.click(screen.getByRole('link', { name: 'Choose songs to delete' }));
-  expect(path()).toBe('/songs');
+  expect(path()).toBe('/');
 });
 
 test('does not suggest deleting songs when that would not help', () => {

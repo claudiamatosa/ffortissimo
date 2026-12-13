@@ -408,3 +408,15 @@ describe('exact rhythms', () => {
     expect({ ...again, signs: undefined }).toEqual({ ...first, signs: undefined });
   });
 });
+
+test('reads who wrote the music, when the file says', () => {
+  const xml = new TextDecoder().decode(odeToJoy());
+  expect(readMusicXml(odeToJoy(), 'ode.musicxml').composer).toBeUndefined();
+  const credited = (type: string) =>
+    xml.replace(
+      '<part-list>',
+      `<identification><creator type="${type}"> L. van Beethoven </creator></identification><part-list>`,
+    );
+  expect(read(credited('composer')).composer).toBe('L. van Beethoven');
+  expect(read(credited('arranger')).composer).toBeUndefined();
+});

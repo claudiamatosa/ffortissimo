@@ -10,12 +10,14 @@ interface DialogProps {
   /** What confirming and cancelling do, such as "Delete song" and "Keep song". */
   confirm: string;
   cancel: string;
+  /** For what can't be undone. */
+  danger?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
 /** Asks before doing something. Show it to open it. Escape and a click outside cancel. */
-export function Dialog({ title, children, confirm, cancel, onConfirm, onCancel }: DialogProps) {
+export function Dialog({ title, children, confirm, cancel, danger, onConfirm, onCancel }: DialogProps) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current!.showModal(), []);
@@ -35,10 +37,10 @@ export function Dialog({ title, children, confirm, cancel, onConfirm, onCancel }
         <h2 id={`${id}-title`}>{title}</h2>
         <p id={`${id}-text`}>{children}</p>
         <div className={cx(shared.actions, styles.actions)}>
-          <Button appearance="primary" onClick={onConfirm}>
+          <Button onClick={onCancel}>{cancel}</Button>
+          <Button appearance={danger ? 'danger' : 'primary'} onClick={onConfirm}>
             {confirm}
           </Button>
-          <Button onClick={onCancel}>{cancel}</Button>
         </div>
       </div>
     </dialog>

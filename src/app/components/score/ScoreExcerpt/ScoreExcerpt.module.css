@@ -1,0 +1,6 @@
+.excerpt {
+  display: block;
+  width: 100%;
+  fill: currentColor;
+  color: var(--score-ink);
+}

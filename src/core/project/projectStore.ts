@@ -72,8 +72,10 @@ export interface ProjectStore {
   undo: () => void;
   redo: () => void;
   resetScore: () => void;
-  /** Downloads the open song as a .ffortissimo file. */
+  /** Downloads the open song as an .ffortissimo file. */
   saveFile: () => void;
+  /** Downloads a song from the list, without opening it. */
+  saveCopy: (id: string) => Promise<void>;
 }
 
 export const ProjectContext = createContext<ProjectStore | undefined>(undefined);

@@ -1,0 +1,5 @@
+.staff {
+  fill: none;
+  stroke: var(--score-staff);
+  stroke-width: 1;
+}

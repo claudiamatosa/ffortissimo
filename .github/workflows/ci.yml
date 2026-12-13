@@ -55,7 +55,7 @@ jobs:
           name: playwright-report
           path: |
             playwright-report
-            test-results
+            .tmp/test-results
           retention-days: 7
 
   # Says when something breaks there, without holding back a deployment.

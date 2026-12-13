@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { fromFile } from '@/core/project/sources';
 import { renderInApp } from '@/test/renderInApp';
@@ -11,30 +11,13 @@ test('starts with an audio file or a saved file', async () => {
   await user.upload(screen.getByLabelText('Choose a file'), file);
   expect(store.process).toHaveBeenLastCalledWith(expect.objectContaining({ fileName: 'song.mp3' }));
   const practice = new File(['x'], 'song.ffortissimo');
-  await user.upload(screen.getByLabelText('Open saved project'), practice);
+  await user.upload(screen.getByLabelText('Open a saved file'), practice);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(practice);
 });
 
-test('shows the latest songs, with a way to the rest', async () => {
-  const song = (title: string) => ({ id: title, title, duration: 1, changes: 0, changedAt: 0, bytes: 0 });
-  const { user, path } = renderInApp(<ImportPage />, { songs: ['One', 'Two', 'Three'].map(song) });
-  expect(screen.getByRole('heading', { name: 'Two' })).toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: 'Three' })).not.toBeInTheDocument();
-  await user.click(screen.getByRole('link', { name: 'See all 3 songs' }));
-  expect(path()).toBe('/songs');
-});
-
-test('needs no way to the rest when every song is shown', () => {
-  const song = (title: string) => ({ id: title, title, duration: 1, changes: 0, changedAt: 0, bytes: 0 });
-  renderInApp(<ImportPage />, { songs: ['One', 'Two'].map(song) });
-  expect(within(screen.getByRole('list', { name: 'Your songs' })).getAllByRole('listitem')).toHaveLength(2);
-  expect(screen.queryByRole('link', { name: /See/ })).not.toBeInTheDocument();
-});
-
 test('leaves a missing song to the songs page', () => {
-  renderInApp(<ImportPage />, { problem: { reason: 'song-not-found' }, songs: [] });
+  renderInApp(<ImportPage />, { problem: { reason: 'song-not-found' } });
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  expect(screen.queryByRole('link', { name: /See/ })).not.toBeInTheDocument();
 });
 
 test('offers the same song again when that could work', async () => {

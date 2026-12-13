@@ -1,0 +1,64 @@
+import { screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { SavedSong } from '@/core/project/library';
+import { renderInApp } from '@/test/renderInApp';
+import { savedSong } from '@/test/songs';
+import { SongRow } from './SongRow';
+
+const show = (song: SavedSong = savedSong()) =>
+  renderInApp(
+    <table>
+      <tbody>
+        <SongRow song={song} />
+      </tbody>
+    </table>,
+  );
+const menu = () => screen.getByRole('button', { name: 'More for Ode to Joy' });
+beforeEach(() => void vi.setSystemTime(new Date(2026, 11, 8, 18)));
+afterEach(() => void vi.useRealTimers());
+
+test('says what the song is like', () => {
+  show();
+  expect(screen.getAllByRole('cell').map((cell) => cell.textContent?.trim())).toEqual([
+    'L. van Beethoven',
+    'Sheet music',
+    'D major',
+    'Andante, 100',
+    '0:40',
+    'Today, measure 9',
+    '',
+  ]);
+});
+
+test.each([
+  [{ openedAt: new Date(2026, 11, 7, 23, 59).getTime() }, 'Yesterday, measure 9'],
+  [{ openedAt: new Date(2026, 11, 4).getTime(), finished: true }, 'Friday, finished'],
+  [{ openedAt: new Date(2026, 10, 2).getTime(), measure: undefined }, 'November 2'],
+])('says when it was open last, and where practice stopped', (over, text) => {
+  show(savedSong(over));
+  expect(screen.getByText(text)).toBeInTheDocument();
+});
+
+test('opens the song for practice', async () => {
+  const { user, path } = show();
+  await user.click(screen.getByRole('link', { name: 'Ode to Joy' }));
+  expect(path()).toBe('/songs/ode/practice');
+});
+
+test('renames with the keyboard alone', async () => {
+  const { user, store } = show();
+  await user.click(menu());
+  await user.click(screen.getByRole('button', { name: 'Rename' }));
+  await user.keyboard('  Slow version {Enter}');
+  expect(store.renameSong).toHaveBeenCalledWith('ode', 'Slow version');
+  expect(menu()).toHaveFocus();
+});
+
+test.each(['{Escape}', '{Backspace}{Enter}', '{Enter}'])('keeps the name after %s', async (keys) => {
+  const { user, store } = show();
+  await user.click(menu());
+  await user.click(screen.getByRole('button', { name: 'Rename' }));
+  await user.keyboard(keys);
+  expect(store.renameSong).not.toHaveBeenCalled();
+  expect(screen.getByRole('link', { name: 'Ode to Joy' })).toBeInTheDocument();
+});

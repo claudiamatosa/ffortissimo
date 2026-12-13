@@ -247,6 +247,12 @@ export function ProjectProvider({
       return after === before ? p : { ...p, edits: { ...p.edits, [difficulty]: after } };
     });
 
+  const downloadSong = async (song: Project) => {
+    // Without them, as when the browser keeps nothing, the song has all that the file needs.
+    const sounds = await library.sounds(song.id).catch(() => undefined);
+    download(`${fileSlug(song.title)}${FILE_ENDING}`, savePracticeFile(song, sounds));
+  };
+
   const store: ProjectStore = {
     job,
     problem,
@@ -285,10 +291,11 @@ export function ProjectProvider({
     redo: () => changeHistory(redo),
     resetScore: () => changeHistory(reset),
     saveFile: async () => {
-      if (!project) return;
-      // Without them, as when the browser keeps nothing, the open song has all that the file needs.
-      const sounds = await library.sounds(project.id).catch(() => undefined);
-      download(`${fileSlug(project.title)}${FILE_ENDING}`, savePracticeFile(project, sounds));
+      if (project) await downloadSong(project);
+    },
+    saveCopy: async (id) => {
+      const song = project?.id === id ? project : await library.open(id).catch(console.error);
+      if (song) await downloadSong(song);
     },
   };
   return <ProjectContext value={store}>{children}</ProjectContext>;

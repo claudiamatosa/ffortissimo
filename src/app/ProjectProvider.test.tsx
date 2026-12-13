@@ -16,6 +16,7 @@ import { I18nProvider } from '@/i18n/I18nProvider';
 import { download } from '@/shared/download';
 import { bytes, musicXml, note, odeToJoy } from '@/test/musicXml';
 import { sampleProject } from '@/test/projects';
+import { savedSong } from '@/test/songs';
 import { ProjectProvider } from './ProjectProvider';
 
 vi.mock('@/core/audio/decode', async (original) => ({ ...(await original()), decodeSong: vi.fn() }));
@@ -39,9 +40,7 @@ function fakeLibrary(...songs: Project[]) {
   const kept = new Map(songs.map((song) => [song.id, song]));
   return {
     kept,
-    list: vi.fn<Library['list']>(async () =>
-      [...kept.values()].map(({ id, title }) => ({ id, title, duration: 1, changes: 0, changedAt: 0, bytes: 0 })),
-    ),
+    list: vi.fn<Library['list']>(async () => [...kept.values()].map(({ id, title }) => savedSong({ id, title }))),
     open: vi.fn<Library['open']>(async (id) => kept.get(id)),
     save: vi.fn<Library['save']>(async (song) => void kept.set(song.id, song)),
     rename: vi.fn<Library['rename']>(async (id, title) => void kept.set(id, { ...kept.get(id)!, title })),
@@ -158,7 +157,7 @@ test.each([
   const { begin, engine, store, path } = setUp();
   await begin();
   await act(async () => engine.fail(error));
-  expect(path()).toBe('/');
+  expect(path()).toBe('/add');
   expect(store().job).toBeUndefined();
   expect(store().problem).toEqual({ reason, retry: canRetry ? source : undefined });
 });
@@ -213,7 +212,7 @@ test('stays on import when a practice file cannot be opened', async () => {
   vi.mocked(openPracticeFile).mockRejectedValue(new EngineError('not-practice'));
   const { store, path } = setUp();
   await act(() => store().openFile(new File([], 'a.ffortissimo')));
-  expect(path()).toBe('/');
+  expect(path()).toBe('/add');
   expect(store().problem).toEqual({ reason: 'not-practice' });
 });
 
@@ -237,6 +236,17 @@ test('saves the open song to the computer', async () => {
   await act(async () => store().saveFile());
   expect(download).toHaveBeenCalledWith('winter-song.ffortissimo', expect.any(Blob));
   expect(savePracticeFile).toHaveBeenLastCalledWith(store().open!.project, undefined);
+});
+
+test('saves a copy of a song from the list, without opening it', async () => {
+  const library = fakeLibrary(sampleProject());
+  const { store } = setUp(library);
+  await act(() => store().saveCopy('winter'));
+  expect(download).toHaveBeenCalledExactlyOnceWith('winter-song.ffortissimo', expect.any(Blob));
+  expect(library.sounds).toHaveBeenCalledWith('winter');
+  expect(store().open).toBeUndefined();
+  await act(() => store().saveCopy('gone'));
+  expect(download).toHaveBeenCalledOnce();
 });
 
 test('saves the recordings to the computer as the browser keeps them', async () => {
@@ -277,7 +287,7 @@ test.each([async () => undefined, async () => Promise.reject(new Error('blocked'
     const { router, store, path } = setUp(library);
     await act(() => router.navigate('/songs/gone/edit'));
     await act(() => store().openSong('gone'));
-    expect(path()).toBe('/songs');
+    expect(path()).toBe('/');
     expect(store().problem).toEqual({ reason: 'song-not-found' });
   },
 );
@@ -416,7 +426,7 @@ test('says when sheet music has no notes', async () => {
   const empty = musicXml({ parts: [{ name: 'Violin', measures: [note(null, 4)] }] });
   const { store, path } = setUp();
   await act(() => store().process(sheet('empty.musicxml', () => bytes(empty))));
-  expect(path()).toBe('/');
+  expect(path()).toBe('/add');
   expect(store().problem).toEqual({ reason: 'no-music', retry: undefined });
 });
 
@@ -466,7 +476,7 @@ test('warns after reading when a page is hard to read, and opens it when asked',
   const { store, path, reading } = setUp();
   await act(async () => void store().process(pdf()));
   await act(async () => reading.finish({ musicXml: odeXml(), hardToRead: true }));
-  expect(path()).toBe('/');
+  expect(path()).toBe('/add');
   expect(store().hardToRead).toBe('ode.pdf');
   expect(store().open).toBeUndefined();
   await act(async () => store().readAnyway());
@@ -478,7 +488,7 @@ test('says when no music is found in a PDF', async () => {
   const { store, path, reading } = setUp();
   await act(async () => void store().process(pdf()));
   await act(async () => reading.fail(new EngineError('no-music')));
-  expect(path()).toBe('/');
+  expect(path()).toBe('/add');
   expect(store().problem).toEqual({ reason: 'no-music', retry: undefined, sheet: true });
 });
 

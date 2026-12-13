@@ -6,13 +6,18 @@ export const fixture = (name: string) => `e2e/fixtures/${name}`;
 /** How the stand-in for the audio models should behave. See src/core/engine/e2eEngine.ts. */
 export type Scenario = 'ok' | 'slow' | 'unsupported' | 'download' | 'no-melody' | 'no-beat' | 'failed';
 
-export const openApp = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?engine=${scenario}`);
+/** Loads the app afresh, then goes to where music is added. Only a new address after # would not load it again. */
+async function openAt(page: Page, search: string) {
+  await page.goto(`/${search}`);
+  await page.goto(`/${search}#/add`);
+}
+export const openApp = (page: Page, scenario: Scenario = 'ok') => openAt(page, `?engine=${scenario}`);
 /** Opens the app as a browser without WebGPU would see it. */
-export const openWithoutGpu = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?engine=${scenario}&gpu=none`);
+export const openWithoutGpu = (page: Page, scenario: Scenario = 'ok') => openAt(page, `?engine=${scenario}&gpu=none`);
 
 /** How the stand-in for homr-web should behave. See src/core/sheet/e2eSheetReader.ts. */
 export type SheetScenario = 'ok' | 'slow' | 'hard' | 'no-music' | 'unreadable' | 'too-large' | 'download';
-export const openForSheet = (page: Page, scenario: SheetScenario = 'ok') => page.goto(`/?sheet=${scenario}`);
+export const openForSheet = (page: Page, scenario: SheetScenario = 'ok') => openAt(page, `?sheet=${scenario}`);
 
 export const chooseFile = (page: Page, name = 'northbound.mp3') =>
   page.getByLabel('Choose a file').setInputFiles(fixture(name));
@@ -54,9 +59,21 @@ export async function reachEditor(page: Page) {
   await page.locator('.vf-note').first().waitFor();
 }
 
-/** From the menu, which is on every page. */
-export const toSongs = (page: Page) =>
-  page.getByRole('complementary').getByRole('link', { name: 'Your songs' }).click();
+/** From the menu of every page that has one. */
+export async function toSongs(page: Page) {
+  await page.getByRole('complementary').getByRole('link', { name: 'Your songs' }).click();
+  await page.getByRole('searchbox', { name: 'Find a song' }).waitFor();
+}
+/** Each song in the list. */
+export const songRows = (page: Page) => page.locator('[data-song]');
+/** Opens what can be done with a song in the list, and does one of those things. */
+export async function withSong(page: Page, title: string, choice: string) {
+  await page.getByRole('button', { name: `More for ${title}` }).click();
+  await page
+    .getByRole('group', { name: `More for ${title}` })
+    .getByText(choice, { exact: true })
+    .click();
+}
 
 export const saved = (page: Page) => expect(page.getByText('Saved in this browser').first()).toBeVisible();
 

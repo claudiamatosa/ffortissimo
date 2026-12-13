@@ -1,7 +1,7 @@
 export const PATHS = {
-  import: '/',
+  songs: '/',
+  import: '/add',
   processing: '/processing',
-  songs: '/songs',
   review: '/songs/:id/review',
   edit: '/songs/:id/edit',
   practice: '/songs/:id/practice',

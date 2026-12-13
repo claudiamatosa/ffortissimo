@@ -2,7 +2,7 @@ import { chooseFile, fixture, type Scenario } from './helpers';
 import { expect, type Page, test } from './test';
 
 // The pseudo language wraps every translated message in ⟦ ⟧, so anything without it was hard-coded.
-const openPseudo = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?engine=${scenario}&lang=en-XA`);
+const openPseudo = (page: Page, scenario: Scenario = 'ok') => page.goto(`/?engine=${scenario}&lang=en-XA#/add`);
 
 /** Visible text and labels that did not come from a message. Names and song data are marked translate="no". */
 const untranslated = (page: Page) =>
@@ -24,6 +24,12 @@ const untranslated = (page: Page) =>
     }
     return [...found];
   });
+
+test('translates the first page', async ({ page }) => {
+  await page.goto('/?engine=ok&lang=en-XA');
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  expect(await untranslated(page)).toEqual([]);
+});
 
 test('translates the import page', async ({ page }) => {
   await openPseudo(page);
@@ -69,21 +75,27 @@ test('translates every page of a song', async ({ page, isMobile }) => {
     await page.getByRole('tab').last().click();
   }
   expect(await untranslated(page)).toEqual([]);
-  await page.locator('aside a[href$="/songs"]').click();
-  await page.locator('main li').waitFor();
+  await page.locator('aside a[href$="#/"]').click();
+  await page.locator('[data-song]').waitFor();
   expect(await untranslated(page)).toEqual([]);
+  // The filters, the menu for the song, and the panel about the app.
+  for (const opener of await page.locator('button[aria-expanded]').all()) {
+    await opener.click();
+    expect(await untranslated(page)).toEqual([]);
+    await page.keyboard.press('Escape');
+  }
 });
 
 test('tells the browser which language the page is in', async ({ page }) => {
   await openPseudo(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-XA');
-  await page.goto('/?engine=ok&lang=en');
+  await page.goto('/?engine=ok&lang=en#/add');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
 test('falls back to English for a language we do not have', async ({ browser }) => {
   const page = await (await browser.newContext({ locale: 'is-IS' })).newPage();
-  await page.goto('http://127.0.0.1:4179/?engine=ok');
+  await page.goto('http://127.0.0.1:4179/?engine=ok#/add');
   await expect(page.getByRole('heading', { level: 1, name: 'Make a violin score' })).toBeVisible();
   await chooseFile(page);
   await expect(page.getByText('Ready to export')).toBeVisible();

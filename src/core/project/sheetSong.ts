@@ -47,6 +47,7 @@ export function sheetSong(music: SheetMusic, source: { title: string; fileName: 
     id: crypto.randomUUID(),
     title: music.title ?? source.title,
     fileName: source.fileName,
+    ...(music.composer && { composer: music.composer }),
     duration,
     melody: [],
     grid,

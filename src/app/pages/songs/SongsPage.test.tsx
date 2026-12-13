@@ -1,34 +1,87 @@
 import { screen, within } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { beforeEach, expect, test } from 'vitest';
 import { renderInApp } from '@/test/renderInApp';
+import { savedSongs } from '@/test/songs';
 import { SongsPage } from './SongsPage';
 
-const songs = ['Northbound', 'Paper Boats'].map((title, i) => ({
-  id: title,
-  title,
-  duration: 100,
-  changes: i,
-  changedAt: 0,
-  bytes: 40_000_000,
-}));
+const songs = savedSongs();
+const rows = () => screen.queryAllByRole('rowheader').map((heading) => heading.textContent);
+beforeEach(() => localStorage.clear());
 
-test('lists saved songs and the space they take', () => {
+test('lists saved songs, the latest first, with the same ones above as sheets', () => {
   const { store } = renderInApp(<SongsPage />, { songs });
   expect(store.readSongs).toHaveBeenCalledOnce();
-  expect(screen.getAllByRole('listitem').filter((i) => i.closest('[aria-label="Your songs"]'))).toHaveLength(2);
-  expect(screen.getByText('2 songs use 80 MB')).toBeInTheDocument();
+  expect(rows()).toEqual(['Ode to Joy', 'Northbound', 'Amazing Grace', 'The Water Is Wide']);
+  const recent = within(screen.getByRole('region', { name: 'Recent songs' }));
+  expect(recent.getAllByRole('link')).toHaveLength(4);
+  expect(recent.getByRole('link', { name: /Amazing Grace finished/ })).toBeInTheDocument();
 });
 
-test('leads to the import page when there are none', async () => {
-  const { user, path } = renderInApp(<SongsPage />, { songs: [], path: '/songs' });
-  expect(screen.getByText('No songs yet')).toBeInTheDocument();
-  await user.click(screen.getByRole('link', { name: 'Add a song' }));
+test('finds songs while typing, says how many, and goes back to all', async () => {
+  const { user } = renderInApp(<SongsPage />, { songs });
+  await user.keyboard('/');
+  expect(screen.getByRole('searchbox', { name: 'Find a song' })).toHaveFocus();
+  await user.keyboard('north');
+  expect(rows()).toEqual(['Northbound']);
+  expect(screen.getByRole('status')).toHaveTextContent('1 of 4 songs');
+  await user.keyboard('zzz');
+  expect(screen.getByText('No songs match')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Show all songs' }));
+  expect(rows()).toHaveLength(4);
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
+});
+
+test('filters by where songs came from', async () => {
+  const { user } = renderInApp(<SongsPage />, { songs });
+  await user.click(screen.getByRole('button', { name: 'Filters' }));
+  await user.click(screen.getByRole('checkbox', { name: /Recording/ }));
+  expect(rows()).toEqual(['Northbound']);
+  expect(screen.getByRole('button', { name: 'Filters, 1' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Clear' }));
+  expect(rows()).toHaveLength(4);
+});
+
+test('sorts by the headings, and turns the order around', async () => {
+  const { user } = renderInApp(<SongsPage />, { songs });
+  const heading = (name: string) => screen.getByRole('columnheader', { name });
+  expect(heading('Last opened')).toHaveAttribute('aria-sort', 'descending');
+  await user.click(screen.getByRole('button', { name: 'Song' }));
+  expect(rows()[0]).toBe('Amazing Grace');
+  expect(heading('Song')).toHaveAttribute('aria-sort', 'ascending');
+  expect(heading('Last opened')).not.toHaveAttribute('aria-sort');
+  await user.click(screen.getByRole('button', { name: 'Song' }));
+  expect(rows()[0]).toBe('The Water Is Wide');
+});
+
+test('adds music with the letter A', async () => {
+  const { user, path } = renderInApp(<SongsPage />, { songs });
+  await user.keyboard('a');
+  expect(path()).toBe('/add');
+});
+
+test('shows the space that songs take, and switches the shortcuts off', async () => {
+  const { user, path } = renderInApp(<SongsPage />, { songs });
+  await user.click(screen.getByRole('button', { name: '4 songs, 24 MB' }));
+  expect(screen.getByRole('heading', { name: '4 songs use 24 MB' })).toBeInTheDocument();
+  await user.click(screen.getByRole('switch', { name: 'Shortcuts with one key' }));
+  await user.keyboard('a');
   expect(path()).toBe('/');
+  expect(screen.queryByText('add music')).not.toBeInTheDocument();
+});
+
+test('welcomes people who have no songs yet', async () => {
+  const { user, store, path } = renderInApp(<SongsPage />, { songs: [] });
+  expect(screen.getByRole('heading', { level: 1, name: 'Interactive violin practice' })).toBeInTheDocument();
+  const file = new File([], 'song.ffortissimo');
+  await user.upload(screen.getByLabelText('Open a saved file'), file);
+  expect(store.openFile).toHaveBeenCalledExactlyOnceWith(file);
+  await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Add music' }));
+  expect(path()).toBe('/add');
 });
 
 test('does not claim there are none while still looking', () => {
   renderInApp(<SongsPage />);
-  expect(screen.queryByText('No songs yet')).not.toBeInTheDocument();
+  expect(screen.queryByText('Interactive violin practice')).not.toBeInTheDocument();
 });
 
 test('explains when a song from a link is not here, and opens its file instead', async () => {
@@ -36,6 +89,6 @@ test('explains when a song from a link is not here, and opens its file instead',
   const notice = screen.getByRole('alert');
   expect(notice).toHaveTextContent('That song isn’t in this browser');
   const file = new File([], 'song.ffortissimo');
-  await user.upload(within(notice).getByLabelText('Open saved project'), file);
+  await user.upload(within(notice).getByLabelText('Open a saved file'), file);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(file);
 });

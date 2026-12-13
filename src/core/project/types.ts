@@ -20,6 +20,10 @@ export interface PracticeSettings {
   tone?: number;
   /** Playback position in seconds, at the speed of the song. */
   position: number;
+  /** The measure that position is in, counted from 1. For showing it without working out the score. */
+  measure?: number;
+  /** Played to the end. */
+  finished?: boolean;
 }
 
 /** Recordings as they are kept: each is WAV, or Ogg Opus once compressed. */
@@ -33,6 +37,8 @@ export interface Project {
   id: string;
   title: string;
   fileName: string;
+  /** Who wrote it, when sheet music says. */
+  composer?: string;
   duration: number;
   /** What was sung, for songs from recordings. Empty for songs from sheet music. */
   melody: SungNote[];

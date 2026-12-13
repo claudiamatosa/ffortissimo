@@ -15,25 +15,12 @@
   justify-content: space-between;
 }
 
-.recent > h2 {
-  font-size: 1.1875rem;
-}
-
 .source > header h2 {
   font-size: 1.1875rem;
 }
 
 .source > header .badge {
   font-weight: 700;
-}
-
-.recent {
-  display: grid;
-  gap: var(--space-12);
-}
-
-.recent > .all {
-  justify-self: start;
 }
 
 @media (max-width: 700px) {

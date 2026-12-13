@@ -65,7 +65,7 @@ test('explains when a song cannot be read', { tag: '@chrome' }, async ({ page })
 
 test('explains when a saved file cannot be opened', async ({ page }) => {
   await openApp(page);
-  await page.getByLabel('Open saved project').setInputFiles(fixture('broken.ffortissimo'));
+  await page.getByLabel('Open a saved file').setInputFiles(fixture('broken.ffortissimo'));
   await expect(page.getByRole('alert')).toContainText('isn’t an ffortissimo file');
 });
 

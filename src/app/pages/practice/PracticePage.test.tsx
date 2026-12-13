@@ -65,7 +65,10 @@ test('remembers the place that was reached', () => {
   const { store } = renderInApp(<PracticePage />, { open: sampleOpen(), path: '/practice' });
   expect(store.changeSettings).not.toHaveBeenCalled();
   fireEvent.change(screen.getByRole('slider', { name: 'Position' }), { target: { value: '7' } });
-  expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ position: 7 });
+  expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ position: 7, measure: 4, finished: false });
+  // So that the list can say where practice stopped.
+  fireEvent.change(screen.getByRole('slider', { name: 'Position' }), { target: { value: '16' } });
+  expect(store.changeSettings).toHaveBeenLastCalledWith({ position: 16, measure: 8, finished: true });
 });
 
 test('can stop following the notes, and starts a new score', async () => {
@@ -73,7 +76,7 @@ test('can stop following the notes, and starts a new score', async () => {
   await user.click(screen.getByRole('switch', { name: 'Follow notes' }));
   expect(screen.getByRole('switch', { name: 'Follow notes' })).not.toBeChecked();
   await user.click(screen.getByRole('link', { name: /New score/ }));
-  expect(path()).toBe('/');
+  expect(path()).toBe('/add');
 });
 
 test('copies no recording before one is heard', () => {

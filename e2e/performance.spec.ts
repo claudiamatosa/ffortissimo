@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import { keptRecordings, openApp, shrunk, toSongs } from './helpers';
+import { keptRecordings, openApp, shrunk, toSongs, withSong } from './helpers';
 import { expect, type Page, test } from './test';
 
 const SECONDS = 120;
@@ -37,7 +37,7 @@ test('does not collect copies of a song while it is used, and lets go of it at t
   test.setTimeout(90_000);
   await openApp(page);
   await page
-    .getByLabel('Open saved project')
+    .getByLabel('Open a saved file')
     .setInputFiles({ name: 'long.ffortissimo', mimeType: 'application/octet-stream', buffer: longSong() });
   const drawn = page.locator('.vf-note').nth(50);
   const workflow = page.getByRole('navigation', { name: 'Workflow' });
@@ -67,9 +67,9 @@ test('does not collect copies of a song while it is used, and lets go of it at t
   expect(after.nodes).toBeLessThan(before.nodes * 1.5);
 
   await toSongs(page);
-  await page.getByRole('button', { name: 'Delete Long song' }).click();
+  await withSong(page, 'Long song', 'Delete');
   await page.getByRole('button', { name: 'Delete song' }).click();
-  await expect(page.getByText('No songs yet')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Interactive violin practice' })).toBeVisible();
   expect((await measure(page)).megabytes).toBeLessThan(10);
 });
 
@@ -81,7 +81,7 @@ test('keeps a song whose recordings are too large for one value in Chrome', asyn
   await page.evaluate(() => Reflect.deleteProperty(window, 'AudioEncoder'));
   const seconds = 8 * 60;
   await page
-    .getByLabel('Open saved project')
+    .getByLabel('Open a saved file')
     .setInputFiles({ name: 'long.ffortissimo', mimeType: 'application/octet-stream', buffer: longSong(seconds) });
   await expect(page.getByText('Saved in this browser')).toBeVisible({ timeout: 30_000 });
   const bytes = 44 + seconds * 44_100 * 4;

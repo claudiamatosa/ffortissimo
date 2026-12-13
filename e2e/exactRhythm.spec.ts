@@ -1,5 +1,5 @@
 import { button, changes, panel, score } from './editor';
-import { chooseFile, openApp, recordText, saved, toSongs } from './helpers';
+import { chooseFile, openApp, recordText, saved, songRows, toSongs } from './helpers';
 import { expect, type Page, test } from './test';
 
 /** A triplet, an acciaccatura, and a change from 4/4 to 3/8 and back. */
@@ -67,7 +67,7 @@ test('keeps a song with triplets in this browser', async ({ page }) => {
   await saved(page);
   await page.reload();
   await toSongs(page);
-  await page.getByRole('link', { name: 'Open Triplet Waltz' }).first().click();
+  await songRows(page).getByRole('link', { name: 'Triplet Waltz' }).click();
   await page.locator('.vf-note').first().waitFor();
   await expect(page.locator('.vf-tuplet, .vf-tupletbracket').first()).toBeAttached();
 });

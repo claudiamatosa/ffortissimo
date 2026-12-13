@@ -12,12 +12,15 @@ import {
   SAVE_FILE,
   saved,
   shrunk,
+  songRows,
   toReview,
   toSongs,
+  withSong,
 } from './helpers';
 import { expect, type Page, test } from './test';
 
 const importTitle = 'Make a violin score';
+const welcomeTitle = 'Interactive violin practice';
 
 test('opens the same song after a refresh', async ({ page }) => {
   await reachReview(page);
@@ -44,17 +47,17 @@ test('keeps every backing track, in the browser and in saved files', async ({ pa
   await page.reload();
   expectSame(await tracks(page));
   await toSongs(page);
-  await page.getByRole('link', { name: 'Open northbound' }).click();
+  await songRows(page).getByRole('link', { name: 'northbound' }).click();
 
   const file = await download(page, SAVE_FILE);
   const kept = (await keptRecordings(page)).reduce((sum, { bytes }) => sum + bytes, 0);
   expect(file.bytes.length).toBeLessThan(kept + 100_000);
-  await openApp(page);
+  await page.goto('/?engine=ok');
   // Only the file is left to open it from.
-  await page.getByRole('button', { name: 'Delete northbound' }).click();
+  await withSong(page, 'northbound', 'Delete');
   await page.getByRole('button', { name: 'Delete song' }).click();
   await page
-    .getByLabel('Open saved project')
+    .getByLabel('Open a saved file')
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
   await toReview(page);
   expectSame(await tracks(page));
@@ -107,7 +110,7 @@ test('makes a song in WAV smaller when it is opened, with the sound at the same 
   // Without an encoder, the song is kept as WAV.
   await page.evaluate(() => Reflect.deleteProperty(window, 'AudioEncoder'));
   await page
-    .getByLabel('Open saved project')
+    .getByLabel('Open a saved file')
     .setInputFiles({ name: 'beep.ffortissimo', mimeType: 'application/octet-stream', buffer: wavFile() });
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Beep' })).toBeVisible();
   await saved(page);
@@ -154,42 +157,89 @@ test('opens, renames and deletes earlier songs', async ({ page }) => {
   await chooseFile(page, 'tone.wav');
   await expect(page.getByText('Ready to export')).toBeVisible();
   await toSongs(page);
-  const songs = page.getByRole('list', { name: 'Your songs' }).getByRole('listitem');
+  const songs = songRows(page);
   await expect(songs).toHaveCount(2);
   await expect(songs.first()).toContainText('tone');
 
-  await page.getByRole('button', { name: 'Rename northbound' }).click();
+  await withSong(page, 'northbound', 'Rename');
   await page.getByLabel('Song name').fill('Slow version');
   await page.keyboard.press('Enter');
-  await page.getByRole('link', { name: 'Open Slow version' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Slow version' })).toBeVisible();
+  await songs.getByRole('link', { name: 'Slow version' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice Slow version' })).toBeVisible();
 
+  // The one that was open last comes first.
   await toSongs(page);
-  await page.getByRole('button', { name: 'Delete Slow version' }).click();
+  await expect(songs.first()).toContainText('Slow version');
+  await withSong(page, 'Slow version', 'Delete');
   await page.getByRole('button', { name: 'Keep song' }).click();
   await expect(songs).toHaveCount(2);
-  await page.getByRole('button', { name: 'Delete Slow version' }).click();
+  await withSong(page, 'Slow version', 'Delete');
   await page.getByRole('button', { name: 'Delete song' }).click();
   await expect(songs).toHaveCount(1);
+  await expect(page.locator('#content')).toBeFocused();
   await page.reload();
   await expect(songs).toHaveCount(1);
-  await page.getByRole('button', { name: 'Delete tone' }).click();
+  await withSong(page, 'tone', 'Delete');
   await page.getByRole('button', { name: 'Delete song' }).click();
-  await expect(page.getByText('No songs yet')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: welcomeTitle })).toBeVisible();
 });
 
 test('continues a recent song from the first page', async ({ page }) => {
   await reachReview(page);
   await saved(page);
+  await page.goto('/?engine=ok');
+  await page.getByRole('region', { name: 'Recent songs' }).getByRole('link', { name: 'northbound' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+});
+
+test('finds, filters and sorts songs, and says where practice stopped', async ({ page, isMobile }) => {
+  await reachPractice(page);
+  await page.getByRole('slider', { name: 'Position' }).fill('6');
+  await saved(page);
   await openApp(page);
-  await page.getByRole('link', { name: 'Open northbound' }).click();
+  await chooseFile(page, 'ode-to-joy.musicxml');
   await expect(page.getByText('Ready to export')).toBeVisible();
+  await saved(page);
+  await toSongs(page);
+  const songs = songRows(page);
+  await expect(songs).toContainText([/Ode to Joy/, /northbound.*Today, measure 4/]);
+
+  await page.getByRole('searchbox', { name: 'Find a song' }).fill('north');
+  await expect(songs).toHaveCount(1);
+  await expect(page.getByRole('status')).toHaveText('1 of 2 songs');
+  await page.getByRole('searchbox', { name: 'Find a song' }).fill('');
+  await page.getByRole('button', { name: 'Filters' }).click();
+  await page.getByRole('checkbox', { name: 'Sheet music' }).check();
+  await expect(songs).toContainText([/Ode to Joy/]);
+  await page.getByRole('button', { name: 'Clear' }).click();
+  // Phones have no headings to press.
+  if (isMobile) await page.getByRole('radio', { name: 'Song' }).check({ force: true });
+  else {
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Song', exact: true }).click();
+  }
+  await expect(songs).toContainText([/northbound/, /Ode to Joy/]);
+});
+
+test('saves a copy from the list, and adds music from the keyboard', async ({ page, isMobile }) => {
+  await reachReview(page);
+  await saved(page);
+  await toSongs(page);
+  const started = page.waitForEvent('download');
+  await withSong(page, 'northbound', 'Save a copy');
+  expect((await started).suggestedFilename()).toBe('northbound.ffortissimo');
+  if (isMobile) return;
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox', { name: 'Find a song' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('a');
+  await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
 });
 
 test('explains when a linked song is not in this browser', async ({ page }) => {
   await page.goto('/?engine=ok#/songs/missing/practice');
   await expect(page.getByRole('alert')).toContainText('That song isn’t in this browser');
-  await expect(page).toHaveURL(/#\/songs$/);
+  await expect(page).toHaveURL(/#\/$/);
 });
 
 test.describe('with a full disk', { tag: '@chrome' }, () => {
@@ -211,9 +261,9 @@ test.describe('with a full disk', { tag: '@chrome' }, () => {
     await expect(page.getByText('Not saved')).toBeVisible();
     await page.getByRole('link', { name: 'Choose songs to delete' }).click();
     await page.evaluate(() => (window as unknown as { makeRoom: () => void }).makeRoom());
-    await page.getByRole('button', { name: 'Delete northbound' }).click();
+    await withSong(page, 'northbound', 'Delete');
     await page.getByRole('button', { name: 'Delete song' }).click();
-    await expect(page.getByRole('heading', { name: 'tone' })).toBeVisible();
+    await expect(songRows(page)).toContainText(['tone']);
   });
 });
 
@@ -254,24 +304,25 @@ test('keeps the name when renaming is cancelled or left empty', async ({ page })
   await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
 
   await toSongs(page);
-  await rename.click();
+  await withSong(page, 'northbound', 'Rename');
+  await expect(name).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(rename).toBeFocused();
+  await expect(page.getByRole('button', { name: 'More for northbound' })).toBeFocused();
 });
 
-test('says when each song was last changed', async ({ page }) => {
+test('says when each song was open last', async ({ page }) => {
   await reachReview(page);
   await saved(page);
   const DAY = 86_400_000;
   for (const [days, words] of [
-    [0, /Today, /],
-    [1, /Yesterday, /],
-    [40, /· \w+ \d+ ·/],
+    [0, /Today/],
+    [1, /Yesterday/],
+    [40, /[A-Z][a-z]+ \d+/],
   ] as const) {
     await page.clock.setFixedTime(Date.now() + days * DAY);
-    await page.goto('/?engine=ok#/songs');
+    await page.goto('/?engine=ok#/');
     await page.reload();
-    await expect(page.getByRole('listitem').filter({ hasText: 'northbound' })).toContainText(words);
+    await expect(songRows(page).last()).toContainText(words);
   }
 });
 
@@ -281,7 +332,8 @@ test('removes the downloaded audio tools', async ({ page }) => {
     const cache = await caches.open('counterpart-models-v1');
     await cache.put(url, new Response('model'));
   }, MODELS.beats.url);
-  await toSongs(page);
+  await page.goto('/?engine=ok#/');
+  await page.getByRole('button', { name: 'About ffortissimo' }).click();
   await expect(page.getByText('Music tools use 83 MB')).toBeVisible();
   await page.getByRole('button', { name: 'Remove music tools' }).click();
   await expect(page.getByText(/Music tools use/)).toBeHidden();
@@ -333,30 +385,4 @@ test.describe('with a song that could not be saved', { tag: '@chrome' }, () => {
     await chooseFile(page, 'tone.wav');
     await expect(page.getByRole('heading', { level: 1, name: 'tone' })).toBeVisible();
   });
-});
-
-test('shows as many songs as the window has room for, and the rest behind a button below them', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, 'Phones keep their size');
-  await openApp(page);
-  for (let i = 0; i < 5; i++) {
-    await chooseFile(page, 'ode-to-joy.musicxml');
-    await expect(page.getByText('Ready to export')).toBeVisible();
-    await saved(page);
-    await page.getByRole('link', { name: 'New score' }).click();
-  }
-  const songs = page.getByRole('list', { name: 'Your songs' }).getByRole('listitem');
-  const all = page.getByRole('link', { name: 'See all 5 songs' });
-  await page.setViewportSize({ width: 1180, height: 600 });
-  await expect(songs).toHaveCount(2);
-  expect((await all.boundingBox())!.y).toBeGreaterThan((await songs.last().boundingBox())!.y);
-  await page.setViewportSize({ width: 1180, height: 1160 });
-  await expect.poll(() => songs.count()).toBeGreaterThan(2);
-  await expect(all).toBeInViewport({ ratio: 1 });
-  await page.setViewportSize({ width: 1180, height: 1800 });
-  await expect(songs).toHaveCount(5);
-  await expect(all).toHaveCount(0);
-  await expect(songs.last()).toBeInViewport({ ratio: 1 });
 });

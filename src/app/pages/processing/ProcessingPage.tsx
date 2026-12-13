@@ -1,7 +1,7 @@
 import { Navigate, useNavigate } from 'react-router';
+import { ToolCredits } from '@/app/components/credits/ToolCredits/ToolCredits';
 import { AppShell } from '@/app/components/layout/AppShell/AppShell';
 import { OutputOverview } from '@/app/components/layout/OutputOverview/OutputOverview';
-import { ToolCredits } from '@/app/pages/processing/components/credits/ToolCredits/ToolCredits';
 import { ProcessingPanel } from '@/app/pages/processing/components/progress/ProcessingPanel/ProcessingPanel';
 import { PATHS } from '@/app/paths';
 import { useProjectStore } from '@/core/project/projectStore';

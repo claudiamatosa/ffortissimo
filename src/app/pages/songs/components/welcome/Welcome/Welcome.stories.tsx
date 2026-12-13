@@ -1,0 +1,17 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+
+import { ProjectContext, type ProjectStore } from '@/core/project/projectStore';
+
+import { Welcome } from './Welcome';
+
+export default { title: 'App/Pages/Songs/Welcome/Welcome', parameters: { width: 1200 } } satisfies Meta;
+
+export const Default: StoryObj = {
+  render: () => (
+    <ProjectContext value={{} as ProjectStore}>
+      <div style={{ background: 'var(--background-app)' }}>
+        <Welcome />
+      </div>
+    </ProjectContext>
+  ),
+};

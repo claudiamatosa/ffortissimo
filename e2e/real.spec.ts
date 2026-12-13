@@ -4,7 +4,7 @@ import { expect, test } from './test';
 test('makes a score with the real audio models @real', async ({ page }) => {
   test.setTimeout(15 * 60_000);
   page.on('console', (message) => message.type() === 'error' && console.log(message.text()));
-  await page.goto('/?engine=real');
+  await page.goto('/?engine=real#/add');
   await page.getByLabel('Choose a file').setInputFiles(process.env.SONG!);
   // Whichever comes first, so a failure is reported at once.
   await expect(page.getByText('Ready to export').or(page.getByRole('alert'))).toBeVisible({ timeout: 14 * 60_000 });
@@ -39,7 +39,7 @@ test('makes a score with the real audio models @real', async ({ page }) => {
 test('makes a score without WebGPU, after the warning @real @slow', async ({ page }) => {
   test.setTimeout(90 * 60_000);
   page.on('console', (message) => message.type() === 'error' && console.log(message.text()));
-  await page.goto('/?engine=real');
+  await page.goto('/?engine=real#/add');
   await page.getByLabel('Choose a file').setInputFiles(process.env.SONG!);
   await expect(page.getByRole('alert')).toContainText('Making the score here will be slow');
   await page.getByRole('button', { name: 'Make it anyway' }).click();
@@ -53,7 +53,7 @@ test('makes a score without WebGPU, after the warning @real @slow', async ({ pag
 test('reads a PDF with the real reading models @real', async ({ page }) => {
   test.setTimeout(20 * 60_000);
   page.on('console', (message) => message.type() === 'error' && console.log(message.text()));
-  await page.goto('/?sheet=real');
+  await page.goto('/?sheet=real#/add');
   await page.getByLabel('Choose a file').setInputFiles('e2e/fixtures/two-pages.pdf');
   await expect(page.getByText('Check the violin part against the page').or(page.getByRole('alert'))).toBeVisible({
     timeout: 18 * 60_000,

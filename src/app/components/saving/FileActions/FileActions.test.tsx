@@ -19,6 +19,6 @@ test('can always open a file, even without a song', async () => {
   const { user, store } = renderInApp(<FileActions />);
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
   const file = new File([], 'song.ffortissimo');
-  await user.upload(screen.getByLabelText('Open saved project'), file);
+  await user.upload(screen.getByLabelText('Open a saved file'), file);
   expect(store.openFile).toHaveBeenCalledWith(file);
 });

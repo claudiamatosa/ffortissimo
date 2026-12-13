@@ -1,0 +1,28 @@
+.heading {
+  padding: 0;
+  text-align: left;
+}
+
+.heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: -8px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-7);
+  background: none;
+  font: var(--type-body-default);
+  color: var(--text-secondary);
+}
+
+.heading button:hover {
+  background: var(--surface-selected);
+}
+
+.heading.sorted button {
+  font: var(--type-label-action);
+  color: var(--text-primary);
+}

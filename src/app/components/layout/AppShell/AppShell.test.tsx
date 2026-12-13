@@ -30,7 +30,7 @@ test('leads back to the songs, and says whether the open one is saved', async ()
   expect(screen.getByRole('banner')).toContainElement(screen.getByText('Not saved'));
   expect(screen.getByRole('alert')).toBeInTheDocument();
   await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Your songs' }));
-  expect(path()).toBe('/songs');
+  expect(path()).toBe('/');
 });
 
 test('moves saving below the title on phones', () => {
@@ -41,7 +41,7 @@ test('moves saving below the title on phones', () => {
     </AppShell>,
   );
   expect(screen.getByRole('main')).toContainElement(screen.getByRole('button', { name: 'Save file' }));
-  expect(screen.getAllByLabelText('Open saved project')).toHaveLength(1);
+  expect(screen.getAllByLabelText('Open a saved file')).toHaveLength(1);
 });
 
 test('never translates the name of a song', () => {

@@ -26,5 +26,5 @@ test('leaves the length out until it is known', () => {
 test('goes back to import when cancelled', async () => {
   const { user, path } = renderInApp(<ProcessingPage />, { path: '/processing', job });
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
-  expect(path()).toBe('/');
+  expect(path()).toBe('/add');
 });

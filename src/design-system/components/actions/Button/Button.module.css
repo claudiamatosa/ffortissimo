@@ -29,6 +29,35 @@
   background: var(--action-primary-hover);
 }
 
+.onDark {
+  border-color: transparent;
+}
+
+.quiet {
+  border-color: transparent;
+  background: var(--surface-dark-control);
+  color: var(--text-on-dark);
+}
+
+.quiet:hover {
+  background: var(--action-primary);
+}
+
+.onDark:focus-visible,
+.quiet:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+.danger {
+  border-color: transparent;
+  background: var(--action-record);
+  color: var(--text-on-dark);
+}
+
+.danger:hover {
+  background: var(--surface-bar-control);
+}
+
 .button:disabled {
   background: var(--action-disabled);
   border-color: var(--border-subtle);

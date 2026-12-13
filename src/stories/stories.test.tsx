@@ -16,13 +16,16 @@ const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/'));
 const WITHOUT = new Set([
   'AudioTools',
   'DraftRest',
+  'ExcerptLine',
+  'ExcerptNote',
+  'ExcerptSign',
   'KeyboardHelp',
   'NewScoreLink',
   'OutputPanel',
   'ScoreDraft',
   'ScorePaper',
   'SidePanels',
-  'SongList',
+  'SortHeading',
   'SourceFile',
   'SpanHandle',
 ]);

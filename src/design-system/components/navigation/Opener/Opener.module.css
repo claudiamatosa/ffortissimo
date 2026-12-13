@@ -1,0 +1,59 @@
+.opener {
+  position: relative;
+  display: inline-block;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-14);
+  border: 0;
+  border-radius: var(--radius-8);
+  background: none;
+  font: var(--type-label-button);
+}
+
+.open > .button {
+  position: relative;
+  z-index: 4;
+  border-radius: var(--radius-8) var(--radius-8) 0 0;
+  background: var(--surface-paper);
+  color: var(--text-primary);
+}
+
+.above > .button {
+  border-radius: 0 0 var(--radius-8) var(--radius-8);
+}
+
+.sheet {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  right: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: calc(100vw - 32px);
+  overflow: auto;
+  padding: var(--space-12);
+  border-radius: var(--radius-10) 0 var(--radius-10) var(--radius-10);
+  background: var(--surface-paper);
+  box-shadow: 0 12px 28px rgb(2 27 32 / 35%);
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.above > .sheet {
+  top: auto;
+  bottom: 100%;
+  border-radius: var(--radius-10) var(--radius-10) 0 var(--radius-10);
+}
+
+@media (forced-colors: active) {
+  .sheet {
+    border: 1px solid CanvasText;
+  }
+}

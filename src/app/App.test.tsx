@@ -26,16 +26,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test.each(['/', '/processing', '/unknown'])('opens %s at import when there is no song', async (path) => {
+test.each(['/', '/unknown', '/songs'])('opens %s at the songs', async (path) => {
   visit(path);
-  expect(await screen.findByText('Import page')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Interactive violin practice' })).toBeInTheDocument();
   expect(location.hash).toBe('#/');
+});
+
+test('goes to import when nothing is being processed', async () => {
+  visit('/processing');
+  expect(await screen.findByText('Import page')).toBeInTheDocument();
+  expect(location.hash).toBe('#/add');
 });
 
 test.each(['review', 'edit', 'practice'])('explains when the song at /songs/…/%s is not here', async (page) => {
   visit(`/songs/gone/${page}`);
   expect(await screen.findByRole('alert')).toHaveTextContent('That song isn’t in this browser');
-  expect(location.hash).toBe('#/songs');
+  expect(location.hash).toBe('#/');
 });
 
 test('shows a way out when a page crashes', async () => {
@@ -43,6 +49,6 @@ test('shows a way out when a page crashes', async () => {
   vi.mocked(ImportPage).mockImplementation(() => {
     throw new Error('broken');
   });
-  visit('/');
+  visit('/add');
   expect(await screen.findByRole('link', { name: 'Start again' })).toBeInTheDocument();
 });

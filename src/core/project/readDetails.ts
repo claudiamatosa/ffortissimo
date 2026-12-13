@@ -92,6 +92,7 @@ export function readDetails(value: unknown): Details {
   return {
     title: text(song.title),
     fileName: text(song.fileName),
+    ...(song.composer !== undefined && { composer: text(song.composer) }),
     duration: number(song.duration, 0, LONGEST_SAVED),
     melody,
     grid,
@@ -99,6 +100,8 @@ export function readDetails(value: unknown): Details {
       difficulty: oneOf(DIFFICULTIES, settings.difficulty),
       accompaniment: oneOf(ACCOMPANIMENTS, settings.accompaniment),
       position: number(settings.position, 0, 10 * MAX_SECONDS),
+      ...(settings.measure !== undefined && { measure: whole(settings.measure, 1, MOST_MEASURES) }),
+      ...(settings.finished !== undefined && { finished: settings.finished === true }),
       ...(settings.followScore !== undefined && { followScore: settings.followScore === true }),
       ...(settings.speed !== undefined && { speed: number(settings.speed, SLOWEST, FASTEST) }),
       ...(settings.beatMarker !== undefined && { beatMarker: settings.beatMarker === true }),

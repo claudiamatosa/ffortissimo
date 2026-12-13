@@ -8,7 +8,7 @@ import { WorkflowNav } from './WorkflowNav';
 const step = (name: string) => screen.getByRole('link', { name });
 
 test('shows every step from the start, but opens them only once there is a score', () => {
-  renderInApp(<WorkflowNav />);
+  renderInApp(<WorkflowNav />, { path: '/add' });
   expect(step('Import')).toHaveAttribute('aria-current', 'step');
   for (const name of ['Review & export', 'Edit', 'Practice']) {
     expect(step(name)).toHaveAttribute('aria-disabled', 'true');
@@ -33,6 +33,6 @@ test('moves between the pages of the open song', async () => {
 });
 
 test('marks no step as current on the songs page', () => {
-  renderInApp(<WorkflowNav />, { path: '/songs' });
+  renderInApp(<WorkflowNav />, { path: '/' });
   expect(screen.getAllByRole('link').filter((l) => l.hasAttribute('aria-current'))).toEqual([]);
 });

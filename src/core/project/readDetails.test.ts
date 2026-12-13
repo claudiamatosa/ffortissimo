@@ -209,3 +209,15 @@ test('checks many tuplets quickly, even when every bar changes time signature', 
   readDetails(roundTrip({ ...sheetDetails, sheet: { ...bars, tuplets } }));
   expect(performance.now() - started).toBeLessThan(300);
 });
+
+test('keeps the composer and the place someone stopped at, and checks both', () => {
+  const settings = { ...sheetDetails.settings, measure: 9, finished: true };
+  const read = readDetails(roundTrip({ ...sheetDetails, composer: 'L. van Beethoven', settings }));
+  expect(read).toMatchObject({ composer: 'L. van Beethoven', settings: { measure: 9, finished: true } });
+  for (const bad of [
+    { composer: 7 },
+    { settings: { ...settings, measure: 0 } },
+    { settings: { ...settings, measure: 1.5 } },
+  ])
+    expect(() => readDetails(roundTrip({ ...sheetDetails, ...bad }))).toThrow();
+});

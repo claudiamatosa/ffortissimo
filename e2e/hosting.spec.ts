@@ -1,11 +1,11 @@
-import { chooseFile, openApp, reachReview } from './helpers';
+import { chooseFile, openApp, reachReview, songRows } from './helpers';
 import { expect, test } from './test';
 
 test('works in a folder, as on GitHub Pages', async ({ page, baseURL }) => {
   await page.route('**/some/folder/**', async (route) =>
     route.fulfill({ response: await route.fetch({ url: route.request().url().replace('/some/folder/', '/') }) }),
   );
-  await page.goto(`${baseURL}/some/folder/?engine=ok`);
+  await page.goto(`${baseURL}/some/folder/?engine=ok#/add`);
   await chooseFile(page);
   await expect(page.getByText('Ready to export')).toBeVisible();
   await expect(page.getByTestId('score-view').locator('svg').first()).toBeVisible();
@@ -22,7 +22,7 @@ test('starts the real audio worker without a graphics card, once the person choo
     models.push(route.request().url());
     return route.abort();
   });
-  await page.goto('/?engine=real');
+  await page.goto('/?engine=real#/add');
   await chooseFile(page);
   // Nothing starts, and nothing is downloaded, before the person decides.
   await expect(page.getByRole('alert')).toContainText('Making the score here will be slow');
@@ -37,7 +37,7 @@ test('ends the real reading workers when cancelled during the model download', a
   // The download never answers, so only cancelling can end it.
   const asked: string[] = [];
   await page.context().route('**/huggingface.co/**', (route) => void asked.push(route.request().url()));
-  await page.goto('/?sheet=real');
+  await page.goto('/?sheet=real#/add');
   await chooseFile(page, 'two-pages.pdf');
   await expect.poll(() => asked.length).toBeGreaterThan(0);
   expect(page.workers().length).toBeGreaterThan(0);
@@ -57,8 +57,8 @@ test.describe('when a new version has replaced the files of an open tab', () => 
     await page.unroute('**/opensheetmusicdisplay*.js');
     await page.getByRole('link', { name: 'Start again' }).click();
     // The song was saved before the score failed to draw.
-    await page.getByRole('link', { name: 'Open northbound' }).click();
-    await expect(page.getByText('Ready to export')).toBeVisible();
+    await songRows(page).getByRole('link', { name: 'northbound' }).click();
+    await expect(page.getByTestId('score-view').locator('svg').first()).toBeVisible();
   });
 
   test('tries again when the connection drops for a moment', async ({ page }) => {

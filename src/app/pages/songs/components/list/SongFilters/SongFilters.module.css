@@ -1,0 +1,79 @@
+.button {
+  background: var(--surface-bar-control);
+  color: var(--text-on-dark);
+}
+
+.button:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+.sheet {
+  display: grid;
+  width: 300px;
+  padding: var(--space-16) var(--space-12) var(--space-12);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 var(--space-12);
+}
+
+.heading h2,
+.order p {
+  font: var(--type-heading-panel);
+}
+
+.heading button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font: var(--type-body-default);
+  color: var(--text-link);
+  text-decoration: underline;
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+  min-height: 48px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-7);
+  font: var(--type-label-action);
+  cursor: pointer;
+}
+
+.source:hover {
+  background: var(--surface-selected);
+}
+
+.source input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--action-primary);
+}
+
+.source span {
+  margin-left: auto;
+  font: var(--type-body-default);
+  color: var(--text-secondary);
+}
+
+.order {
+  display: grid;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  padding: var(--space-14) var(--space-12) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 700px) {
+  .name {
+    display: none;
+  }
+}

@@ -1,5 +1,16 @@
 import { changes, panel, score } from './editor';
-import { chooseFile, download, fixture, openApp, openForSheet, reachSheetReview, saved, toSongs } from './helpers';
+import {
+  chooseFile,
+  download,
+  fixture,
+  openApp,
+  openForSheet,
+  reachSheetReview,
+  saved,
+  songRows,
+  toReview,
+  toSongs,
+} from './helpers';
 import { expect, test } from './test';
 
 test('opens sheet music straight on review', async ({ page }) => {
@@ -74,7 +85,8 @@ test('keeps a song from sheet music in this browser', async ({ page }) => {
   await saved(page);
   await page.reload();
   await toSongs(page);
-  await page.getByRole('link', { name: 'Open Ode to Joy' }).first().click();
+  await songRows(page).getByRole('link', { name: 'Ode to Joy' }).click();
+  await toReview(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Ode to Joy' })).toBeVisible();
   await expect(page.getByText('As read')).toBeVisible();
 });
@@ -150,7 +162,7 @@ test('stops reading when cancelled', async ({ page }) => {
 });
 
 test('reads a PDF without WebGPU, with no warning', async ({ page }) => {
-  await page.goto('/?sheet=slow&gpu=none');
+  await page.goto('/?sheet=slow&gpu=none#/add');
   await chooseFile(page, 'two-pages.pdf');
   await expect(page.getByRole('heading', { name: 'Reading your sheet music' })).toBeVisible();
   await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();

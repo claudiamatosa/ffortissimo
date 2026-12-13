@@ -4,7 +4,7 @@ import { renderInApp } from '@/test/renderInApp';
 import { NewScoreLink } from './NewScoreLink';
 
 test('leads to making another score', async () => {
-  const { user, path } = renderInApp(<NewScoreLink />, { path: '/songs' });
+  const { user, path } = renderInApp(<NewScoreLink />, { path: '/' });
   await user.click(screen.getByRole('link', { name: 'New score' }));
-  expect(path()).toBe('/');
+  expect(path()).toBe('/add');
 });

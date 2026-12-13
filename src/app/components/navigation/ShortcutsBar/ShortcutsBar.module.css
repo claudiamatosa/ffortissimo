@@ -1,0 +1,65 @@
+.bar {
+  position: fixed;
+  z-index: 6;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  height: 32px;
+  padding: 0 var(--space-24);
+  background: var(--surface-dark-control);
+  font: var(--type-body-compact);
+  color: var(--text-on-dark-secondary);
+}
+
+.bar :focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+.shortcuts {
+  display: flex;
+  gap: var(--space-28);
+  margin: 0;
+}
+
+.shortcuts div {
+  display: flex;
+  gap: 7px;
+}
+
+.shortcuts kbd {
+  font: var(--type-label-key);
+  color: var(--text-on-dark);
+}
+
+.shortcuts dd {
+  margin: 0;
+}
+
+.about {
+  margin-left: auto;
+}
+
+/* A touch screen has no keys to press, and needs more room. */
+@media (pointer: coarse) {
+  .shortcuts {
+    display: none;
+  }
+
+  .bar {
+    height: 44px;
+  }
+}
+
+@media (max-width: 700px) {
+  .shortcuts {
+    display: none;
+  }
+
+  .bar {
+    padding: 0 var(--space-16);
+  }
+}

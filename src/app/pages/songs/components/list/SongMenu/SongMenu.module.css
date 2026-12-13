@@ -1,0 +1,39 @@
+.button {
+  color: var(--text-secondary);
+}
+
+.menu {
+  display: grid;
+  width: 240px;
+  padding: var(--space-8);
+}
+
+.menu > button,
+.menu .item {
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 0 var(--space-14);
+  border: 0;
+  border-radius: var(--radius-7);
+  background: none;
+  font: var(--type-label-action);
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.menu > button:hover,
+.menu .item:hover {
+  background: var(--surface-selected);
+}
+
+.menu > .delete {
+  color: var(--status-error-text);
+}
+
+.menu > p {
+  margin-top: var(--space-6);
+  padding: var(--space-10) var(--space-14) var(--space-6);
+  border-top: 1px solid var(--border-subtle);
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+}

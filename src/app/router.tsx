@@ -31,7 +31,7 @@ export const createRouter = (engine: Engine, library: Library, reader: SheetRead
             { path: PATHS.practice, element: <PracticePage /> },
           ],
         },
-        { path: '*', element: <Navigate to={PATHS.import} replace /> },
+        { path: '*', element: <Navigate to={PATHS.songs} replace /> },
       ],
     },
   ]);

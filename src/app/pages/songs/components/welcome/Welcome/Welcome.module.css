@@ -1,0 +1,87 @@
+.welcome {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 88px;
+  padding: var(--space-36) var(--space-24);
+}
+
+.logo {
+  flex: none;
+  width: 214px;
+  color: var(--action-play-edge);
+}
+
+.logo svg {
+  display: block;
+  width: 100%;
+}
+
+.words {
+  max-width: 660px;
+}
+
+.words h1 {
+  font: var(--type-display-page);
+  color: var(--text-on-dark);
+}
+
+.words h1:focus {
+  outline: none;
+}
+
+.words p {
+  max-width: 62ch;
+  margin-top: var(--space-20);
+  font: var(--type-body-large);
+  color: var(--text-on-dark-secondary);
+}
+
+.actions {
+  margin-top: var(--space-36);
+}
+
+.edge {
+  display: grid;
+  place-items: center;
+  min-height: 100px;
+  padding: var(--space-20) var(--space-24);
+  background: var(--surface-bar);
+  font: var(--type-body-large);
+  color: var(--text-on-dark);
+  text-align: center;
+}
+
+@media (max-width: 1000px) {
+  .main {
+    gap: var(--space-40);
+  }
+
+  .logo {
+    width: 130px;
+  }
+}
+
+@media (max-width: 700px) {
+  .main {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-28);
+  }
+
+  .logo {
+    width: 92px;
+  }
+
+  .words h1 {
+    font-size: 2rem;
+    line-height: 1.2;
+  }
+}

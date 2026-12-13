@@ -19,7 +19,7 @@ test('leads to a new score, to editing and to practice', async () => {
   await user.click(within(screen.getByRole('main')).getByRole('link', { name: /^Practice/ }));
   expect(path()).toBe('/songs/winter/practice');
   await user.click(screen.getByRole('link', { name: /New score/ }));
-  expect(path()).toBe('/');
+  expect(path()).toBe('/add');
 });
 
 test('renames the song in place of its title', async () => {

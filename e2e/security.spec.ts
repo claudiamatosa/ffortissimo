@@ -4,7 +4,7 @@ import { expect, type Page, test } from './test';
 
 const openSaved = (page: Page, bytes: Uint8Array) =>
   page
-    .getByLabel('Open saved project')
+    .getByLabel('Open a saved file')
     .first()
     .setInputFiles({ name: 'a.ffortissimo', mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
 

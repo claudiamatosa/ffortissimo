@@ -1,31 +1,60 @@
-import { AppShell } from '@/app/components/layout/AppShell/AppShell';
-import { SongList } from '@/app/components/songs/SongList/SongList';
+import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { TopBar } from '@/app/components/layout/TopBar/TopBar';
+import { Logo } from '@/app/components/navigation/Logo/Logo';
+import { ShortcutsBar } from '@/app/components/navigation/ShortcutsBar/ShortcutsBar';
+import { useShortcuts } from '@/app/hooks/useShortcuts';
 import { useSongs } from '@/app/hooks/useSongs';
+import { useWindowTitle } from '@/app/hooks/useWindowTitle';
 import { PATHS } from '@/app/paths';
 import { ACCEPTED_FILES } from '@/core/project/practiceFile';
 import { useProjectStore } from '@/core/project/projectStore';
+import { Button } from '@/design-system/components/actions/Button/Button';
 import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
 import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
-import { InfoNote } from '@/design-system/components/feedback/InfoNote/InfoNote';
 import { Notice } from '@/design-system/components/feedback/Notice/Notice';
+import { SearchField } from '@/design-system/components/forms/SearchField/SearchField';
+import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
-import { cx } from '@/shared/cx';
-import { megabytes } from '@/shared/format';
-import { AudioTools } from './components/storage/AudioTools/AudioTools';
+import { ALL, arrangeSongs, type View } from './arrangeSongs';
+import { SongFilters } from './components/list/SongFilters/SongFilters';
+import { SongTable } from './components/list/SongTable/SongTable';
+import { RecentSongs } from './components/recent/RecentSongs/RecentSongs';
+import { AboutSongs } from './components/storage/AboutSongs/AboutSongs';
+import { Welcome } from './components/welcome/Welcome/Welcome';
 import styles from './SongsPage.module.css';
 
+/** Where the app starts: every song kept in this browser, or the way to a first one. */
 export function SongsPage() {
   const t = useT();
+  const navigate = useNavigate();
   const songs = useSongs();
   const { problem, openFile } = useProjectStore();
-  const size = megabytes((songs ?? []).reduce((sum, { bytes }) => sum + bytes, 0));
+  const [view, setView] = useState<View>(ALL);
+  const field = useRef<HTMLInputElement>(null);
+  useWindowTitle(t('songs.title'));
+  useShortcuts({ a: () => void navigate(PATHS.import), '/': () => field.current?.focus() });
 
+  const change = (next: Partial<View>) => setView((now) => ({ ...now, ...next }));
+  const shown = arrangeSongs(songs ?? [], view);
+  const isNarrowed = Boolean(view.find.trim() || view.from.length);
+  const hasSongs = Boolean(songs?.length);
   return (
-    <AppShell eyebrow={t('songs.eyebrow')} title={t('songs.title')} intro={t('songs.intro')}>
-      <div className={shared.columns}>
-        <div className={styles.songs}>
-          {problem?.reason === 'song-not-found' && (
+    <div className={styles.page}>
+      <TopBar
+        actions={
+          <ButtonLink appearance="on-dark" to={PATHS.import} label={t('songs.add')}>
+            <Icon name="plus" className={styles.plus} />
+            <span className={styles.add}>{t('songs.add')}</span>
+          </ButtonLink>
+        }
+      >
+        <Logo />
+      </TopBar>
+      <main id="content" className={styles.main} tabIndex={-1}>
+        {problem?.reason === 'song-not-found' && (
+          <div className={styles.problem}>
             <Notice
               title={t('failure.song-not-found.title')}
               actions={
@@ -36,25 +65,51 @@ export function SongsPage() {
             >
               {t('failure.song-not-found.text')}
             </Notice>
-          )}
-          {songs && songs.length > 0 && <SongList songs={songs} label={t('songs.title')} heading="h2" />}
-          {songs?.length === 0 && (
-            <section className={cx(shared.panel, styles.none)}>
-              <h2>{t('songs.none')}</h2>
-              <p>{t('songs.noneHint')}</p>
-              <ButtonLink className={styles.add} appearance="primary" to={PATHS.import}>
-                {t('songs.add')}
-              </ButtonLink>
-            </section>
-          )}
-        </div>
-        <div className={styles.songs}>
-          {songs && songs.length > 0 && (
-            <InfoNote title={t('songs.storage', { count: songs.length, size })}>{t('songs.storageHint')}</InfoNote>
-          )}
-          <AudioTools />
-        </div>
-      </div>
-    </AppShell>
+          </div>
+        )}
+        {songs && !hasSongs && <Welcome />}
+        {songs && hasSongs && (
+          <>
+            <h1 className={shared.visuallyHidden} tabIndex={-1}>
+              {t('songs.title')}
+            </h1>
+            <RecentSongs songs={arrangeSongs(songs, ALL)} />
+            <div className={styles.ledge}>
+              <SearchField
+                ref={field}
+                className={styles.search}
+                label={t('songs.find')}
+                value={view.find}
+                onChange={(find) => change({ find })}
+              />
+              <p className={styles.count} role="status">
+                {isNarrowed && t('songs.count', { shown: shown.length, all: songs.length })}
+              </p>
+              <SongFilters songs={songs} view={view} onChange={change} />
+            </div>
+            <div className={styles.list}>
+              {shown.length > 0 ? (
+                <SongTable songs={shown} sort={view.sort} onSort={(sort) => change({ sort })} />
+              ) : (
+                <div className={styles.nothing}>
+                  <p>{t('songs.noMatch')}</p>
+                  <Button onClick={() => change({ find: '', from: [] })}>{t('songs.showAll')}</Button>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </main>
+      {songs && (
+        <ShortcutsBar
+          shortcuts={[
+            ...(hasSongs ? [{ keys: '/', does: t('shortcuts.find') }] : []),
+            { keys: 'A', does: t('shortcuts.add') },
+          ]}
+        >
+          <AboutSongs songs={songs} />
+        </ShortcutsBar>
+      )}
+    </div>
   );
 }

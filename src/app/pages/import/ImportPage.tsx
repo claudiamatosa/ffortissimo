@@ -1,15 +1,11 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { AppShell } from '@/app/components/layout/AppShell/AppShell';
 import { OutputOverview } from '@/app/components/layout/OutputOverview/OutputOverview';
-import { SongList } from '@/app/components/songs/SongList/SongList';
-import { useSongs } from '@/app/hooks/useSongs';
 import { DropZone } from '@/app/pages/import/components/upload/DropZone/DropZone';
-import { PATHS } from '@/app/paths';
 import { isAudioFile } from '@/core/audio/formats';
 import { useProjectStore } from '@/core/project/projectStore';
 import { ACCEPTED_FILES, fromFile, fromPictures, isPicturedMusic } from '@/core/project/sources';
 import { Button } from '@/design-system/components/actions/Button/Button';
-import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
 import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
 import { Badge } from '@/design-system/components/feedback/Badge/Badge';
 import { InfoNote } from '@/design-system/components/feedback/InfoNote/InfoNote';
@@ -18,16 +14,9 @@ import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
 import styles from './ImportPage.module.css';
-import { useRowsThatFit } from './useRowsThatFit';
-
-/** The latest songs shown even when the window has no room for them. */
-const RECENT = 2;
 
 export function ImportPage() {
   const t = useT();
-  const songs = useSongs();
-  const recent = useRef<HTMLElement>(null);
-  const shown = useRowsThatFit(recent, songs?.length ?? 0, RECENT);
   const { process, speed, problem: latest, hardToRead, readAnyway } = useProjectStore();
   // A recording chosen in a browser without WebGPU, waiting for the person to decide.
   const [slowFile, setSlowFile] = useState<File>();
@@ -148,17 +137,6 @@ export function ImportPage() {
               <DropZone onFiles={(f) => void importFiles(f)} />
             )}
           </section>
-          {songs && songs.length > 0 && (
-            <section ref={recent} className={styles.recent}>
-              <h2>{t('songs.title')}</h2>
-              <SongList songs={songs.slice(0, shown)} label={t('songs.title')} />
-              {shown < songs.length && (
-                <ButtonLink className={styles.all} to={PATHS.songs}>
-                  {t('songs.seeAll', { count: songs.length })}
-                </ButtonLink>
-              )}
-            </section>
-          )}
         </div>
         <OutputOverview source={hardToRead || problem?.sheet ? 'sheet' : 'audio'} />
       </div>

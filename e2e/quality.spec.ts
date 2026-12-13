@@ -9,6 +9,7 @@ import {
   reachReview,
   reachSheetReview,
   toSongs,
+  withSong,
 } from './helpers';
 import { expect, type Page, test } from './test';
 
@@ -84,19 +85,30 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   songs: async (page) => {
     await reachReview(page);
     await toSongs(page);
-    await page.getByRole('button', { name: 'Rename northbound' }).first().waitFor();
+  },
+  'filtering songs': async (page) => {
+    await screens.songs(page);
+    await page.getByRole('button', { name: 'Filters' }).click();
+  },
+  'menu for a song': async (page) => {
+    await screens.songs(page);
+    await page.getByRole('button', { name: 'More for northbound' }).click();
+  },
+  'about the app': async (page) => {
+    await screens.songs(page);
+    await page.getByRole('button', { name: /^1 song, / }).click();
   },
   'deleting a song': async (page) => {
     await screens.songs(page);
-    await page.getByRole('button', { name: 'Delete northbound' }).first().click();
+    await withSong(page, 'northbound', 'Delete');
   },
   'renaming a song': async (page) => {
     await screens.songs(page);
-    await page.getByRole('button', { name: 'Rename northbound' }).first().click();
+    await withSong(page, 'northbound', 'Rename');
   },
   'no songs': async (page) => {
-    await page.goto('/?engine=ok#/songs');
-    await page.getByText('No songs yet').waitFor();
+    await page.goto('/?engine=ok');
+    await page.getByRole('heading', { name: 'Interactive violin practice' }).waitFor();
   },
   'missing song': async (page) => {
     await page.goto('/?engine=ok#/songs/missing/review');
@@ -190,7 +202,9 @@ test('everything a finger presses is big enough', async ({ page, hasTouch }) => 
     await screens[name](page);
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('a, button, input[type=file] + label, input[type=radio] + span')]
-        .map((element) => ({ element, box: element.getBoundingClientRect() }))
+        // In the list of songs, the whole row is the link.
+        .map((element) => ({ element, target: (element.matches('a') && element.closest('[data-song]')) || element }))
+        .map(({ element, target }) => ({ element, box: target.getBoundingClientRect() }))
         .filter(
           ({ element, box }) =>
             box.width > 0 && element.getAttribute('href') !== '#content' && (box.width < 44 || box.height < 44),
