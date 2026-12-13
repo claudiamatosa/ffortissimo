@@ -45,7 +45,7 @@ test('translates file errors', async ({ page }) => {
   await page.locator('input[type=file][accept*=mp3]').setInputFiles(fixture('notes.txt'));
   await page.getByRole('alert').waitFor();
   expect(await untranslated(page)).toEqual([]);
-  await page.locator('input[type=file][accept*=counterpoint]').setInputFiles(fixture('broken.counterpoint'));
+  await page.locator('input[type=file][accept*=ffortissimo]').setInputFiles(fixture('broken.ffortissimo'));
   await expect(page.getByRole('alert')).toHaveCount(1);
   expect(await untranslated(page)).toEqual([]);
 });

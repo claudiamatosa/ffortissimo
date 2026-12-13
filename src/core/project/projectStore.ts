@@ -72,7 +72,7 @@ export interface ProjectStore {
   undo: () => void;
   redo: () => void;
   resetScore: () => void;
-  /** Downloads the open song as a .counterpoint file. */
+  /** Downloads the open song as a .ffortissimo file. */
   saveFile: () => void;
 }
 

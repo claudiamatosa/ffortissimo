@@ -50,16 +50,6 @@ test('plays and compares the original with the backing', async ({ page }) => {
   await expect(time).toHaveText(stopped!);
 });
 
-test('opens files saved before the app was renamed', async ({ page }) => {
-  await reachReview(page);
-  const { bytes } = await download(page, SAVE_FILE);
-  await openApp(page);
-  const button = page.getByLabel('Open saved project');
-  await expect(button).toHaveAttribute('accept', /\.counterpart$/);
-  await button.setInputFiles({ name: 'old.counterpart', mimeType: 'application/octet-stream', buffer: bytes });
-  await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
-});
-
 test('saves a song to the computer and reopens it with the same settings', async ({ page }) => {
   await reachPractice(page);
   await page.getByRole('radio', { name: 'Metronome only' }).check({ force: true });

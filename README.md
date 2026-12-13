@@ -56,7 +56,7 @@ Committing runs Biome on the staged files. If it stops a commit, `npm run format
 - `engine` separates the voice (HTDemucs), finds its notes (Basic Pitch) and the beats (Beat This!), in a worker.
 - `score` turns notes into melody, rhythm and notation. `edit.ts` has every change the editor can make, and keeps measures full.
 - `audio` decodes, plays and renders sound.
-- `project` describes the open song and its undo history, saves songs in IndexedDB (`library.ts`), and reads and writes `.ffortissimo` files. Files from before the app was renamed, `.counterpoint` and `.counterpart`, still open.
+- `project` describes the open song and its undo history, saves songs in IndexedDB (`library.ts`), and reads and writes `.ffortissimo` files.
 
 `src/design-system`, `src/i18n` and `src/shared` hold the design kit, text and small helpers.
 

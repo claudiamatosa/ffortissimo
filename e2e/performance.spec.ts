@@ -8,7 +8,7 @@ const SECONDS = 120;
 function longSong(seconds = SECONDS) {
   const wav = new Uint8Array(44 + seconds * 44100 * 4);
   const details = {
-    version: 1,
+    version: 5,
     title: 'Long song',
     fileName: 'long.mp3',
     duration: seconds,
@@ -38,7 +38,7 @@ test('does not collect copies of a song while it is used, and lets go of it at t
   await openApp(page);
   await page
     .getByLabel('Open saved project')
-    .setInputFiles({ name: 'long.counterpoint', mimeType: 'application/octet-stream', buffer: longSong() });
+    .setInputFiles({ name: 'long.ffortissimo', mimeType: 'application/octet-stream', buffer: longSong() });
   const drawn = page.locator('.vf-note').nth(50);
   const workflow = page.getByRole('navigation', { name: 'Workflow' });
   await drawn.waitFor();
@@ -82,7 +82,7 @@ test('keeps a song whose recordings are too large for one value in Chrome', asyn
   const seconds = 8 * 60;
   await page
     .getByLabel('Open saved project')
-    .setInputFiles({ name: 'long.counterpoint', mimeType: 'application/octet-stream', buffer: longSong(seconds) });
+    .setInputFiles({ name: 'long.ffortissimo', mimeType: 'application/octet-stream', buffer: longSong(seconds) });
   await expect(page.getByText('Saved in this browser')).toBeVisible({ timeout: 30_000 });
   const bytes = 44 + seconds * 44_100 * 4;
   expect(await keptRecordings(page)).toEqual([

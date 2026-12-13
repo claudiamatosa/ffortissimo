@@ -12,7 +12,7 @@
 - A control that opens becomes part of the sheet it opens: same surface, same width, no gap.
 - A pencil is shown as a dot in its colour.
 - The full screen has only the play button and the place in the song.
-- Every version of a saved file still opens.
+- Files from before the new name don't open. Songs already in the browser do, from any version.
 
 ## Steps
 

@@ -72,14 +72,6 @@ test('keeps a song with triplets in this browser', async ({ page }) => {
   await expect(page.locator('.vf-tuplet, .vf-tupletbracket').first()).toBeAttached();
 });
 
-test('opens a song saved before scores counted in ticks', async ({ page }) => {
-  await openApp(page);
-  await page.getByLabel('Open saved project').setInputFiles('e2e/fixtures/version3-sheet.counterpoint');
-  await expect(page.getByRole('heading', { level: 1, name: /Winter Song/ })).toBeVisible();
-  await page.locator('.vf-note').first().waitFor();
-  await expect(page.getByText('8 measures', { exact: false }).first()).toBeVisible();
-});
-
 test('marks the beats of each time signature while playing', async ({ page }) => {
   await openWaltz(page);
   await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();

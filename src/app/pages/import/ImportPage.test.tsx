@@ -10,7 +10,7 @@ test('starts with an audio file or a saved file', async () => {
   const { user, store } = renderInApp(<ImportPage />);
   await user.upload(screen.getByLabelText('Choose a file'), file);
   expect(store.process).toHaveBeenLastCalledWith(expect.objectContaining({ fileName: 'song.mp3' }));
-  const practice = new File(['x'], 'song.counterpoint');
+  const practice = new File(['x'], 'song.ffortissimo');
   await user.upload(screen.getByLabelText('Open saved project'), practice);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(practice);
 });

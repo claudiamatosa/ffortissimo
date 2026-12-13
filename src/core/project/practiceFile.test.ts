@@ -1,11 +1,10 @@
 // @vitest-environment node
 
-import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { opusHeader, writeOgg } from '@/core/audio/ogg';
 import { encodeWav } from '@/core/audio/wav';
 import { mixedMeters, sheetProject } from '@/test/projects';
-import { openPracticeFile, savePracticeFile } from './practiceFile';
+import { ACCEPTED_FILES, openPracticeFile, savePracticeFile } from './practiceFile';
 import { sheetSong } from './sheetSong';
 import type { Project } from './types';
 
@@ -48,17 +47,18 @@ test('rejects a practice file from a newer version', async () => {
   await expect(openPracticeFile(blob)).rejects.toMatchObject({ reason: 'newer-practice' });
 });
 
-test('opens files from before scores could be changed', async () => {
+test('rejects files from before the app was called ffortissimo', async () => {
   const { strFromU8, strToU8, unzipSync, zipSync } = await import('fflate');
-  const files = unzipSync(new Uint8Array(await savePracticeFile({ ...project, edits: undefined }).arrayBuffer()));
-  const details = { ...JSON.parse(strFromU8(files['project.json'])), version: 1 };
+  const files = unzipSync(new Uint8Array(await savePracticeFile(project).arrayBuffer()));
+  const details = { ...JSON.parse(strFromU8(files['project.json'])), version: 4 };
   const old = new Blob([zipSync({ ...files, 'project.json': strToU8(JSON.stringify(details)) })]);
-  expect((await openPracticeFile(old)).title).toBe('Northbound');
+  await expect(openPracticeFile(old)).rejects.toMatchObject({ reason: 'not-practice' });
+  expect(ACCEPTED_FILES).toBe('.ffortissimo');
 });
 
 test('rejects a practice file without its audio', async () => {
   const { zipSync, strToU8 } = await import('fflate');
-  const blob = new Blob([zipSync({ 'project.json': strToU8('{"version":1}') })]);
+  const blob = new Blob([zipSync({ 'project.json': strToU8('{"version":5}') })]);
   await expect(openPracticeFile(blob)).rejects.toMatchObject({ reason: 'not-practice' });
 });
 
@@ -73,7 +73,7 @@ test('refuses details that the app could not have written', async () => {
   const { strToU8 } = await import('fflate');
   const { id: _, original: _o, backing: _b, ...details } = project;
   const grid = { ...project.grid, beats: [0, 1e-9] };
-  const file = await tampered({ 'project.json': strToU8(JSON.stringify({ version: 2, ...details, grid })) });
+  const file = await tampered({ 'project.json': strToU8(JSON.stringify({ version: 5, ...details, grid })) });
   await expect(openPracticeFile(file)).rejects.toMatchObject({ reason: 'not-practice' });
 });
 
@@ -118,42 +118,6 @@ test('saves and opens a song from sheet music, with and without a piano part', a
     expect(opened.original).toBeUndefined();
     expect(Boolean(opened.backing)).toBe(piano);
   }
-});
-
-test('opens version 2 files', async () => {
-  const file = new Blob([readFileSync('src/core/project/fixtures/version2.counterpoint')]);
-  const opened = await openPracticeFile(file);
-  expect(opened.title).toBe('Winter Song');
-  expect(opened.original?.left[0]).toBeCloseTo(0.5, 3);
-  expect(opened.edits?.Beginner?.present?.changes).toBe(1);
-  expect(opened.edits?.Beginner?.present?.notes[0]).toMatchObject({ start: 0, length: 960 });
-  expect(opened.sheet).toBeUndefined();
-});
-
-test('opens version 3 sheet music files, with their changes, in ticks', async () => {
-  const file = new Blob([readFileSync('src/core/project/fixtures/version3-sheet.counterpoint')]);
-  const opened = await openPracticeFile(file);
-  expect(opened.sheet?.meters).toEqual([{ measure: 0, beats: 4, beatType: 4 }]);
-  expect(opened.sheet?.notes.slice(0, 2).map((n) => [n.start, n.length])).toEqual([
-    [0, 960],
-    [960, 960],
-  ]);
-  expect(opened.edits?.Beginner?.present?.notes[2]).toMatchObject({ start: 2880, length: 960, midi: 72 });
-});
-
-test('opens version 4 files, with their recordings in WAV', async () => {
-  const opened = await openPracticeFile(new Blob([readFileSync('src/core/project/fixtures/version4.counterpoint')]));
-  expect(opened.original?.left[0]).toBeCloseTo(0.5, 3);
-  expect(opened.backing?.left[7]).toBeCloseTo(0.25, 3);
-  expect(opened.edits?.Beginner?.present?.notes[0]).toMatchObject({ start: 0, length: 960 });
-  expect(opened).not.toHaveProperty('compressed');
-});
-
-test('saves version 5, in ticks', async () => {
-  const { strFromU8, unzipSync } = await import('fflate');
-  const files = unzipSync(new Uint8Array(await savePracticeFile(sheetProject()).arrayBuffer()));
-  expect(JSON.parse(strFromU8(files['project.json']))).toMatchObject({ version: 5, ticks: true });
-  expect((await openPracticeFile(savePracticeFile(sheetProject()))).sheet).toEqual(sheetProject().sheet);
 });
 
 test('rejects a song from a recording without its recording', async () => {

@@ -65,8 +65,8 @@ test('keeps every backing track, in the browser and in saved files', async ({ pa
 });
 
 const BEEP_AT = 3 * 44_100;
-/** A file from version 4: ten seconds of WAV, quiet except for a beep after three seconds. */
-function olderFile() {
+/** A file that isn't compressed yet: ten seconds of WAV, quiet except for a beep after three seconds. */
+function wavFile() {
   const seconds = 10;
   const wav = Buffer.alloc(44 + seconds * 44_100 * 4);
   wav.write('RIFF', 0);
@@ -87,8 +87,7 @@ function olderFile() {
     wav.writeInt16LE(value, 46 + i * 4);
   }
   const details = {
-    version: 4,
-    ticks: true,
+    version: 5,
     title: 'Beep',
     fileName: 'beep.mp3',
     duration: seconds,
@@ -100,16 +99,16 @@ function olderFile() {
   return Buffer.from(zipSync(files, { level: 1 }));
 }
 
-test('makes a song from before smaller when it is opened, with the sound at the same time', async ({
+test('makes a song in WAV smaller when it is opened, with the sound at the same time', async ({
   page,
   browserName,
 }) => {
   await openApp(page);
-  // As the app was before: the song is kept as WAV.
+  // Without an encoder, the song is kept as WAV.
   await page.evaluate(() => Reflect.deleteProperty(window, 'AudioEncoder'));
   await page
     .getByLabel('Open saved project')
-    .setInputFiles({ name: 'beep.counterpoint', mimeType: 'application/octet-stream', buffer: olderFile() });
+    .setInputFiles({ name: 'beep.ffortissimo', mimeType: 'application/octet-stream', buffer: wavFile() });
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Beep' })).toBeVisible();
   await saved(page);
   const before = await keptRecordings(page);

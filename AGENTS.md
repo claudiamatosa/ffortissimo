@@ -49,7 +49,7 @@ When you do this:
 
 - Every change to a score goes through `src/core/score/edit.ts`, which keeps measures full. Nothing else edits notes.
 - `performance.ts` decides what is heard and when. Playback, clicks and audio exports all follow it.
-- Songs are saved in people's browsers and in `.ffortissimo` files (`.counterpoint` and `.counterpart` before the app was renamed), so old ones must keep opening. New fields are optional. If an older app couldn't read a file, raise `VERSION` in `practiceFile.ts`, and test that earlier versions still open.
+- Songs are saved in people's browsers, where those from any earlier version must keep opening, and in `.ffortissimo` files. Files from before the app had this name (`.counterpoint` and `.counterpart`) aren't supported. New fields are optional. If an older app couldn't read a file, raise `VERSION` in `practiceFile.ts`, and test that earlier versions still open.
 
 ## Security
 

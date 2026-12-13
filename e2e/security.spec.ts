@@ -6,7 +6,7 @@ const openSaved = (page: Page, bytes: Uint8Array) =>
   page
     .getByLabel('Open saved project')
     .first()
-    .setInputFiles({ name: 'a.counterpoint', mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
+    .setInputFiles({ name: 'a.ffortissimo', mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
 
 test.describe('the security policy', () => {
   test.use({ expectedErrors: /Content Security Policy|Failed to fetch/ });

@@ -5,18 +5,14 @@ import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
 import { decodeOwnWav, encodeWav } from '@/core/audio/wav';
 import { EngineError } from '@/core/engine/types';
 import { withOwnAccompaniment } from './accompaniment';
-import { inTicks } from './inTicks';
 import { type Details, readDetails } from './readDetails';
 import type { Project, Recordings } from './types';
 
-/** What saved songs are called. The app had two other names before, and those files still open. */
+/** What saved songs are called. */
 export const FILE_ENDING = '.ffortissimo';
-export const ACCEPTED_FILES = `${FILE_ENDING},.counterpoint,.counterpart`;
+export const ACCEPTED_FILES = FILE_ENDING;
 
-/**
- * Version 2 added changes to the score. Version 3 added songs from sheet music, which can lack recordings. Version 4
- * counts in ticks. Version 5 added compressed recordings.
- */
+/** The first version that ffortissimo files have. Files from before the app had that name don't open. */
 const VERSION = 5;
 
 /** The most each part can take when unpacked. A small file can unpack to more than a computer's memory. */
@@ -42,7 +38,7 @@ export function savePracticeFile(project: Project, sounds: Recordings = project.
   };
   const zip = zipSync(
     {
-      'project.json': [strToU8(JSON.stringify({ version: VERSION, ticks: true, ...details })), { level: 6 }],
+      'project.json': [strToU8(JSON.stringify({ version: VERSION, ...details })), { level: 6 }],
       ...recording('original', original),
       ...recording('backing', backing),
     },
@@ -74,8 +70,8 @@ export async function openPracticeFile(file: Blob): Promise<Project> {
     });
     const saved = JSON.parse(strFromU8(files['project.json']));
     if (saved.version > VERSION) throw new EngineError('newer-practice');
-    // Files before version 4 count in sixteenths.
-    details = readDetails(saved.ticks === true ? saved : inTicks(saved));
+    if (saved.version !== VERSION) throw new Error('Older version');
+    details = readDetails(saved);
     // Songs from recordings always have both. Songs from sheet music have no original, and a backing only with a piano.
     for (const kind of ['original', 'backing'] as const) {
       const wav = files[`${kind}.wav`];
