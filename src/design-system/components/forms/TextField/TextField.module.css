@@ -16,10 +16,20 @@
   color: var(--text-primary);
 }
 
+/* The border and the space inside it stick out on the left, so the words don't move. */
+.inline {
+  margin-left: -11px;
+  font: inherit;
+}
+
+.inline input {
+  font: inherit;
+}
+
 @media (max-width: 700px) {
   .textField input {
     /* Smaller text makes phones zoom in. */
-    font-size: 1rem;
+    font-size: max(1rem, 1em);
   }
 }
 

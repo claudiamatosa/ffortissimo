@@ -12,6 +12,7 @@ export type IconName =
   | 'bigger-screen'
   | 'break'
   | 'breath'
+  | 'check'
   | 'chevron'
   | 'close'
   | 'coda'

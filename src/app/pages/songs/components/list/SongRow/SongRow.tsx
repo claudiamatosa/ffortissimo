@@ -1,52 +1,87 @@
-import { useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useId, useState } from 'react';
 import { Link } from 'react-router';
-import { SongDetailsForm } from '@/app/components/songs/SongDetailsForm/SongDetailsForm';
 import { useReturnFocus } from '@/app/hooks/useReturnFocus';
+import { SongEditButtons } from '@/app/pages/songs/components/list/SongEditButtons/SongEditButtons';
 import { SongMenu } from '@/app/pages/songs/components/list/SongMenu/SongMenu';
 import { useSongText } from '@/app/pages/songs/useSongText';
 import { songPath } from '@/app/paths';
 import type { SavedSong } from '@/core/project/library';
 import { useProjectStore } from '@/core/project/projectStore';
+import { TextField } from '@/design-system/components/forms/TextField/TextField';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
+import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
 import styles from './SongRow.module.css';
 
-/** A song in the list. On phones it is two lines, without the details that don't fit. The play button opens it, as the whole row does. */
+/** The keyboard goes to the name, with all of it selected, ready to replace. */
+const startTyping = (input: HTMLInputElement | null) => {
+  input?.focus();
+  input?.select();
+};
+
+/** A song in the list. On phones it is two lines, without the details that don't fit. The play button opens it, as the whole row does. The name and the
+ * composer are edited where they are. */
 export function SongRow({ song }: { song: SavedSong }) {
   const { editSong } = useProjectStore();
   const [editing, setEditing] = useState(false);
   const menuButton = useReturnFocus(editing);
+  const t = useT();
   const text = useSongText();
+  const form = useId();
   const { id, title, composer } = song;
 
-  if (editing)
-    return (
-      <tr className={styles.row} data-song={id}>
-        <td className={styles.editing} colSpan={8}>
-          <SongDetailsForm
-            title={title}
-            composer={composer}
-            onCancel={() => setEditing(false)}
-            onSave={(details) => {
-              setEditing(false);
-              if (details.title !== title || details.composer !== composer) void editSong(id, details);
-            }}
-          />
-        </td>
-      </tr>
-    );
+  const play = (
+    <span className={styles.play}>
+      <Icon name="play" />
+    </span>
+  );
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const typed = new FormData(event.currentTarget);
+    const read = (field: string) => String(typed.get(field) ?? '').trim();
+    // A song always keeps some name.
+    const next = { title: read('title') || title, composer: read('composer') || undefined };
+    setEditing(false);
+    if (next.title !== title || next.composer !== composer) void editSong(id, next);
+  };
+  const field = {
+    form,
+    inline: true,
+    maxLength: 200,
+    autoComplete: 'off',
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setEditing(false);
+    },
+  } as const;
+
   return (
-    <tr className={styles.row} data-song={id}>
+    <tr className={cx(styles.row, editing && styles.editing)} data-song={id}>
       <th className={styles.title} scope="row" translate="no">
-        <Link to={songPath(id, 'practice')}>
-          <span className={styles.play}>
-            <Icon name="play" />
-          </span>
-          {title}
-        </Link>
+        {editing ? (
+          <div>
+            {play}
+            <TextField
+              {...field}
+              ref={startTyping}
+              className={styles.name}
+              name="title"
+              label={t('songs.name')}
+              defaultValue={title}
+            />
+          </div>
+        ) : (
+          <Link to={songPath(id, 'practice')}>
+            {play}
+            {title}
+          </Link>
+        )}
       </th>
       <td className={styles.composer} translate="no">
-        {composer}
+        {editing ? (
+          <TextField {...field} name="composer" label={t('songs.column.composer')} defaultValue={composer} />
+        ) : (
+          composer
+        )}
       </td>
       <td className={styles.extra}>{text.source(song)}</td>
       <td className={styles.extra}>{text.key(song)}</td>
@@ -54,7 +89,13 @@ export function SongRow({ song }: { song: SavedSong }) {
       <td className={cx(styles.extra, styles.length)}>{text.length(song)}</td>
       <td className={styles.opened}>{text.opened(song)}</td>
       <td className={styles.menu}>
-        <SongMenu song={song} buttonRef={menuButton} onEdit={() => setEditing(true)} />
+        {editing ? (
+          <form id={form} onSubmit={save}>
+            <SongEditButtons form={form} onCancel={() => setEditing(false)} />
+          </form>
+        ) : (
+          <SongMenu song={song} buttonRef={menuButton} onEdit={() => setEditing(true)} />
+        )}
       </td>
     </tr>
   );

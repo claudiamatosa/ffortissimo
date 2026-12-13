@@ -412,3 +412,19 @@ test('changes who a song is by, and finds it by that', async ({ page, isMobile }
   await withSong(page, 'northbound', 'Edit details');
   await expect(page.getByLabel('By', { exact: true })).toHaveValue('Noor Haddad');
 });
+
+test('edits a song in its row, with nothing else moving', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The composer is only shown on phones while it is edited');
+  await reachReady(page);
+  await saved(page);
+  await toSongs(page);
+  const row = songRows(page);
+  const placeOf = async (text: string) => (await row.getByText(text).boundingBox())!;
+  const before = { height: (await row.boundingBox())!.height, speed: await placeOf('Allegro, 120') };
+  await withSong(page, 'northbound', 'Edit details');
+  await expect(page.getByLabel('Song name')).toBeFocused();
+  expect(Math.abs((await row.boundingBox())!.height - before.height)).toBeLessThanOrEqual(1);
+  expect(await placeOf('Allegro, 120')).toEqual(before.speed);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByLabel('Song name')).toHaveCount(0);
+});

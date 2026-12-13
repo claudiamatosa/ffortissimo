@@ -10,3 +10,4 @@ const meta = {
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
+export const Inline: StoryObj<typeof meta> = { args: { inline: true } };

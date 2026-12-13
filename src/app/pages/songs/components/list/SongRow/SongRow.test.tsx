@@ -73,3 +73,40 @@ test('edits who the song is by', async () => {
   await user.type(by, 'Beethoven{Enter}');
   expect(store.editSong).toHaveBeenCalledWith('ode', { title: 'Ode to Joy', composer: 'Beethoven' });
 });
+
+test('keeps the row as it is while its details are edited', async () => {
+  const { user } = show();
+  const cells = () => screen.getAllByRole('cell').length;
+  const before = cells();
+  await user.click(menu());
+  await user.click(screen.getByRole('button', { name: 'Edit details' }));
+  expect(cells()).toBe(before);
+  expect(screen.getByText('Today, measure 9')).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Song name' })).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole('textbox', { name: 'By' })).toHaveFocus();
+});
+
+test('saves and cancels with the buttons', async () => {
+  const { user, store } = show();
+  const edit = async (button: string) => {
+    await user.click(menu());
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    await user.keyboard('Slow');
+    await user.click(screen.getByRole('button', { name: button }));
+    expect(menu()).toHaveFocus();
+  };
+  await edit('Cancel');
+  expect(store.editSong).not.toHaveBeenCalled();
+  await edit('Save');
+  expect(store.editSong).toHaveBeenCalledExactlyOnceWith('ode', { title: 'Slow', composer: 'L. van Beethoven' });
+});
+
+test('can leave out who the song is by', async () => {
+  const { user, store } = show();
+  await user.click(menu());
+  await user.click(screen.getByRole('button', { name: 'Edit details' }));
+  await user.clear(screen.getByRole('textbox', { name: 'By' }));
+  await user.keyboard('{Enter}');
+  expect(store.editSong).toHaveBeenCalledWith('ode', { title: 'Ode to Joy', composer: undefined });
+});
