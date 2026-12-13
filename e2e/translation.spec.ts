@@ -51,7 +51,7 @@ test('translates file errors', async ({ page }) => {
   await page.locator('input[type=file][accept*=mp3]').setInputFiles(fixture('notes.txt'));
   await page.getByRole('alert').waitFor();
   expect(await untranslated(page)).toEqual([]);
-  await page.locator('input[type=file][accept*=ffortissimo]').setInputFiles(fixture('broken.ffortissimo'));
+  await page.locator('input[type=file][accept=".ffortissimo"]').setInputFiles(fixture('broken.ffortissimo'));
   await expect(page.getByRole('alert')).toHaveCount(1);
   expect(await untranslated(page)).toEqual([]);
 });
@@ -101,7 +101,7 @@ test('tells the browser which language the page is in', async ({ page }) => {
 test('falls back to English for a language we do not have', async ({ browser }) => {
   const page = await (await browser.newContext({ locale: 'is-IS' })).newPage();
   await page.goto('http://127.0.0.1:4179/?engine=ok#/add');
-  await expect(page.getByRole('heading', { level: 1, name: 'Make a violin score' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
   await chooseFile(page);
   await expect(page.getByText('Your song is ready')).toBeVisible();
 });

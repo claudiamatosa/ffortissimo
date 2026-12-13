@@ -1,0 +1,47 @@
+import type { ReactNode } from 'react';
+import { SidePage } from '@/app/components/layout/SidePage/SidePage';
+import { ProcessingStep, type StepState } from '@/app/components/progress/ProcessingStep/ProcessingStep';
+import { SHEET_STEPS, STEPS, type Step } from '@/core/engine/types';
+import { useT } from '@/i18n/useT';
+import styles from './StepsPanel.module.css';
+
+interface StepsPanelProps {
+  step: Step;
+  /** The work ended at this step, without a score. */
+  stopped?: boolean;
+  fraction?: number;
+  /** Length of the song, once known. */
+  seconds?: number;
+  pages?: number;
+  /** The file, and how long it is. */
+  details?: string;
+  children?: ReactNode;
+}
+
+/** Every step from a recording, or from pages, to a score, and how far it is. */
+export function StepsPanel({ step, stopped, details, children, ...progress }: StepsPanelProps) {
+  const t = useT();
+  const sheet = (SHEET_STEPS as readonly Step[]).includes(step);
+  const steps: readonly Step[] = sheet ? SHEET_STEPS : STEPS;
+  const now = steps.indexOf(step);
+  const stateOf = (i: number): StepState => {
+    if (i < now) return 'done';
+    if (stopped) return i === now ? 'stopped' : 'not-started';
+    return i === now ? 'current' : 'waiting';
+  };
+  return (
+    <SidePage title={t(sheet ? 'processing.readTitle' : 'processing.title')}>
+      {details && (
+        <p translate="no" className={styles.details}>
+          {details}
+        </p>
+      )}
+      <ol className={styles.steps}>
+        {steps.map((name, i) => (
+          <ProcessingStep key={name} step={name} state={stateOf(i)} {...progress} />
+        ))}
+      </ol>
+      {children}
+    </SidePage>
+  );
+}

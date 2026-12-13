@@ -4,7 +4,14 @@ import { arrangeAudio } from '@/core/audio/arrange';
 import { decodeSong } from '@/core/audio/decode';
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
 import { removeModels } from '@/core/engine/models';
-import { type Engine, EngineError, type FailureReason, type LogEntry, type Update } from '@/core/engine/types';
+import {
+  type Engine,
+  EngineError,
+  type FailureReason,
+  type LogEntry,
+  type Step,
+  type Update,
+} from '@/core/engine/types';
 import { WORTH_RETRYING } from '@/core/project/failures';
 import {
   applyHistory,
@@ -111,7 +118,7 @@ export function ProjectProvider({
       console.error(error);
       const reason = reasonFor(error);
       void navigate(PATHS.import, { replace: true });
-      setProblem({ reason, retry: WORTH_RETRYING.has(reason) ? source : undefined });
+      setProblem({ reason, retry: WORTH_RETRYING.has(reason) ? source : undefined, song: { title: source.title } });
     }
   };
 
@@ -124,8 +131,10 @@ export function ProjectProvider({
     setProblem(undefined);
     setJob({ source, progress: { step: 'readingTools', fraction: 0 }, log: [], sheet: true });
     void navigate(PATHS.processing);
+    let reached: Step = 'readingTools';
     const onUpdate = ({ step, done, total }: SheetUpdate) => {
       if (signal.aborted) return;
+      if (step !== 'tools') reached = 'pages';
       setJob((job) => {
         if (!job) return job;
         if (step === 'tools') return { ...job, progress: { step: 'readingTools', fraction: total ? done / total : 1 } };
@@ -141,6 +150,7 @@ export function ProjectProvider({
     try {
       const { musicXml, hardToRead } = await reader.read(source.files ?? [], onUpdate, signal);
       signal.throwIfAborted();
+      reached = 'reading';
       const xml = new TextEncoder().encode(musicXml);
       const song = sheetSong(readMusicXml(xml.buffer as ArrayBuffer, 'read.musicxml'), source);
       if (hardToRead) {
@@ -156,7 +166,11 @@ export function ProjectProvider({
       console.error(error);
       const reason = reasonFor(error);
       void navigate(PATHS.import, { replace: true });
-      setProblem({ reason, retry: WORTH_RETRYING.has(reason) ? source : undefined, sheet: true });
+      setProblem({
+        reason,
+        retry: WORTH_RETRYING.has(reason) ? source : undefined,
+        song: { title: source.title, step: reached },
+      });
     }
   };
 
@@ -172,6 +186,7 @@ export function ProjectProvider({
     setProblem(undefined);
     setJob({ source, progress: { step: 'tools', fraction: 0 }, log: [] });
     void navigate(PATHS.processing);
+    let reached: Step = 'tools';
     try {
       const original = await decodeSong(await source.load(signal));
       signal.throwIfAborted();
@@ -179,6 +194,7 @@ export function ProjectProvider({
       const opened: LogEntry = { id: 'log.opened', values: { name: source.fileName, time: formatTime(duration) } };
       const onUpdate = ({ log, ...progress }: Update) => {
         if (signal.aborted) return;
+        reached = progress.step;
         setJob((job) => job && { ...job, progress, log: log ? [...job.log, log] : job.log });
       };
       setJob((job) => job && { ...job, seconds: duration, log: [opened] });
@@ -193,7 +209,11 @@ export function ProjectProvider({
       console.error(error);
       const reason = reasonFor(error);
       void navigate(PATHS.import, { replace: true });
-      setProblem({ reason, retry: WORTH_RETRYING.has(reason) ? source : undefined });
+      setProblem({
+        reason,
+        retry: WORTH_RETRYING.has(reason) ? source : undefined,
+        song: { title: source.title, step: reached },
+      });
     }
   };
 
@@ -268,6 +288,7 @@ export function ProjectProvider({
       setProject(song);
       void navigate(songPath(song.id, 'ready'));
     },
+    leaveHardToRead: () => setHardToRead(undefined),
     speed: () => engine.speed(),
     openFile,
     openSong,

@@ -1,40 +1,144 @@
 .zone {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-14);
-  padding: var(--space-18) var(--space-20);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-7);
-  background: var(--surface-paper);
-  text-align: center;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-18);
+  margin: var(--space-28);
+  padding: var(--space-24) var(--space-28);
+  border: 2px dashed var(--action-primary);
+  border-radius: var(--radius-8);
   color: var(--text-secondary);
+  text-align: center;
 }
 
-.zone img {
-  max-width: 100%;
-  height: auto;
+.icon,
+.icon svg {
+  display: block;
+  width: 56px;
+  height: 56px;
+  color: var(--action-primary);
 }
 
-.zone h3 {
-  font-size: 1.5rem;
+.zone label:has(.icon) {
+  cursor: pointer;
+}
+
+.words {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.words h2 {
+  font: var(--type-heading-score);
+  text-wrap: balance;
+}
+
+.choosing,
+.photo {
+  display: none;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-10);
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-20);
+  width: 100%;
+  max-width: 860px;
+  margin: var(--space-20) 0 0;
+}
+
+.kinds dt {
+  font: var(--type-heading-item);
   color: var(--text-primary);
 }
 
+.kinds dd {
+  margin: 0;
+}
+
+.kinds .link {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.limits {
+  font: var(--type-body-compact);
+}
+
 .dragOver {
-  outline: 2px dashed var(--action-primary);
-  outline-offset: -2px;
+  border-style: solid;
   background: var(--surface-selected);
 }
 
 .wrongFile {
   border-color: var(--status-error-border);
-  background: var(--status-error-background);
 }
 
-.wrongFile h3 {
+.wrongFile .icon {
   color: var(--status-error-text);
 }
 
-.zone p {
-  white-space: pre-line;
+@media (pointer: coarse) {
+  .kinds .link {
+    min-height: 44px;
+  }
+
+  .photo {
+    display: block;
+  }
+}
+
+/* Nothing can be dragged on a phone, so there is no line to drop inside. */
+@media (max-width: 700px) {
+  .zone {
+    margin: 0;
+    padding: var(--space-20);
+    border: 0;
+  }
+
+  .words h2 {
+    font: var(--type-heading-section);
+  }
+
+  .dropping {
+    display: none;
+  }
+
+  .choosing {
+    display: inline;
+  }
+
+  .buttons {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .buttons span {
+    display: block;
+  }
+
+  .buttons label {
+    width: 100%;
+  }
+
+  .kinds {
+    grid-template-columns: 1fr;
+    gap: var(--space-12);
+    margin-top: 0;
+  }
 }

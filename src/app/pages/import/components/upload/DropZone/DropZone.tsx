@@ -1,32 +1,37 @@
 import { useId, useState } from 'react';
-import { ACCEPTED_FILES, isAcceptedFile } from '@/core/project/sources';
+import { ACCEPTED_FILES as SAVED_FILES } from '@/core/project/practiceFile';
+import { isAcceptedFile } from '@/core/project/sources';
 import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
+import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
 import styles from './DropZone.module.css';
-import wave from './upload-wave.svg';
 
 export type DropZoneState = 'default' | 'drag-over' | 'wrong-file';
 
 const COPY = {
-  default: ['drop.title', 'drop.hint'],
-  'drag-over': ['drop.active', 'drop.hint'],
+  default: ['drop.title', 'drop.choice'],
+  'drag-over': ['drop.active', 'drop.choice'],
   'wrong-file': ['drop.wrongTitle', 'drop.wrongHint'],
 } as const;
 
-export function DropZone({
-  onFiles,
-  initialState = 'default',
-}: {
+interface DropZoneProps {
   /** One file, or several pictures of the pages of a piece. */
   onFiles: (files: File[]) => void;
+  /** Files that can be chosen. */
+  accept: string;
+  onSaved: (file: File) => void;
   initialState?: DropZoneState;
-}) {
+}
+
+/** The sheet where music is dropped, chosen or photographed. Saved songs can be opened here too. */
+export function DropZone({ onFiles, accept, onSaved, initialState = 'default' }: DropZoneProps) {
   const t = useT();
   const id = useId();
   const [state, setState] = useState(initialState);
   const choose = (files: File[]) => {
     if (!files.length) return setState('default');
+    if (files.length === 1 && files[0].name.toLowerCase().endsWith(SAVED_FILES)) return onSaved(files[0]);
     const accepted = files.every((file) => isAcceptedFile(file.name));
     setState(accepted ? 'default' : 'wrong-file');
     if (accepted) onFiles(files);
@@ -49,24 +54,52 @@ export function DropZone({
         choose([...event.dataTransfer.files]);
       }}
     >
-      <label htmlFor={id}>
-        <img src={wave} width={331} height={107} alt="" />
+      <label htmlFor={id} data-testid="drop-icon">
+        <Icon name={state === 'wrong-file' ? 'error' : 'note'} className={styles.icon} />
       </label>
-      <div role={state === 'wrong-file' ? 'alert' : undefined}>
-        <h3>{t(title)}</h3>
-        <p>{t(text)}</p>
+      <div className={styles.words} role={state === 'wrong-file' ? 'alert' : undefined}>
+        <h2>
+          <span className={state === 'default' ? styles.dropping : undefined}>{t(title)}</span>
+          {state === 'default' && <span className={styles.choosing}>{t(text)}</span>}
+        </h2>
+        {state === 'wrong-file' && <p>{t(text)}</p>}
       </div>
-      <FileButton
-        id={id}
-        appearance="primary"
-        size="large"
-        icon="upload"
-        accept={ACCEPTED_FILES}
-        onFile={(file) => choose([file])}
-        onFiles={choose}
-      >
-        {t('drop.choose')}
-      </FileButton>
+      <div className={styles.buttons}>
+        <FileButton
+          id={id}
+          appearance="primary"
+          size="large"
+          accept={accept}
+          onFile={(file) => choose([file])}
+          onFiles={choose}
+        >
+          {t('drop.choose')}
+        </FileButton>
+        <span className={styles.photo}>
+          <FileButton size="large" capture accept="image/*" onFile={(file) => choose([file])}>
+            {t('drop.photo')}
+          </FileButton>
+        </span>
+      </div>
+      <dl className={styles.kinds}>
+        <div>
+          <dt>{t('drop.recordings')}</dt>
+          <dd>{t('drop.recordingsHint')}</dd>
+        </div>
+        <div>
+          <dt>{t('drop.sheets')}</dt>
+          <dd>{t('drop.sheetsHint')}</dd>
+        </div>
+        <div>
+          <dt>{t('drop.saved')}</dt>
+          <dd>
+            <FileButton className={styles.link} accept={SAVED_FILES} onFile={onSaved}>
+              {t('file.open')}
+            </FileButton>
+          </dd>
+        </div>
+      </dl>
+      <p className={styles.limits}>{t('drop.limits')}</p>
     </fieldset>
   );
 }

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { fromFile } from '@/core/project/sources';
 import { renderInApp } from '@/test/renderInApp';
@@ -43,8 +43,7 @@ const SLOW_TEXT =
 test('warns before making a score slowly', async () => {
   const { user, store } = renderInApp(<ImportPage />, slowly);
   await user.upload(screen.getByLabelText('Choose a file'), file);
-  const notice = await screen.findByRole('alert');
-  expect(notice).toHaveTextContent('Making the score here will be slow');
+  const notice = await screen.findByRole('dialog', { name: 'Making the score here will be slow' });
   expect(notice).toHaveTextContent(SLOW_TEXT);
   expect(store.process).not.toHaveBeenCalled();
 });
@@ -61,9 +60,10 @@ test('makes it anyway when asked', async () => {
 test('asks again for another recording', async () => {
   const { user, store } = renderInApp(<ImportPage />, slowly);
   await user.upload(screen.getByLabelText('Choose a file'), file);
-  await screen.findByRole('alert');
+  await screen.findByRole('dialog');
   await user.upload(screen.getByLabelText('Choose another file'), new File(['y'], 'other.wav'));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Making the score here will be slow');
+  expect(await screen.findByText('other.wav')).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Making the score here will be slow' })).toBeInTheDocument();
   expect(store.process).not.toHaveBeenCalled();
 });
 
@@ -94,7 +94,7 @@ test('warns that a page may be hard to read, and reads it anyway when asked', as
   const readAnyway = vi.fn();
   const { user } = renderInApp(<ImportPage />, { hardToRead: 'scan.pdf', readAnyway });
   expect(screen.getByRole('heading', { name: 'This page may be hard to read' })).toBeInTheDocument();
-  expect(screen.getByText(/scan\.pdf is small or blurry/)).toBeInTheDocument();
+  expect(screen.getByText(/^scan\.pdf is small or blurry/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Read it anyway' }));
   expect(readAnyway).toHaveBeenCalledOnce();
 });
@@ -117,8 +117,48 @@ test('says scores can’t be made here even after a page that is hard to read', 
 });
 
 test('takes several pictures again after a failure', async () => {
-  const { user, store } = renderInApp(<ImportPage />, { problem: { reason: 'no-music', sheet: true } });
+  const { user, store } = renderInApp(<ImportPage />, {
+    problem: { reason: 'no-music', song: { title: 'page-1', step: 'reading' } },
+  });
   const pages = [new File(['x'], 'page-1.png'), new File(['x'], 'page-2.png')];
   await user.upload(screen.getByLabelText('Choose another file'), pages);
   expect(vi.mocked(store.process).mock.lastCall![0].files).toHaveLength(2);
+});
+
+test('leaves a page that is hard to read, or a slow score, to add something else', async () => {
+  const leaveHardToRead = vi.fn();
+  const { user, unmount } = renderInApp(<ImportPage />, { hardToRead: 'scan.pdf', leaveHardToRead });
+  expect(screen.getByRole('complementary', { name: 'Your music' })).toHaveTextContent('scan.pdf');
+  fireEvent(screen.getByRole('dialog'), new Event('cancel'));
+  expect(leaveHardToRead).toHaveBeenCalledOnce();
+  unmount();
+  const slow = renderInApp(<ImportPage />, slowly);
+  await user.upload(screen.getByLabelText('Choose a file'), file);
+  fireEvent(await screen.findByRole('dialog'), new Event('cancel'));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(slow.store.process).not.toHaveBeenCalled();
+});
+
+test('names the song that was not made, and shows where the work stopped', () => {
+  renderInApp(<ImportPage />, { problem: { reason: 'no-melody', song: { title: 'Hunter', step: 'notes' } } });
+  expect(screen.getByRole('heading', { level: 1, name: 'Hunter' })).toHaveAttribute('translate', 'no');
+  expect(screen.getByText('Hunter wasn’t made into a score')).toBeInTheDocument();
+  const panel = screen.getByRole('complementary', { name: 'Making your violin score' });
+  expect(panel).toHaveTextContent('Find the notes in the melody Stopped here');
+});
+
+test('opens a saved song from the same button, or where nothing else can be done', async () => {
+  const saved = new File(['x'], 'song.ffortissimo');
+  const { user, store } = renderInApp(<ImportPage />, { problem: { reason: 'unsupported' } });
+  await user.upload(screen.getByLabelText('Choose another file'), saved);
+  await user.upload(screen.getByLabelText('Open a saved file'), saved);
+  expect(store.openFile).toHaveBeenCalledTimes(2);
+  expect(store.process).not.toHaveBeenCalled();
+});
+
+test('tells phones about the download, as there is no room for what a song gives', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  renderInApp(<ImportPage />);
+  expect(screen.getByText(/first song downloads about 260 MB/)).toBeInTheDocument();
+  vi.unstubAllGlobals();
 });

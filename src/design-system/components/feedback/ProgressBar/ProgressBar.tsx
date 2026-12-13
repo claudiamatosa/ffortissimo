@@ -1,9 +1,17 @@
+import { cx } from '@/shared/cx';
 import styles from './ProgressBar.module.css';
 
-export function ProgressBar({ label, percent }: { label: string; percent: number }) {
+interface ProgressBarProps {
+  label: string;
+  percent: number;
+  /** What it is on, as named in Figma. */
+  surface?: 'paper' | 'bar';
+}
+
+export function ProgressBar({ label, percent, surface = 'paper' }: ProgressBarProps) {
   return (
     <div
-      className={styles.progressBar}
+      className={cx(styles.progressBar, surface === 'bar' && styles.onBar)}
       role="progressbar"
       aria-label={label}
       aria-valuenow={percent}

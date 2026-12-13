@@ -13,14 +13,15 @@ test.each([
   const item = screen.getByRole('listitem');
   expect(item).toHaveAttribute('aria-current', 'step');
   expect(item).toHaveTextContent(detail);
-  expect(item).toHaveTextContent('50%');
 });
 
 test.each([
   ['done', 'Done'],
   ['waiting', 'Waiting'],
+  ['stopped', 'Stopped here'],
+  ['not-started', 'Not started'],
 ] as const)('keeps a %s step short', (state, text) => {
   renderInApp(<ProcessingStep step="notes" state={state} fraction={0.5} seconds={200} />);
-  expect(screen.getByRole('listitem')).toHaveTextContent(`Find the notes in the melody${text}`);
+  expect(screen.getByRole('listitem')).toHaveTextContent(`Find the notes in the melody ${text}`);
   expect(screen.getByRole('listitem')).not.toHaveAttribute('aria-current');
 });

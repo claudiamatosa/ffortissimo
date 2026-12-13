@@ -8,15 +8,8 @@ test('shows progress and can be cancelled', async ({ page }) => {
   const bar = page.getByRole('progressbar');
   await expect.poll(async () => Number(await bar.getAttribute('aria-valuenow'))).toBeGreaterThan(10);
   await expect(page.getByText('Keep this tab open until the score is ready.')).toBeVisible();
-  const credits = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Private and open source' }) });
-  await expect(credits).toContainText('processed on this device and never uploaded');
-  const demucs = credits.getByRole('link', { name: /^HTDemucs by Meta/ });
-  await expect(demucs).toHaveAttribute('href', 'https://github.com/facebookresearch/demucs');
-  await expect(demucs).toHaveAttribute('target', '_blank');
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Make a violin score' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
   // A cancelled song must not finish later and take over the page.
   await page.waitForTimeout(1500);
@@ -36,8 +29,8 @@ for (const [scenario, message] of failures) {
     await openApp(page, scenario);
     await chooseFile(page);
     await expect(page.getByRole('alert')).toContainText(message);
-    await expect(page.getByLabel('Open a saved file')).toBeAttached();
-    await expect(page.getByLabel(/Choose (another|audio) file/)).toBeAttached();
+    await expect(page.getByRole('link', { name: 'Your songs' })).toBeVisible();
+    await expect(page.getByLabel('Choose another file')).toBeAttached();
   });
 }
 
@@ -66,4 +59,17 @@ test('keeps a readable log of what has happened', async ({ page }) => {
   const steps = await seen();
   for (const step of ['Separate the voice', 'Find the notes'])
     expect(steps.filter((text) => text.includes(step)).join()).toContain('Finished 0:06 of 0:12');
+});
+
+test('shows where the work stopped, and credits the tools on Your songs', async ({ page }) => {
+  await openApp(page, 'no-melody');
+  await chooseFile(page);
+  await expect(page.getByText('northbound wasn’t made into a score')).toBeVisible();
+  await expect(page.getByTestId('step').filter({ hasText: 'Stopped here' })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Your songs' }).click();
+  await page.getByRole('button', { name: 'About ffortissimo' }).click();
+  const demucs = page.getByRole('link', { name: /^HTDemucs by Meta/ });
+  await expect(demucs).toHaveAttribute('href', 'https://github.com/facebookresearch/demucs');
+  await expect(demucs).toHaveAttribute('target', '_blank');
 });

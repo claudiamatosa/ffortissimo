@@ -1,24 +1,18 @@
 .activity {
   display: grid;
   gap: var(--space-8);
-  padding: var(--space-12) var(--space-14);
-  border-radius: var(--radius-7);
-  background: var(--surface-selected);
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--border-on-dark);
 }
 
 .activity h3 {
-  font: var(--type-label-action);
-  color: var(--text-primary);
+  font: var(--type-label-small);
+  color: var(--text-on-dark-heading);
 }
 
 .activity ol {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-8);
   overflow-wrap: anywhere;
-}
-
-.activity li::before {
-  content: '✓' / '';
-  margin-right: var(--space-8);
-  color: var(--status-positive-text);
+  color: var(--text-on-dark);
 }

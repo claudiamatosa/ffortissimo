@@ -22,7 +22,7 @@ import {
 } from './helpers';
 import { expect, type Page, test } from './test';
 
-const importTitle = 'Make a violin score';
+const importTitle = 'Add music';
 const welcomeTitle = 'Interactive violin practice';
 
 test('opens the same song after a refresh', async ({ page }) => {

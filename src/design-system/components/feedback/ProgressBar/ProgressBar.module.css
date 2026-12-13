@@ -11,3 +11,11 @@
   background: var(--progress-fill);
   transition: width 0.3s;
 }
+
+.onBar {
+  background: var(--progress-track-on-bar);
+}
+
+.onBar span {
+  background: var(--progress-played);
+}

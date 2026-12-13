@@ -25,7 +25,7 @@ test('starts the real audio worker without a graphics card, once the person choo
   await page.goto('/?engine=real#/add');
   await chooseFile(page);
   // Nothing starts, and nothing is downloaded, before the person decides.
-  await expect(page.getByRole('alert')).toContainText('Making the score here will be slow');
+  await expect(page.getByRole('dialog', { name: 'Making the score here will be slow' })).toBeVisible();
   expect(models).toEqual([]);
   await page.getByRole('button', { name: 'Make it anyway' }).click();
   // The worker then goes on without WebGPU, as far as the download, which this test blocks.

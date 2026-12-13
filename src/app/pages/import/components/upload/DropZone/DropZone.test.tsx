@@ -1,5 +1,6 @@
-import { createEvent, fireEvent, screen, within } from '@testing-library/react';
+import { createEvent, fireEvent, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
+import { ACCEPTED_FILES } from '@/core/project/sources';
 import { renderInApp } from '@/test/renderInApp';
 import { DropZone } from './DropZone';
 
@@ -7,9 +8,11 @@ const song = new File(['x'], 'Song.FLAC');
 const notes = new File(['x'], 'notes.txt');
 const setUp = () => {
   const onFiles = vi.fn();
+  const onSaved = vi.fn();
   return {
-    ...renderInApp(<DropZone onFiles={onFiles} />),
+    ...renderInApp(<DropZone accept={ACCEPTED_FILES} onFiles={onFiles} onSaved={onSaved} />),
     onFiles,
+    onSaved,
     zone: screen.getByRole('group', { name: 'Add a recording or sheet music' }),
   };
 };
@@ -40,7 +43,7 @@ test('turns down other files, then accepts a good one', async () => {
 test('only resets when the drag really leaves', () => {
   const { zone } = setUp();
   fireEvent.dragOver(zone);
-  dragTo(zone, screen.getByRole('heading'));
+  dragTo(zone, screen.getByRole('heading', { level: 2 }));
   expect(zone).toHaveTextContent('Drop to add your music');
   dragTo(zone, document.body);
   expect(zone).toHaveTextContent('Drag and drop a song or sheet music');
@@ -63,12 +66,24 @@ test('accepts sheet music as MusicXML, plain or compressed', async () => {
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-test('lists recordings and sheet music on lines of their own', () => {
-  const { zone } = setUp();
-  const hint = within(zone).getByText(/^Recordings:/);
-  expect(hint.textContent).toBe(
-    'Recordings: MP3, WAV, M4A, AAC, FLAC or OGG.\nSheet music: MusicXML, PDF, PNG or JPG.',
-  );
+test('opens a saved song, dropped or chosen', async () => {
+  const { user, zone, onFiles, onSaved } = setUp();
+  const saved = new File(['x'], 'Song.ffortissimo');
+  fireEvent.drop(zone, { dataTransfer: { files: [saved] } });
+  expect(onSaved).toHaveBeenLastCalledWith(saved);
+  await user.upload(screen.getByLabelText('Open a saved file'), saved);
+  expect(onSaved).toHaveBeenCalledTimes(2);
+  expect(onFiles).not.toHaveBeenCalled();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('takes a photo of sheet music with the camera', async () => {
+  const { user, onFiles } = setUp();
+  const photo = screen.getByLabelText('Take a photo of sheet music');
+  expect(photo).toHaveAttribute('capture', 'environment');
+  const picture = new File(['x'], 'image.jpg', { type: 'image/jpeg' });
+  await user.upload(photo, picture);
+  expect(onFiles).toHaveBeenCalledExactlyOnceWith([picture]);
 });
 
 test('takes several pictures of pages at once', async () => {

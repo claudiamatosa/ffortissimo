@@ -8,16 +8,18 @@ interface DialogProps {
   title: string;
   children: ReactNode;
   /** What confirming and cancelling do, such as "Delete song" and "Keep song". */
-  confirm: string;
-  cancel: string;
+  confirm?: string;
+  cancel?: string;
   /** For what can't be undone. */
   danger?: boolean;
-  onConfirm: () => void;
+  onConfirm?: () => void;
   onCancel: () => void;
+  /** In place of the two buttons, where one of them is something else, such as a file button. */
+  actions?: ReactNode;
 }
 
 /** Asks before doing something. Show it to open it. Escape and a click outside cancel. */
-export function Dialog({ title, children, confirm, cancel, danger, onConfirm, onCancel }: DialogProps) {
+export function Dialog({ title, children, confirm, cancel, danger, onConfirm, onCancel, actions }: DialogProps) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current!.showModal(), []);
@@ -37,10 +39,14 @@ export function Dialog({ title, children, confirm, cancel, danger, onConfirm, on
         <h2 id={`${id}-title`}>{title}</h2>
         <p id={`${id}-text`}>{children}</p>
         <div className={cx(shared.actions, styles.actions)}>
-          <Button onClick={onCancel}>{cancel}</Button>
-          <Button appearance={danger ? 'danger' : 'primary'} onClick={onConfirm}>
-            {confirm}
-          </Button>
+          {actions ?? (
+            <>
+              <Button onClick={onCancel}>{cancel}</Button>
+              <Button appearance={danger ? 'danger' : 'primary'} onClick={onConfirm}>
+                {confirm}
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </dialog>

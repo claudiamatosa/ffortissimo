@@ -1,6 +1,4 @@
-import { FormattedNumber } from 'react-intl';
 import type { Step } from '@/core/engine/types';
-import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
 import { formatTime } from '@/shared/format';
@@ -9,18 +7,29 @@ import styles from './ProcessingStep.module.css';
 const TOOLS_MB = 264;
 const READING_MB = 175;
 
+export type StepState = 'done' | 'current' | 'waiting' | 'stopped' | 'not-started';
+
 interface ProcessingStepProps {
   step: Step;
-  state: 'done' | 'current' | 'waiting';
+  state: StepState;
   /** How far through the current step, from 0 to 1. */
-  fraction: number;
+  fraction?: number;
   /** Length of the song. */
-  seconds: number;
+  seconds?: number;
   /** Pages being read, for sheet music. */
   pages?: number;
 }
 
-export function ProcessingStep({ step, state, fraction, seconds, pages }: ProcessingStepProps) {
+const WORDS = {
+  done: 'processing.stepDone',
+  current: 'processing.stepNow',
+  waiting: 'processing.stepWaiting',
+  stopped: 'processing.stepStopped',
+  'not-started': 'processing.stepNotStarted',
+} as const;
+
+/** One part of the work, and how it is going. */
+export function ProcessingStep({ step, state, fraction = 0, seconds = 0, pages }: ProcessingStepProps) {
   const t = useT();
   const heard = t('processing.songDetail', { done: formatTime(fraction * seconds), total: formatTime(seconds) });
   const detail = {
@@ -35,24 +44,19 @@ export function ProcessingStep({ step, state, fraction, seconds, pages }: Proces
     reading: '',
     writing: '',
   }[step];
+  const isActive = state === 'current' || state === 'stopped';
   return (
     <li
       data-testid="step"
-      className={cx(styles.step, state === 'done' && styles.done, state === 'current' && styles.current)}
+      className={cx(styles.step, state === 'done' && styles.done, isActive && styles.current)}
       aria-current={state === 'current' ? 'step' : undefined}
     >
-      <Icon name={state} className={styles.icon} />
-      <strong>
-        {t(`processing.${step}`)}
-        {state === 'current' && detail && <small>{detail}</small>}
-      </strong>
-      <span>
-        {state === 'current' ? (
-          <FormattedNumber value={fraction} style="percent" />
-        ) : (
-          t(state === 'done' ? 'processing.stepDone' : 'processing.stepWaiting')
-        )}
-      </span>
+      <svg className={styles.marker} viewBox="0 0 30 30" aria-hidden="true">
+        <circle cx={15} cy={15} r={15} />
+        {state === 'done' && <path d="M9 15.5l4 4 8-9" />}
+        {isActive && <circle className={styles.dot} cx={15} cy={15} r={5} />}
+      </svg>
+      <strong>{t(`processing.${step}`)}</strong> <small>{(state === 'current' && detail) || t(WORDS[state])}</small>
     </li>
   );
 }

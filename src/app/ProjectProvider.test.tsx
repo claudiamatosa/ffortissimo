@@ -159,7 +159,11 @@ test.each([
   await act(async () => engine.fail(error));
   expect(path()).toBe('/add');
   expect(store().job).toBeUndefined();
-  expect(store().problem).toEqual({ reason, retry: canRetry ? source : undefined });
+  expect(store().problem).toEqual({
+    reason,
+    retry: canRetry ? source : undefined,
+    song: { title: 'Winter Song', step: 'tools' },
+  });
 });
 
 test('keeps the slow way when trying again', async () => {
@@ -169,7 +173,7 @@ test('keeps the slow way when trying again', async () => {
   await act(async () => void store().process(slow));
   expect(engine.options).toEqual({ allowSlow: true });
   await act(async () => engine.fail(new EngineError('download')));
-  expect(store().problem).toEqual({ reason: 'download', retry: slow });
+  expect(store().problem).toEqual({ reason: 'download', retry: slow, song: { title: 'Winter Song', step: 'tools' } });
   expect(store().problem?.retry?.allowSlow).toBe(true);
 });
 
@@ -177,7 +181,11 @@ test('says when the song itself cannot be read', async () => {
   vi.mocked(decodeSong).mockRejectedValue(new EngineError('unreadable'));
   const { begin, store } = setUp();
   await begin();
-  expect(store().problem).toEqual({ reason: 'unreadable', retry: undefined });
+  expect(store().problem).toEqual({
+    reason: 'unreadable',
+    retry: undefined,
+    song: { title: 'Winter Song', step: 'tools' },
+  });
 });
 
 test('cancels when the processing page is left, without calling it a problem', async () => {
@@ -427,7 +435,7 @@ test('says when sheet music has no notes', async () => {
   const { store, path } = setUp();
   await act(() => store().process(sheet('empty.musicxml', () => bytes(empty))));
   expect(path()).toBe('/add');
-  expect(store().problem).toEqual({ reason: 'no-music', retry: undefined });
+  expect(store().problem).toEqual({ reason: 'no-music', retry: undefined, song: { title: 'empty' } });
 });
 
 const pdf = (): Source => ({
@@ -489,7 +497,11 @@ test('says when no music is found in a PDF', async () => {
   await act(async () => void store().process(pdf()));
   await act(async () => reading.fail(new EngineError('no-music')));
   expect(path()).toBe('/add');
-  expect(store().problem).toEqual({ reason: 'no-music', retry: undefined, sheet: true });
+  expect(store().problem).toEqual({
+    reason: 'no-music',
+    retry: undefined,
+    song: { title: 'Ode', step: 'readingTools' },
+  });
 });
 
 test('stops reading when the reading screen is left', async () => {
@@ -553,4 +565,21 @@ test('asks before a piece that is hard to read replaces a song that is not saved
   expect(store().open!.project.id).toBe(before);
   expect(store().hardToRead).toBe('ode.pdf');
   vi.unstubAllGlobals();
+});
+
+test('remembers the step where the work stopped', async () => {
+  const { begin, engine, store } = setUp();
+  await begin();
+  await act(async () => engine.update({ step: 'notes', fraction: 0.3 }));
+  await act(async () => engine.fail(new EngineError('no-melody')));
+  expect(store().problem?.song).toEqual({ title: 'Winter Song', step: 'notes' });
+});
+
+test('leaves a piece that is hard to read without opening it', async () => {
+  const { store, reading } = setUp();
+  await act(async () => void store().process(pdf()));
+  await act(async () => reading.finish({ musicXml: odeXml(), hardToRead: true }));
+  act(() => store().leaveHardToRead());
+  expect(store().hardToRead).toBeUndefined();
+  expect(store().open).toBeUndefined();
 });

@@ -12,13 +12,20 @@ const FLATS = [4, 7, 3, 6, 2, 5, 1];
 const SIGN_WIDTH = 7.5;
 const STAFF = [0, 2, 4, 6, 8];
 
+interface ExcerptLineProps {
+  line: DrawnLine;
+  fifths: number;
+  top: number;
+  width?: number;
+}
+
 /** One line of music in a small picture of a score. */
-export function ExcerptLine({ line, fifths, top }: { line: DrawnLine; fifths: number; top: number }) {
+export function ExcerptLine({ line, fifths, top, width = WIDTH }: ExcerptLineProps) {
   const signs = (fifths < 0 ? FLATS : SHARPS).slice(0, Math.abs(fifths));
   const start = 34 + signs.length * SIGN_WIDTH;
-  const xOf = (x: number) => start + x * (WIDTH - start);
-  const staff = STAFF.map((step) => `M0 ${yOf(step)}h${WIDTH}`);
-  const bars = line.bars.map((x) => `M${Math.min(WIDTH - 0.5, xOf(x))} ${yOf(8)}V${yOf(0)}`);
+  const xOf = (x: number) => start + x * (width - start);
+  const staff = STAFF.map((step) => `M0 ${yOf(step)}h${width}`);
+  const bars = line.bars.map((x) => `M${Math.min(width - 0.5, xOf(x))} ${yOf(8)}V${yOf(0)}`);
   return (
     <g transform={`translate(0 ${top})`}>
       <path d={[...staff, ...bars].join('')} className={styles.staff} />

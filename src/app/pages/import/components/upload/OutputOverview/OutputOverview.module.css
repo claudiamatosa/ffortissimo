@@ -1,0 +1,16 @@
+.overview {
+  gap: var(--space-24);
+}
+
+.overview h3 {
+  margin-bottom: var(--space-6);
+  font: var(--type-label-action);
+  color: var(--text-on-dark);
+}
+
+/* A phone has room for what to do, and the bar has what to know before that. */
+@media (max-width: 700px) {
+  .overview {
+    display: none;
+  }
+}

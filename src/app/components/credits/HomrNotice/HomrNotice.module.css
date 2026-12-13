@@ -1,0 +1,12 @@
+.notice {
+  padding-block: var(--space-10);
+  font: var(--type-body-compact);
+  color: var(--text-on-dark-secondary);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.notice:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}

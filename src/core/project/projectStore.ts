@@ -2,7 +2,7 @@ import { createContext, use } from 'react';
 import { useOutletContext } from 'react-router';
 import type { Stereo } from '@/core/audio/types';
 import type { Speed } from '@/core/engine/hardware';
-import type { FailureReason, LogEntry, Progress } from '@/core/engine/types';
+import type { FailureReason, LogEntry, Progress, Step } from '@/core/engine/types';
 import type { Performance } from '@/core/score/performance';
 import type { Score } from '@/core/score/types';
 import type { SavedSong } from './library';
@@ -22,8 +22,8 @@ export interface Job {
 export interface Problem {
   reason: FailureReason | 'song-not-found';
   retry?: Source;
-  /** From reading a PDF or pictures. */
-  sheet?: boolean;
+  /** The song that was being made, and the step where the work stopped. Sheet music in MusicXML has no steps. */
+  song?: { title: string; step?: Step };
 }
 
 /** Whether the open song is safely in this browser. The last two need the user's help. */
@@ -60,6 +60,8 @@ export interface ProjectStore {
   hardToRead?: string;
   /** Opens the song read from pictures that may be hard to read. */
   readAnyway: () => void;
+  /** Leaves that song, to add another. */
+  leaveHardToRead: () => void;
   /** How scores can be made here: on the graphics card, only on the processor, or not at all. */
   speed: () => Promise<Speed>;
   openFile: (file: File) => Promise<void>;

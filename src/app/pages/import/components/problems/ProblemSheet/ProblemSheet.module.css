@@ -1,0 +1,39 @@
+.problem {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  flex: 1;
+  gap: var(--space-12);
+  padding: var(--space-28) var(--space-20);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.icon,
+.icon svg {
+  display: block;
+  width: 56px;
+  height: 56px;
+  color: var(--status-error-text);
+}
+
+.problem h2 {
+  font: var(--type-heading-score);
+  text-wrap: balance;
+}
+
+.problem p {
+  max-width: 60ch;
+  text-wrap: balance;
+}
+
+.actions {
+  justify-content: center;
+  margin-top: var(--space-12);
+}
+
+@media (max-width: 700px) {
+  .problem h2 {
+    font: var(--type-heading-section);
+  }
+}

@@ -10,6 +10,8 @@ type FileButtonProps = ButtonLook & {
   onFile: (file: File) => void;
   /** Lets several files be chosen at once; then they all go here, and onFile isn't called. */
   onFiles?: (files: File[]) => void;
+  /** Opens the camera at the back, on devices that have one. */
+  capture?: boolean;
   children: ReactNode;
 };
 
@@ -23,6 +25,7 @@ export function FileButton({
   accept,
   onFile,
   onFiles,
+  capture,
   children,
 }: FileButtonProps) {
   const ownId = useId();
@@ -33,6 +36,7 @@ export function FileButton({
         id={id}
         type="file"
         accept={accept}
+        capture={capture ? 'environment' : undefined}
         multiple={Boolean(onFiles)}
         onChange={(event) => {
           const files = [...(event.target.files ?? [])];

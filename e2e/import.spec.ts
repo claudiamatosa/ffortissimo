@@ -27,7 +27,7 @@ for (const format of ['wav', 'm4a', 'aac', 'flac', 'ogg', 'opus']) {
 test('opens the file window from the upload icon', async ({ page }) => {
   await openApp(page);
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('group', { name: 'Add a recording or sheet music' }).locator('img').click();
+  await page.getByTestId('drop-icon').click();
   await (await chooser).setFiles(fixture('northbound.mp3'));
   await expect(page.getByText('Your song is ready')).toBeVisible();
 });
@@ -121,8 +121,33 @@ test('refuses a recording longer than ten minutes', { tag: '@chrome' }, async ({
 test('makes a score slowly after the warning', async ({ page }) => {
   await openWithoutGpu(page, 'slow');
   await chooseFile(page);
-  await expect(page.getByRole('alert')).toContainText('Making the score here will be slow');
+  await expect(page.getByRole('dialog', { name: 'Making the score here will be slow' })).toBeVisible();
   await page.getByRole('button', { name: 'Make it anyway' }).click();
-  await expect(page.getByText('This may take a long time')).toBeVisible();
+  await expect(page.getByText('This may take a long time.')).toBeVisible();
   await expect(page.getByText('Your song is ready')).toBeVisible();
+});
+
+test('opens a saved song with the same button as music', async ({ page }) => {
+  await openApp(page);
+  await page.getByLabel('Choose a file').setInputFiles(fixture('broken.ffortissimo'));
+  await expect(page.getByRole('alert')).toContainText('isn’t an ffortissimo file');
+  await expect(page.getByLabel('Open a saved file')).toBeAttached();
+});
+
+test('leaves a slow score with Escape, and shows no steps before one starts', async ({ page }) => {
+  await openWithoutGpu(page, 'slow');
+  await chooseFile(page);
+  await expect(page.getByRole('dialog')).toContainText('WebGPU');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByLabel('Choose a file')).toBeAttached();
+});
+
+test('fits the window at every width, with the button to choose a file in view', async ({ page }) => {
+  await openApp(page);
+  for (const width of [320, 360, 701, 834, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.getByText('Choose a file', { exact: true }), `${width} pixels wide`).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });

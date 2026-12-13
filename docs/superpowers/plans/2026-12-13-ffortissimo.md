@@ -19,7 +19,7 @@
 1. [x] **Design system.** Tokens, fonts, name, logo, buttons, switch, slider, play button and file ending. Existing layouts stay.
 2. [x] **Your songs** (A1 to A9, tablet and phone). This is now where the app starts (`/`), and adding music is at `/add`. Recent songs, search, filters, sorting by heading, the menu for a song, and the shortcuts bar. Songs keep the composer, when they were last opened and at which measure. `A` adds music, `/` finds a song. Shortcuts made of one letter can be switched off (WCAG 2.1.4). Compose buttons wait for step 9. The other pages keep the side menu until their own step.
 3. [x] **Practice** (C1 to C4, C6 to C10). The bar with Speed, Repeat and Sound, Playing help, Export, undo and redo, and the small full-screen bar. Review goes away: the excerpt becomes "Ready" (B6), and the downloads move to Export. Songs are renamed only from the list. The fingerboard, strings and finger numbers in Playing help wait for step 7, and the pencil for step 8.
-4. [ ] **Add music** (B1 to B8). Same steps and messages as today, in the new layout.
+4. [x] **Add music** (B1 to B8). Same steps and messages as today, in the new layout. The button to compose waits for step 9. While a score is made, its empty staves fill with ink: the real notes are known only at the end.
 5. [ ] **Keep songs safe** (A10, D1 to D3). "Only in this browser" beside "Save a copy", and the reminder. Songs keep when a copy was last saved, and whether they changed since.
 6. [ ] **Arrange** (E1, E2, E4 to E10). The Add and Selected note panels replace the toolbar and palettes.
 7. [ ] **Strings.** The string of every note, chosen automatically and changed by hand, with the fingerboard in Playing help. Needs a spec: how strings and positions are chosen.

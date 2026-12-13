@@ -1,0 +1,64 @@
+.step {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  align-items: center;
+  gap: 0 var(--space-14);
+  padding: var(--space-10) var(--space-12);
+  border-radius: var(--radius-8);
+  color: var(--text-on-dark);
+}
+
+.marker {
+  grid-row: 1 / 3;
+  fill: var(--surface-dark-control);
+}
+
+.marker path {
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-width: 2.5;
+}
+
+.marker .dot {
+  fill: var(--surface-paper);
+}
+
+.step small {
+  font: var(--type-body-compact);
+  color: var(--text-on-dark-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.done .marker {
+  fill: var(--action-play-edge);
+}
+
+.current {
+  background: var(--surface-paper);
+  color: var(--text-primary);
+}
+
+.current .marker {
+  fill: var(--action-primary);
+}
+
+.current small {
+  color: var(--text-secondary);
+}
+
+.step[aria-current] .dot {
+  transform-origin: center;
+  animation: beat 1s ease-in-out infinite alternate;
+}
+
+@keyframes beat {
+  to {
+    scale: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step[aria-current] .dot {
+    animation: none;
+  }
+}

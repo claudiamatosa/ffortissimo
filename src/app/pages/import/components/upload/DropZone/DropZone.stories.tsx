@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { DropZone } from './DropZone';
 
-export default { title: 'Pages/Import/Upload/DropZone' } satisfies Meta;
+export default { title: 'Pages/Import/Upload/DropZone', parameters: { width: 900 } } satisfies Meta;
 
-export const Default: StoryObj = { render: () => <DropZone onFiles={() => {}} /> };
-export const DragOver: StoryObj = { render: () => <DropZone onFiles={() => {}} initialState="drag-over" /> };
-export const WrongFile: StoryObj = { render: () => <DropZone onFiles={() => {}} initialState="wrong-file" /> };
+const props = { accept: '.mp3', onFiles: () => {}, onSaved: () => {} };
+export const Default: StoryObj = { render: () => <DropZone {...props} /> };
+export const DragOver: StoryObj = { render: () => <DropZone {...props} initialState="drag-over" /> };
+export const WrongFile: StoryObj = { render: () => <DropZone {...props} initialState="wrong-file" /> };

@@ -1,13 +1,16 @@
 import { Navigate, useNavigate } from 'react-router';
-import { ToolCredits } from '@/app/components/credits/ToolCredits/ToolCredits';
+import { HomrNotice } from '@/app/components/credits/HomrNotice/HomrNotice';
 import { AppShell } from '@/app/components/layout/AppShell/AppShell';
-import { OutputOverview } from '@/app/components/layout/OutputOverview/OutputOverview';
-import { ProcessingPanel } from '@/app/pages/processing/components/progress/ProcessingPanel/ProcessingPanel';
+import { MessageBar } from '@/app/components/layout/MessageBar/MessageBar';
+import { StepsPanel } from '@/app/components/progress/StepsPanel/StepsPanel';
+import { ActivityLog } from '@/app/pages/processing/components/progress/ActivityLog/ActivityLog';
+import { BlankScore } from '@/app/pages/processing/components/progress/BlankScore/BlankScore';
 import { PATHS } from '@/app/paths';
 import { useProjectStore } from '@/core/project/projectStore';
-import shared from '@/design-system/shared.module.css';
+import { Button } from '@/design-system/components/actions/Button/Button';
 import { useT } from '@/i18n/useT';
 import { formatTime } from '@/shared/format';
+import { overallProgress } from './overallProgress';
 
 export function ProcessingPage() {
   const t = useT();
@@ -15,29 +18,44 @@ export function ProcessingPage() {
   const navigate = useNavigate();
   if (!job) return <Navigate to={PATHS.import} replace />;
 
-  const { source, progress, seconds, log } = job;
+  const { source, progress, seconds, log, sheet } = job;
+  const { step, fraction, pages } = progress;
+  const percent = overallProgress(progress);
+  const isGettingTools = step === 'tools' || step === 'readingTools';
+  const details =
+    sheet && pages
+      ? t('processing.sheetDetails', { name: source.fileName, pages })
+      : seconds
+        ? `${source.fileName} · ${formatTime(seconds)}`
+        : source.fileName;
+  const wait = sheet ? 'processing.readWait' : source.allowSlow ? 'processing.slow' : 'processing.wait';
   return (
-    <AppShell title={source.title} songTitle intro={t(job.sheet ? 'processing.readIntro' : 'processing.intro')}>
-      <div className={shared.columns}>
-        <ProcessingPanel
-          details={
-            job.sheet && progress.pages
-              ? t('processing.sheetDetails', { name: source.fileName, pages: progress.pages })
-              : seconds
-                ? `${source.fileName} · ${formatTime(seconds)}`
-                : source.fileName
+    <AppShell
+      title={source.title}
+      songTitle
+      hidesSheetOnPhones
+      panel={
+        <StepsPanel step={step} fraction={fraction} seconds={seconds} pages={pages} details={details}>
+          {isGettingTools && <p>{t(sheet ? 'processing.firstPages' : 'processing.firstVisit')}</p>}
+          <ActivityLog entries={log} />
+          {sheet && <HomrNotice />}
+        </StepsPanel>
+      }
+      bar={
+        <MessageBar
+          title={t('processing.percent', { percent: percent / 100, now: t(`processing.now.${step}`) })}
+          progress={{ label: t('processing.overall'), percent }}
+          action={
+            <Button appearance="on-bar" size="large" onClick={() => void navigate(PATHS.import, { replace: true })}>
+              {t('action.cancel')}
+            </Button>
           }
-          progress={progress}
-          seconds={seconds}
-          log={log}
-          slow={source.allowSlow}
-          sheet={job.sheet}
-          onCancel={() => void navigate(PATHS.import, { replace: true })}
-        />
-        <OutputOverview source={job.sheet ? 'sheet' : 'audio'}>
-          <ToolCredits source={job.sheet ? 'sheet-music' : 'audio'} />
-        </OutputOverview>
-      </div>
+        >
+          {!isGettingTools && <span>{t(wait)}</span>} <span>{t('processing.keepOpen')}</span>
+        </MessageBar>
+      }
+    >
+      <BlankScore title={source.title} percent={percent} />
     </AppShell>
   );
 }

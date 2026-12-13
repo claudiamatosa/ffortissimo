@@ -1,0 +1,56 @@
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-14) var(--space-20);
+  min-height: 122px;
+  padding: var(--space-16) var(--space-24);
+  background: var(--surface-bar);
+  color: var(--text-on-dark);
+}
+
+.bar > [role='progressbar'] {
+  flex: 1 1 100%;
+}
+
+.bar :focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+.words strong {
+  font: var(--type-heading-section);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 700px) {
+  .bar {
+    min-height: 0;
+    padding: var(--space-14) var(--space-16);
+  }
+
+  .words {
+    flex: 1 1 100%;
+  }
+
+  .words strong {
+    font: var(--type-heading-item);
+  }
+
+  .bar > button {
+    flex: 1;
+  }
+}
+
+/* A phone on its side has little height. */
+@media (max-height: 480px) {
+  .bar {
+    min-height: 0;
+    padding-block: var(--space-6);
+  }
+}

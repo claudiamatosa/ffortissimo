@@ -34,3 +34,12 @@ test('cancels with Escape or a click outside, but not inside', async () => {
   fireEvent(dialog, new Event('cancel'));
   expect(onCancel).toHaveBeenCalledTimes(2);
 });
+
+test('takes other actions in place of its buttons', () => {
+  render(
+    <Dialog title="Read it?" actions={<button type="button">Choose another</button>} onCancel={() => {}}>
+      It is blurry.
+    </Dialog>,
+  );
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Choose another']);
+});

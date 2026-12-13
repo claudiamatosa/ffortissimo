@@ -1,5 +1,9 @@
 .shell {
-  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  /* What is left between the bars of the browser on a phone. */
+  height: 100dvh;
+  min-height: 320px;
   background: var(--background-app);
 }
 
@@ -22,24 +26,66 @@
 }
 
 .main {
-  display: grid;
+  display: flex;
+  flex: 1;
   gap: var(--space-20);
-  padding: var(--space-24) 0 var(--space-36);
+  min-height: 0;
+  padding: var(--space-20) var(--space-24);
 }
 
 .main:focus {
   outline: none;
 }
 
-.intro {
-  max-width: 85ch;
-  padding: 0 var(--space-24);
-  font: var(--type-body-large);
-  color: var(--text-on-dark);
+.sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: auto;
+  border-radius: var(--radius-4);
+  background: var(--surface-paper);
+  box-shadow: 0 6px 20px rgb(2 27 32 / 30%);
 }
 
+.private {
+  flex: none;
+  padding: 5px var(--space-24);
+  background: var(--surface-dark-control);
+  font: var(--type-body-compact);
+  color: var(--text-on-dark-secondary);
+}
+
+@media (max-width: 1000px) {
+  .main {
+    gap: var(--space-12);
+    padding: var(--space-16) var(--space-20);
+  }
+}
+
+/* One column, which scrolls as a whole between the bars. */
 @media (max-width: 700px) {
-  .intro {
-    padding-inline: var(--space-16);
+  .main {
+    flex-direction: column;
+    overflow-y: auto;
+    padding: var(--space-10);
+  }
+
+  .sheet {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+
+  .hidden {
+    display: none;
+  }
+
+  .name h1 {
+    font: var(--type-heading-item);
+  }
+
+  /* The bar says it there, when there is something to choose. */
+  .private {
+    display: none;
   }
 }

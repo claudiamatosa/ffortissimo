@@ -1,149 +1,158 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { AppShell } from '@/app/components/layout/AppShell/AppShell';
-import { OutputOverview } from '@/app/components/layout/OutputOverview/OutputOverview';
+import { MessageBar } from '@/app/components/layout/MessageBar/MessageBar';
+import { SidePage } from '@/app/components/layout/SidePage/SidePage';
+import { StepsPanel } from '@/app/components/progress/StepsPanel/StepsPanel';
+import { ProblemSheet } from '@/app/pages/import/components/problems/ProblemSheet/ProblemSheet';
 import { DropZone } from '@/app/pages/import/components/upload/DropZone/DropZone';
+import { OutputOverview } from '@/app/pages/import/components/upload/OutputOverview/OutputOverview';
 import { isAudioFile } from '@/core/audio/formats';
 import { ACCEPTED_FILES as SAVED_FILES } from '@/core/project/practiceFile';
 import { useProjectStore } from '@/core/project/projectStore';
-import { ACCEPTED_FILES, fromFile, fromPictures, isPicturedMusic } from '@/core/project/sources';
+import { fromFile, fromPictures, isPicturedMusic, ACCEPTED_FILES as MUSIC_FILES } from '@/core/project/sources';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
-import { Badge } from '@/design-system/components/feedback/Badge/Badge';
-import { InfoNote } from '@/design-system/components/feedback/InfoNote/InfoNote';
-import { Notice } from '@/design-system/components/feedback/Notice/Notice';
-import shared from '@/design-system/shared.module.css';
+import { Dialog } from '@/design-system/components/feedback/Dialog/Dialog';
 import { useT } from '@/i18n/useT';
-import { cx } from '@/shared/cx';
-import styles from './ImportPage.module.css';
+import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
+
+const ACCEPTED_FILES = `${MUSIC_FILES},${SAVED_FILES}`;
+/** Where opening a saved song is a way on. */
+const NEEDS_SAVED = new Set(['unsupported', 'not-practice', 'newer-practice']);
 
 export function ImportPage() {
   const t = useT();
-  const { process, openFile, speed, problem: latest, hardToRead, readAnyway } = useProjectStore();
+  const { process, openFile, speed, problem: latest, hardToRead, readAnyway, leaveHardToRead } = useProjectStore();
+  const isPhone = useMediaQuery(SMALL_SCREEN);
   // A recording chosen in a browser without WebGPU, waiting for the person to decide.
   const [slowFile, setSlowFile] = useState<File>();
   // A recording chosen in a browser that can't make scores at all.
   const [refused, setRefused] = useState(false);
   // A missing song is explained on the songs page.
   const problem = refused
-    ? { reason: 'unsupported' as const, retry: undefined }
+    ? { reason: 'unsupported' as const, retry: undefined, song: undefined }
     : latest?.reason === 'song-not-found'
       ? undefined
       : latest;
   const retry = problem?.retry;
+  const song = problem?.song;
+
+  const start = (source: Parameters<typeof process>[0]) => {
+    setRefused(false);
+    setSlowFile(undefined);
+    void process(source);
+  };
   /** One file, or several pictures of pages, which are read together as one piece. */
   const importFiles = async (files: File[]) => {
-    const pictures = files.every((file) => isPicturedMusic(file.name) && !/\.pdf$/i.test(file.name));
-    if (files.length > 1 && pictures) {
-      setRefused(false);
-      setSlowFile(undefined);
-      return void process(fromPictures(files));
-    }
-    await importFile(files[0]);
-  };
-  const importFile = async (file: File) => {
-    if (isPicturedMusic(file.name)) {
-      setRefused(false);
-      setSlowFile(undefined);
-      return void process(fromPictures([file]));
-    }
+    const [file] = files;
+    if (file.name.toLowerCase().endsWith(SAVED_FILES)) return void openFile(file);
+    const pictures = files.every(({ name }) => isPicturedMusic(name) && !/\.pdf$/i.test(name));
+    if (files.length > 1 && pictures) return start(fromPictures(files));
+    if (isPicturedMusic(file.name)) return start(fromPictures([file]));
     const pace = isAudioFile(file.name) ? await speed() : 'fast';
+    if (pace === 'fast') return start(fromFile(file));
     setRefused(pace === 'none');
     setSlowFile(pace === 'slow' ? file : undefined);
-    if (pace !== 'fast') return;
-    void process(fromFile(file));
   };
-  const makeSlowly = (file: File) => {
-    setSlowFile(undefined);
-    void process({ ...fromFile(file), allowSlow: true });
-  };
+
+  const another = (appearance: 'primary' | 'secondary') => (
+    <FileButton
+      appearance={appearance}
+      size="large"
+      accept={ACCEPTED_FILES}
+      onFile={(file) => void importFiles([file])}
+      onFiles={(files) => void importFiles(files)}
+    >
+      {t('import.another')}
+    </FileButton>
+  );
+  /** A file that can be used, but not as well as it could be. Another one may be better. */
+  const question = (title: string, text: string, proceed: string, onProceed: () => void, onCancel: () => void) => (
+    <Dialog
+      title={title}
+      onCancel={onCancel}
+      actions={
+        <>
+          <Button size="large" onClick={onProceed}>
+            {proceed}
+          </Button>
+          {another('primary')}
+        </>
+      }
+    >
+      {text}
+    </Dialog>
+  );
+  const waiting = slowFile?.name ?? (refused ? undefined : hardToRead);
+
+  let panel: ReactNode = <OutputOverview />;
+  if (waiting)
+    panel = (
+      <SidePage title={t('import.source')}>
+        <p translate="no">{waiting}</p>
+      </SidePage>
+    );
+  else if (song?.step) panel = <StepsPanel step={song.step} stopped />;
 
   return (
     <AppShell
-      title={t('import.title')}
-      intro={t('import.intro')}
-      actions={
-        <FileButton appearance="quiet" accept={SAVED_FILES} onFile={(file) => void openFile(file)}>
-          {t('file.open')}
-        </FileButton>
+      title={song?.title ?? t('import.title')}
+      songTitle={Boolean(song)}
+      panel={panel}
+      bar={
+        song ? (
+          <MessageBar title={t('import.notMade', { name: song.title })}>{t('import.others')}</MessageBar>
+        ) : isPhone ? (
+          <MessageBar title={t('import.phone.title')}>{t('import.phone.text')}</MessageBar>
+        ) : (
+          <MessageBar title={t('import.tip.title')}>{t('import.tip.text')}</MessageBar>
+        )
       }
     >
-      <div className={shared.columns}>
-        <div className={styles.import}>
-          <section className={cx(shared.panel, styles.source)} aria-labelledby="source-title">
-            <header>
-              <h2 id="source-title">{t('import.source')}</h2>
-              <Badge className={styles.badge}>{t('import.formats')}</Badge>
-            </header>
-            {slowFile ? (
-              <Notice
-                title={t('import.slow.title')}
-                actions={
-                  <>
-                    <Button appearance="primary" onClick={() => makeSlowly(slowFile)}>
-                      {t('import.slow.proceed')}
-                    </Button>
-                    <FileButton
-                      appearance="secondary"
-                      accept={ACCEPTED_FILES}
-                      onFile={(f) => void importFile(f)}
-                      onFiles={(f) => void importFiles(f)}
-                    >
-                      {t('import.another')}
-                    </FileButton>
-                  </>
-                }
-              >
-                {t('import.slow.text')}
-              </Notice>
-            ) : hardToRead && !refused ? (
-              <div className={styles.hardToRead} role="status">
-                <InfoNote title={t('import.hard.title')} heading="h3">
-                  {t('import.hard.text', { name: hardToRead })}
-                </InfoNote>
-                <div className={shared.actions}>
-                  <Button appearance="primary" onClick={readAnyway}>
-                    {t('import.hard.proceed')}
-                  </Button>
-                  <FileButton
-                    appearance="secondary"
-                    accept={ACCEPTED_FILES}
-                    onFile={(f) => void importFile(f)}
-                    onFiles={(f) => void importFiles(f)}
-                  >
-                    {t('import.another')}
-                  </FileButton>
-                </div>
-              </div>
-            ) : problem ? (
-              <Notice
-                title={t(`failure.${problem.reason}.title`)}
-                actions={
-                  <>
-                    {retry && (
-                      <Button appearance="primary" onClick={() => void process(retry)}>
-                        {t('action.tryAgain')}
-                      </Button>
-                    )}
-                    <FileButton
-                      appearance={retry ? 'secondary' : 'primary'}
-                      accept={ACCEPTED_FILES}
-                      onFile={(f) => void importFile(f)}
-                      onFiles={(f) => void importFiles(f)}
-                    >
-                      {t('import.another')}
-                    </FileButton>
-                  </>
-                }
-              >
-                {t(`failure.${problem.reason}.text`)}
-              </Notice>
-            ) : (
-              <DropZone onFiles={(f) => void importFiles(f)} />
-            )}
-          </section>
-        </div>
-        <OutputOverview source={hardToRead || problem?.sheet ? 'sheet' : 'audio'} />
-      </div>
+      {problem && !waiting ? (
+        <ProblemSheet
+          title={t(`failure.${problem.reason}.title`)}
+          actions={
+            <>
+              {retry && (
+                <Button appearance="primary" size="large" onClick={() => void process(retry)}>
+                  {t('action.tryAgain')}
+                </Button>
+              )}
+              {another(retry ? 'secondary' : 'primary')}
+              {NEEDS_SAVED.has(problem.reason) && (
+                <FileButton size="large" accept={SAVED_FILES} onFile={(file) => void openFile(file)}>
+                  {t('file.open')}
+                </FileButton>
+              )}
+            </>
+          }
+        >
+          {t(`failure.${problem.reason}.text`)}
+        </ProblemSheet>
+      ) : (
+        <DropZone
+          accept={ACCEPTED_FILES}
+          onFiles={(files) => void importFiles(files)}
+          onSaved={(file) => void openFile(file)}
+        />
+      )}
+      {slowFile
+        ? question(
+            t('import.slow.title'),
+            t('import.slow.text'),
+            t('import.slow.proceed'),
+            () => start({ ...fromFile(slowFile), allowSlow: true }),
+            () => setSlowFile(undefined),
+          )
+        : waiting &&
+          question(
+            t('import.hard.title'),
+            t('import.hard.text', { name: waiting }),
+            t('import.hard.proceed'),
+            readAnyway,
+            leaveHardToRead,
+          )}
     </AppShell>
   );
 }

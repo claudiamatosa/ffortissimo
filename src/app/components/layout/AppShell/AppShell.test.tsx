@@ -3,21 +3,24 @@ import { expect, test } from 'vitest';
 import { renderInApp } from '@/test/renderInApp';
 import { AppShell } from './AppShell';
 
-test('frames a page with its title and what can be done, and names the window', () => {
+const parts = { panel: <aside>Panel</aside>, bar: <p>Bar</p> };
+
+test('frames a page with its title, and names the window', () => {
   renderInApp(
-    <AppShell title="Add music" intro="Intro" actions={<button type="button">Open</button>}>
+    <AppShell title="Add music" {...parts}>
       Content
     </AppShell>,
   );
-  expect(screen.getByRole('main')).toHaveTextContent('Content');
+  expect(screen.getByRole('main')).toHaveTextContent('ContentPanel');
+  expect(screen.getByText('Bar')).toBeInTheDocument();
+  expect(screen.getByRole('contentinfo')).toHaveTextContent('never uploaded');
   expect(screen.getByRole('heading', { level: 1, name: 'Add music' })).not.toHaveAttribute('translate');
-  expect(screen.getByRole('banner')).toContainElement(screen.getByRole('button', { name: 'Open' }));
   expect(document.title).toBe('Add music · ffortissimo');
 });
 
 test('leads back to the songs, and never translates the name of one', async () => {
   const { user, path } = renderInApp(
-    <AppShell title="Winter Song" songTitle intro="Intro">
+    <AppShell title="Winter Song" songTitle {...parts}>
       Content
     </AppShell>,
     { path: '/add' },
