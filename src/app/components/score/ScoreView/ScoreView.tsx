@@ -1,7 +1,9 @@
 import { type MouseEvent, useEffect, useEffectEvent, useRef } from 'react';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
+import { SectionPegs } from '@/app/components/playback/SectionPegs/SectionPegs';
 import scoreStyles from '@/app/components/score/score.module.css';
+import type { Section } from '@/core/score/section';
 import { cx } from '@/shared/cx';
 import { anchorAt, measureAt, measureOf } from './geometry';
 import { highlight, keepInView } from './highlight';
@@ -29,6 +31,8 @@ interface ScoreViewProps {
   beat?: number;
   /** A part that is played on repeat, as written positions in ticks. */
   marked?: { from: number; to: number };
+  /** Lets that part be changed, with a peg at each end. */
+  onSection?: (section: Section) => void;
   /** Pressing a note chooses it: where it starts, in ticks. The keyboard needs another way. */
   onChoose?: (start: number) => void;
 }
@@ -45,6 +49,7 @@ export function ScoreView({
   openAt,
   beat,
   marked,
+  onSection,
   onChoose,
 }: ScoreViewProps) {
   const { host, drawn } = useDrawnScore(musicXml, { firstBar, lastBar, zoom, centred, expectHeight });
@@ -94,6 +99,7 @@ export function ScoreView({
         <BeatMarker position={position} measures={drawn.measures} anchors={anchors} beat={beat} />
       )}
       {marked && <SectionMarks {...marked} measures={drawn.measures} />}
+      {marked && onSection && <SectionPegs {...marked} measures={drawn.measures} onChange={onSection} />}
     </div>
   );
 }

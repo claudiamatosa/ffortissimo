@@ -80,7 +80,7 @@ export function useScorePlayback() {
   );
   const levels = {
     violin: volumes.violin / 100,
-    original: accompaniment === 'original' ? volumes.recording / 100 : 0,
+    original: accompaniment.startsWith('original') ? volumes.recording / 100 : 0,
     backing: accompaniment.startsWith('backing') ? volumes.recording / 100 : 0,
     metronome: accompaniment.endsWith('metronome') ? volumes.metronome / 100 : 0,
   };
@@ -136,16 +136,6 @@ export function useScorePlayback() {
     repeat,
     /** The written positions being repeated, to mark in the score. */
     marked: heard ? { from: barStart(score, section.first), to: barStart(score, section.last + 1) } : undefined,
-    doing: t(
-      !playing
-        ? 'practice.ready'
-        : heard
-          ? 'practice.repeating'
-          : loop
-            ? 'practice.repeatingWhole'
-            : 'practice.playing',
-      { first: section.first + 1, last: section.last + 1 },
-    ),
     playFrom: (at: number) => playback.playFrom(timeAt(at)),
     goTo: (at: number) => playback.seek(timeAt(at)),
   };

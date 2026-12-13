@@ -7,7 +7,7 @@ export default { title: 'Pages/Edit/Layout/EditorWorkspace', parameters: { ...IN
 export const Default: StoryObj = {
   render: () => (
     <InSong>
-      <EditorWorkspace />
+      <EditorWorkspace title="Edit Winter Song" />
     </InSong>
   ),
 };

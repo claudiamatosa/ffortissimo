@@ -24,7 +24,7 @@ const ACCIDENTALS = [
 
 export function EditorToolbar({ editor }: { editor: ScoreEditor }) {
   const t = useT();
-  const { score, canUndo, canRedo } = useOpenProject();
+  const { score } = useOpenProject();
   const { item, note, draft } = editor;
   const at = (draft ?? item)?.start;
   const tuplet = at === undefined ? undefined : tupletAt(score, at);
@@ -42,10 +42,6 @@ export function EditorToolbar({ editor }: { editor: ScoreEditor }) {
 
   return (
     <section className={styles.editorToolbar} aria-label={t('edit.toolbar')}>
-      <div>
-        <EditorTool icon="undo" label={t('history.undo')} disabled={!canUndo} onClick={editor.undo} />
-        <EditorTool icon="redo" label={t('history.redo')} disabled={!canRedo} onClick={editor.redo} />
-      </div>
       <fieldset>
         <legend className={shared.visuallyHidden}>{t('edit.mode')}</legend>
         <EditorTool icon="cursor" label={t('edit.select')} selected={!draft} onClick={editor.stopAdding} />

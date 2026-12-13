@@ -1,3 +1,4 @@
+import { toArrange, toPractice } from './helpers';
 import { expect, test } from './test';
 
 // Uses the real models on a real song. Set SONG to the path of an audio file with clear singing.
@@ -7,28 +8,28 @@ test('makes a score with the real audio models @real', async ({ page }) => {
   await page.goto('/?engine=real#/add');
   await page.getByLabel('Choose a file').setInputFiles(process.env.SONG!);
   // Whichever comes first, so a failure is reported at once.
-  await expect(page.getByText('Ready to export').or(page.getByRole('alert'))).toBeVisible({ timeout: 14 * 60_000 });
+  await expect(page.getByText('Your song is ready').or(page.getByRole('alert'))).toBeVisible({ timeout: 14 * 60_000 });
   await expect(page.getByRole('alert')).toHaveCount(0);
   // The models' memory goes with their worker.
   expect(page.workers()).toHaveLength(0);
   await expect(
     page
-      .getByRole('img', { name: /Score preview/ })
+      .getByRole('img', { name: /^Score, measures/ })
       .locator('svg')
       .first(),
   ).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath('review.png'), fullPage: true });
-  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
+  await page.screenshot({ path: test.info().outputPath('ready.png'), fullPage: true });
+  await toPractice(page);
   await page.getByRole('slider', { name: 'Position' }).fill('60');
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.locator('[data-current]').first()).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: test.info().outputPath('practice.png') });
-  await page.getByRole('link', { name: 'Edit', exact: true }).click();
+  await toArrange(page);
   await page.locator('.vf-note').first().waitFor();
   const score = page.getByRole('application');
   while (!(await page.getByText('Selected note').isVisible())) await score.press('ArrowRight');
   await score.press('ArrowUp');
-  await expect(page.getByText('Saved in this browser')).toBeVisible();
+  await expect(page.getByText('Only in this browser')).toBeVisible();
   await page.reload();
   await expect(page.getByTestId('changes')).toHaveText('1 change');
   await page.locator('.vf-note').first().waitFor();
@@ -44,7 +45,7 @@ test('makes a score without WebGPU, after the warning @real @slow', async ({ pag
   await expect(page.getByRole('alert')).toContainText('Making the score here will be slow');
   await page.getByRole('button', { name: 'Make it anyway' }).click();
   await expect(page.getByText('This may take a long time')).toBeVisible({ timeout: 10 * 60_000 });
-  await expect(page.getByText('Ready to export').or(page.getByRole('alert'))).toBeVisible({ timeout: 85 * 60_000 });
+  await expect(page.getByText('Your song is ready').or(page.getByRole('alert'))).toBeVisible({ timeout: 85 * 60_000 });
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(page.workers()).toHaveLength(0);
 });

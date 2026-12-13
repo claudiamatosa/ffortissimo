@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
+import { SectionPegs } from '@/app/components/playback/SectionPegs/SectionPegs';
 import {
   anchorAt,
   measureAt,
@@ -20,6 +21,7 @@ import { MIDDLE_LINE, type ScoreEditor, stepFor } from '@/app/pages/edit/useScor
 import { useOpenProject } from '@/core/project/projectStore';
 import { beatAt } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
+import type { Section } from '@/core/score/section';
 import { shiftPitch, staffPlace } from '@/core/score/spelling';
 import type { Span } from '@/core/score/types';
 import shared from '@/design-system/shared.module.css';
@@ -36,6 +38,8 @@ interface EditableScoreProps {
   beatMarker?: boolean;
   /** The part that repeats, in ticks. */
   marked?: { from: number; to: number };
+  /** Changes that part, when its pegs are dragged. */
+  onSection?: (section: Section) => void;
 }
 
 /** A press that may turn into a drag. */
@@ -59,7 +63,7 @@ const STILL = 4;
 const SIDEWAYS = 14;
 
 /** The score, where notes can be chosen, dragged and placed with a pointer or the keyboard. */
-export function EditableScore({ editor, zoom, playing, beatMarker = true, marked }: EditableScoreProps) {
+export function EditableScore({ editor, zoom, playing, beatMarker = true, marked, onSection }: EditableScoreProps) {
   const t = useT();
   const text = useItemText();
   const { project, score, musicXml } = useOpenProject();
@@ -236,6 +240,7 @@ export function EditableScore({ editor, zoom, playing, beatMarker = true, marked
           </strong>
         )}
         {marked && <SectionMarks {...marked} measures={drawn.measures} />}
+        {marked && onSection && <SectionPegs {...marked} measures={drawn.measures} onChange={onSection} />}
         {beatMarker && playing !== undefined && (
           <BeatMarker position={playing} measures={drawn.measures} anchors={anchors} beat={beatAt(score, playing)} />
         )}

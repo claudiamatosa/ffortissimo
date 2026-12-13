@@ -2,7 +2,9 @@
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  height: max(520px, calc(100vh - 303px));
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
 }
 
 .options {
@@ -38,9 +40,14 @@
   min-height: 0;
 }
 
-/* The steps are above the page here, which leaves less height. */
+.side {
+  flex: none;
+  width: 280px;
+  overflow: auto;
+}
+
 @media (max-width: 1000px) {
-  .editor {
-    height: max(520px, calc(100vh - 430px));
+  .side {
+    width: 250px;
   }
 }

@@ -1,68 +1,28 @@
-import { screen, within } from '@testing-library/react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { expect, test } from 'vitest';
 import { renderInApp } from '@/test/renderInApp';
 import { AppShell } from './AppShell';
 
-const props = {
-  breadcrumb: 'Winter',
-  eyebrow: 'Step',
-  title: 'Winter Song',
-  intro: 'Intro',
-};
-
-test('frames a page with its title, action and workflow', () => {
-  renderInApp(<AppShell {...props}>Content</AppShell>);
+test('frames a page with its title and what can be done, and names the window', () => {
+  renderInApp(
+    <AppShell title="Add music" intro="Intro" actions={<button type="button">Open</button>}>
+      Content
+    </AppShell>,
+  );
   expect(screen.getByRole('main')).toHaveTextContent('Content');
-  expect(screen.getByRole('heading', { level: 1, name: 'Winter Song' })).not.toHaveAttribute('translate');
-  expect(screen.getByRole('link', { name: 'New score' })).toBeInTheDocument();
-  expect(screen.getByRole('navigation', { name: 'Workflow' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'Add music' })).not.toHaveAttribute('translate');
+  expect(screen.getByRole('banner')).toContainElement(screen.getByRole('button', { name: 'Open' }));
+  expect(document.title).toBe('Add music · ffortissimo');
 });
 
-afterEach(() => vi.unstubAllGlobals());
-
-test('leads back to the songs, and says whether the open one is saved', async () => {
+test('leads back to the songs, and never translates the name of one', async () => {
   const { user, path } = renderInApp(
-    <AppShell {...props} withSong>
+    <AppShell title="Winter Song" songTitle intro="Intro">
       Content
     </AppShell>,
-    { saving: 'blocked' },
-  );
-  expect(screen.getByRole('banner')).toContainElement(screen.getByText('Not saved'));
-  expect(screen.getByRole('alert')).toBeInTheDocument();
-  await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Your songs' }));
-  expect(path()).toBe('/');
-});
-
-test('moves saving below the title on phones', () => {
-  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
-  renderInApp(
-    <AppShell {...props} withSong>
-      Content
-    </AppShell>,
-  );
-  expect(screen.getByRole('main')).toContainElement(screen.getByRole('button', { name: 'Save file' }));
-  expect(screen.getAllByLabelText('Open a saved file')).toHaveLength(1);
-});
-
-test('never translates the name of a song', () => {
-  renderInApp(
-    <AppShell {...props} songTitle songCrumb>
-      Content
-    </AppShell>,
+    { path: '/add' },
   );
   expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('translate', 'no');
-  expect(screen.getByText('Winter')).toHaveAttribute('translate', 'no');
-});
-
-test('names the window after the page', () => {
-  renderInApp(<AppShell {...props}>Content</AppShell>);
-  expect(document.title).toBe('Winter Song · ffortissimo');
-});
-
-test('lets the keyboard skip the menu', async () => {
-  const { user } = renderInApp(<AppShell {...props}>Content</AppShell>);
-  await user.tab();
-  expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveFocus();
-  await user.keyboard('{Enter}');
-  expect(screen.getByRole('main')).toHaveFocus();
+  await user.click(screen.getByRole('link', { name: 'Your songs' }));
+  expect(path()).toBe('/');
 });

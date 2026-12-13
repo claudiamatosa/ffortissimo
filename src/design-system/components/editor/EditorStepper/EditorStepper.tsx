@@ -13,11 +13,9 @@ interface Step {
 export function EditorStepper({ label, value, less, more }: { label: string; value: string; less: Step; more: Step }) {
   return (
     <div className={styles.editorStepper}>
-      <p>
-        {label}
-        <strong>{value}</strong>
-      </p>
+      <span className={styles.name}>{label}</span>
       <EditorTool outlined {...less} />
+      <strong>{value}</strong>
       <EditorTool outlined {...more} />
     </div>
   );

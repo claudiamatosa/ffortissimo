@@ -49,3 +49,12 @@ test('closes when something else is pressed, or when a choice asks for it', asyn
   await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
   expect(sheet()).not.toBeInTheDocument();
 });
+
+test('closes with Escape where pressing a button gives it no focus, as in Safari', async () => {
+  show();
+  await userEvent.click(opener());
+  opener().blur();
+  await userEvent.keyboard('{Escape}');
+  expect(sheet()).not.toBeInTheDocument();
+  expect(opener()).toHaveFocus();
+});

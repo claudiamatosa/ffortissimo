@@ -56,49 +56,17 @@
     background: var(--surface-paper);
   }
 
-  .practiceColumns {
-    grid-template-columns: minmax(0, 1fr) 274px;
-    padding-bottom: var(--space-20);
-  }
-
-  /* The score stays in view beside a longer column of controls. */
-  @media (min-width: 701px) {
-    .practiceColumns > :first-child {
-      position: sticky;
-      top: var(--space-16);
-    }
-  }
-
   @media (max-width: 1000px) {
     .columns {
       padding-inline: var(--space-24);
-    }
-
-    .columns,
-    .practiceColumns {
       grid-template-columns: minmax(0, 1fr) 242px;
       gap: var(--space-16);
-    }
-
-    .reviewColumns {
-      grid-template-columns: minmax(0, 1fr) 304px;
-    }
-  }
-
-  /* Narrower than this, the score would have too little room beside the backing track. */
-  @media (max-width: 800px) {
-    .reviewColumns {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 
   @media (max-width: 700px) {
     .columns {
       padding-inline: var(--space-16);
-    }
-
-    .columns,
-    .practiceColumns {
       grid-template-columns: minmax(0, 1fr);
     }
   }

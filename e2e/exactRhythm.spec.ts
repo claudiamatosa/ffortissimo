@@ -1,5 +1,16 @@
 import { button, changes, panel, score } from './editor';
-import { chooseFile, openApp, recordText, saved, songRows, toSongs } from './helpers';
+import {
+  chooseFile,
+  close,
+  openApp,
+  openSetting,
+  recordText,
+  saved,
+  songRows,
+  toArrange,
+  toPractice,
+  toSongs,
+} from './helpers';
 import { expect, type Page, test } from './test';
 
 /** A triplet, an acciaccatura, and a change from 4/4 to 3/8 and back. */
@@ -23,16 +34,18 @@ test('draws triplets, grace notes and time changes as written', async ({ page })
 
 test('practises with clicks through the time changes', async ({ page }) => {
   await openWaltz(page);
-  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Metronome only' })).toBeChecked();
-  await page.getByRole('button', { name: 'Play' }).click();
+  await toPractice(page);
+  await openSetting(page, 'Sound');
+  await expect(page.getByRole('switch', { name: 'Metronome' })).toBeChecked();
+  await close(page);
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByTestId('measure')).toContainText(/Measure [2-4] of 4/, { timeout: 15_000 });
 });
 
 test('keeps a triplet whole while editing, and removes it when asked', async ({ page }) => {
   test.skip(test.info().project.name === 'phone', 'The editor needs a bigger screen.');
   await openWaltz(page);
-  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit', exact: true }).click();
+  await toArrange(page);
   await page.locator('.vf-note').first().waitFor();
   await score(page).focus();
   await page.keyboard.press('ArrowRight');
@@ -74,9 +87,9 @@ test('keeps a song with triplets in this browser', async ({ page }) => {
 
 test('marks the beats of each time signature while playing', async ({ page }) => {
   await openWaltz(page);
-  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
+  await toPractice(page);
   const beats = await recordText(page, '[data-testid=beat-marker]', 'data-beat');
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   // 4/4, two measures of 3/8, and 4/4 again.
   await expect.poll(async () => (await beats()).join(''), { timeout: 15_000 }).toMatch(/^12341231231234/);
 });

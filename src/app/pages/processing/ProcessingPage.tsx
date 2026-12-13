@@ -17,14 +17,7 @@ export function ProcessingPage() {
 
   const { source, progress, seconds, log } = job;
   return (
-    <AppShell
-      breadcrumb={source.title}
-      songCrumb
-      eyebrow={t('import.eyebrow')}
-      title={source.title}
-      songTitle
-      intro={t(job.sheet ? 'processing.readIntro' : 'processing.intro')}
-    >
+    <AppShell title={source.title} songTitle intro={t(job.sheet ? 'processing.readIntro' : 'processing.intro')}>
       <div className={shared.columns}>
         <ProcessingPanel
           details={

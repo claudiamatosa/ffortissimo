@@ -1,37 +1,42 @@
 import { changes, panel, score } from './editor';
 import {
   chooseFile,
-  download,
+  close,
+  exported,
   fixture,
   openApp,
   openForSheet,
-  reachSheetReview,
+  openSetting,
+  reachSheetReady,
   saved,
   songRows,
-  toReview,
+  toArrange,
+  toPractice,
   toSongs,
 } from './helpers';
 import { expect, test } from './test';
 
-test('opens sheet music straight on review', async ({ page }) => {
-  await reachSheetReview(page);
+test('opens sheet music straight away, ready to play', async ({ page }) => {
+  await reachSheetReady(page);
   await expect(page.getByRole('progressbar')).toHaveCount(0);
-  await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Beginner' })).toHaveCount(0);
+  await expect(page.getByText(/^Check the violin part against the page/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Level, / })).toHaveCount(0);
   await expect(page.getByRole('radio', { name: 'Original mix' })).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Piano backing' })).toBeVisible();
-  await expect(page.getByText('As read')).toBeVisible();
-  await expect(page.getByText('16 measures · 0:42 · Follow notes')).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Violin and backing' })).toBeChecked();
+  await expect(page.getByText('16 measures, 0:42')).toBeVisible();
 });
 
 test('practises with the piano and the metronome', async ({ page }) => {
-  await reachSheetReview(page);
-  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
+  await reachSheetReady(page);
+  await toPractice(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' })).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Accompaniment' }).getByRole('radio')).toHaveCount(4);
-  await expect(page.getByRole('radio', { name: 'Backing + metronome' })).toBeChecked();
+  await openSetting(page, 'Sound');
+  await expect(page.getByRole('group', { name: 'What plays with the violin' }).getByRole('radio')).toHaveCount(2);
+  await expect(page.getByRole('radio', { name: 'Backing', exact: true })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Metronome' })).toBeChecked();
+  await close(page);
   await expect(page.getByTestId('difficulty')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByTestId('measure')).toContainText(/Measure \d+ of 16 · Beat \d/);
   await expect
     .poll(async () => (await page.getByTestId('playback-time').textContent())?.startsWith('0:00'))
@@ -40,8 +45,8 @@ test('practises with the piano and the metronome', async ({ page }) => {
 
 test('edits a song from sheet music', async ({ page }) => {
   test.skip(test.info().project.name === 'phone', 'The editor needs a bigger screen.');
-  await reachSheetReview(page);
-  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit', exact: true }).click();
+  await reachSheetReady(page);
+  await toArrange(page);
   await page.locator('.vf-note').first().waitFor();
   await expect(page.getByRole('radio', { name: 'Beginner' })).toHaveCount(0);
   await score(page).focus();
@@ -54,22 +59,24 @@ test('edits a song from sheet music', async ({ page }) => {
 });
 
 test('exports the violin part and the piano backing', async ({ page }) => {
-  await reachSheetReview(page);
-  const xml = await download(page, 'Download MusicXML');
+  await reachSheetReady(page);
+  const xml = await exported(page, 'For other music apps MusicXML');
   expect(xml.bytes.toString()).toContain('<step>F</step>');
-  const backing = await download(page, /^Cleaned backing WAV$/);
+  const backing = await exported(page, 'Backing WAV');
   expect(backing.name).toMatch(/\.wav$/);
   expect(backing.bytes.length).toBeGreaterThan(44 * 1000);
 });
 
 test('offers the metronome when the music has no piano part', async ({ page }) => {
-  await reachSheetReview(page, 'violin-only.musicxml');
-  await expect(page.getByRole('heading', { name: 'Metronome' })).toBeVisible();
+  await reachSheetReady(page, 'violin-only.musicxml');
   await expect(page.getByText('This sheet music has no piano part, so there is no backing track.')).toBeVisible();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
   await expect(page.getByRole('button', { name: /WAV$/ })).toHaveCount(1);
-  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Metronome only' })).toBeChecked();
-  await expect(page.getByRole('radio', { name: 'Cleaned backing' })).toHaveCount(0);
+  await close(page);
+  await toPractice(page);
+  await openSetting(page, 'Sound');
+  await expect(page.getByRole('switch', { name: 'Metronome' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Backing', exact: true })).toHaveCount(0);
 });
 
 test('says when a file has no music, and takes another', async ({ page }) => {
@@ -81,24 +88,23 @@ test('says when a file has no music, and takes another', async ({ page }) => {
 });
 
 test('keeps a song from sheet music in this browser', async ({ page }) => {
-  await reachSheetReview(page);
+  await reachSheetReady(page);
   await saved(page);
   await page.reload();
   await toSongs(page);
   await songRows(page).getByRole('link', { name: 'Ode to Joy' }).click();
-  await toReview(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'Ode to Joy' })).toBeVisible();
-  await expect(page.getByText('As read')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Level, / })).toHaveCount(0);
 });
 
-test('reads a PDF into review, showing the reading steps', async ({ page }) => {
+test('reads a PDF, showing the reading steps', async ({ page }) => {
   await openForSheet(page, 'slow');
   await chooseFile(page, 'two-pages.pdf');
   await expect(page.getByRole('heading', { name: 'Reading your sheet music' })).toBeVisible();
   await expect(page.getByText('Get the reading tools ready')).toBeVisible();
   await expect(page.getByText(/Page \d of 2/)).toBeVisible();
   await expect(page.getByText('Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0')).toBeVisible();
-  await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
+  await expect(page.getByText(/^Check the violin part against the page/)).toBeVisible();
   // The stand-in reads Ode to Joy, whose title comes first; homr leaves the title empty, so a PDF is named after its file.
   await expect(page.getByRole('heading', { level: 1, name: 'Ode to Joy' })).toBeVisible();
 });
@@ -109,7 +115,7 @@ test('warns when a page is hard to read, then reads it anyway', async ({ page })
   await expect(page.getByRole('heading', { name: 'This page may be hard to read' })).toBeVisible();
   await expect(page.getByText(/two-pages\.pdf is small or blurry/)).toBeVisible();
   await page.getByRole('button', { name: 'Read it anyway' }).click();
-  await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
+  await expect(page.getByText(/^Check the violin part against the page/)).toBeVisible();
 });
 
 for (const [scenario, title] of [
@@ -128,7 +134,7 @@ test('reads several pictures of pages as one piece', async ({ page }) => {
   await openForSheet(page, 'slow');
   await page.getByLabel('Choose a file').setInputFiles([fixture('page-2.png'), fixture('page-1.png')]);
   await expect(page.getByText('Opened page-1.png, 2 pages')).toBeVisible();
-  await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
+  await expect(page.getByText(/^Check the violin part against the page/)).toBeVisible();
 });
 
 test('explains a page that was closed while reading, once', async ({ page }) => {
@@ -138,7 +144,7 @@ test('explains a page that was closed while reading, once', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'Reading your sheet music' })).toBeVisible();
   const left = await note();
   expect(left).not.toBeNull();
-  await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
+  await expect(page.getByText(/^Check the violin part against the page/)).toBeVisible();
   expect(await note()).toBeNull();
 
   // A phone that runs out of memory closes the page without warning it, so the note stays.
@@ -165,5 +171,5 @@ test('reads a PDF without WebGPU, with no warning', async ({ page }) => {
   await page.goto('/?sheet=slow&gpu=none#/add');
   await chooseFile(page, 'two-pages.pdf');
   await expect(page.getByRole('heading', { name: 'Reading your sheet music' })).toBeVisible();
-  await expect(page.getByText('Check the violin part against the page, then practise or export it.')).toBeVisible();
+  await expect(page.getByText(/^Check the violin part against the page/)).toBeVisible();
 });

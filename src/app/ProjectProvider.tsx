@@ -106,7 +106,7 @@ export function ProjectProvider({
       const music = readMusicXml(await source.load(new AbortController().signal), source.fileName);
       const song = sheetSong(music, source);
       setProject(song);
-      void navigate(songPath(song.id, 'review'));
+      void navigate(songPath(song.id, 'ready'));
     } catch (error) {
       console.error(error);
       const reason = reasonFor(error);
@@ -150,7 +150,7 @@ export function ProjectProvider({
         return;
       }
       setProject(song);
-      void navigate(songPath(song.id, 'review'), { replace: true });
+      void navigate(songPath(song.id, 'ready'), { replace: true });
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);
@@ -187,7 +187,7 @@ export function ProjectProvider({
       const { title, fileName } = source;
       const id = crypto.randomUUID();
       setProject({ id, title, fileName, duration, original, ...analysis, settings: DEFAULT_SETTINGS });
-      void navigate(songPath(id, 'review'), { replace: true });
+      void navigate(songPath(id, 'ready'), { replace: true });
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);
@@ -266,7 +266,7 @@ export function ProjectProvider({
       const { song } = hardToRead;
       setHardToRead(undefined);
       setProject(song);
-      void navigate(songPath(song.id, 'review'));
+      void navigate(songPath(song.id, 'ready'));
     },
     speed: () => engine.speed(),
     openFile,

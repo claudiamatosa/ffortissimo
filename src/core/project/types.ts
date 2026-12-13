@@ -3,7 +3,7 @@ import type { Stereo } from '@/core/audio/types';
 import type { BeatGrid, Difficulty, Score, SungNote } from '@/core/score/types';
 import type { ScoreHistory } from './history';
 
-export type Accompaniment = 'none' | 'original' | 'backing' | 'backing-metronome' | 'metronome';
+export type Accompaniment = 'none' | 'original' | 'original-metronome' | 'backing' | 'backing-metronome' | 'metronome';
 
 export interface PracticeSettings {
   difficulty: Difficulty;

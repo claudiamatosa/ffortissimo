@@ -1,14 +1,6 @@
 .sectionMark {
   position: absolute;
-  background: var(--surface-selected);
+  background: var(--surface-repeat);
   mix-blend-mode: multiply;
   pointer-events: none;
-}
-
-.first {
-  border-left: 3px solid var(--action-primary);
-}
-
-.last {
-  border-right: 3px solid var(--action-primary);
 }

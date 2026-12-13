@@ -1,16 +1,17 @@
 .editorStepper {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-6);
   width: 100%;
 }
 
-.editorStepper p {
+.name {
   flex: 1;
-  font: var(--type-body-compact);
+  font: var(--type-label-action);
 }
 
 .editorStepper strong {
-  display: block;
+  min-width: 40px;
   font: var(--type-label-action);
+  text-align: center;
 }

@@ -12,8 +12,10 @@ import type { Project, Recordings } from './types';
 export const FILE_ENDING = '.ffortissimo';
 export const ACCEPTED_FILES = FILE_ENDING;
 
+/** Version 6 added the metronome with the original recording. */
+const VERSION = 6;
 /** The first version that ffortissimo files have. Files from before the app had that name don't open. */
-const VERSION = 5;
+const FIRST_VERSION = 5;
 
 /** The most each part can take when unpacked. A small file can unpack to more than a computer's memory. */
 const WAV_BYTES = 44 + (LONGEST_SAVED + 1) * SAMPLE_RATE * 4;
@@ -70,7 +72,7 @@ export async function openPracticeFile(file: Blob): Promise<Project> {
     });
     const saved = JSON.parse(strFromU8(files['project.json']));
     if (saved.version > VERSION) throw new EngineError('newer-practice');
-    if (saved.version !== VERSION) throw new Error('Older version');
+    if (!(saved.version >= FIRST_VERSION)) throw new Error('Older version');
     details = readDetails(saved);
     // Songs from recordings always have both. Songs from sheet music have no original, and a backing only with a piano.
     for (const kind of ['original', 'backing'] as const) {

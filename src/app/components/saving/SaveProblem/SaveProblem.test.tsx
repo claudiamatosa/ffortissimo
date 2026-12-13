@@ -11,7 +11,7 @@ test('stays out of the way while saving works', () => {
 test('offers two ways out when the browser is full', async () => {
   const { user, store, path } = renderInApp(<SaveProblem />, { saving: 'no-space' });
   expect(screen.getByRole('alert')).toHaveTextContent('no space left');
-  await user.click(screen.getByRole('button', { name: 'Save to computer' }));
+  await user.click(screen.getByRole('button', { name: 'Save a copy' }));
   expect(store.saveFile).toHaveBeenCalledOnce();
   await user.click(screen.getByRole('link', { name: 'Choose songs to delete' }));
   expect(path()).toBe('/');

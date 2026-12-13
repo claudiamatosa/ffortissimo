@@ -41,6 +41,7 @@ test('plays at the saved volumes, with the saved tone for the violin alone', asy
   // The tracks start in this order: violin, metronome, backing.
   await waitFor(() => expect(audio.gains.map((g) => g.level)).toEqual([0.5, 0.1, 0.2]));
   expect(audio.filters).toEqual([{ strength: 6 }]);
+  await user.click(screen.getByRole('button', { name: /^Sound, / }));
   expect(screen.getByRole('slider', { name: 'Violin volume' })).toHaveValue('50');
 });
 
@@ -71,12 +72,31 @@ test('remembers the place that was reached', () => {
   expect(store.changeSettings).toHaveBeenLastCalledWith({ position: 16, measure: 8, finished: true });
 });
 
-test('can stop following the notes, and starts a new score', async () => {
-  const { user, path } = renderInApp(<PracticePage />, { open: sampleOpen(), path: '/practice' });
-  await user.click(screen.getByRole('switch', { name: 'Follow notes' }));
-  expect(screen.getByRole('switch', { name: 'Follow notes' })).not.toBeChecked();
-  await user.click(screen.getByRole('link', { name: /New score/ }));
-  expect(path()).toBe('/add');
+test('can stop following the notes', async () => {
+  const { user } = renderInApp(<PracticePage />, { open: sampleOpen(), path: '/practice' });
+  if (!screen.queryByRole('switch')) await user.click(screen.getByRole('button', { name: 'Open Playing help' }));
+  const follow = () => screen.getByRole('switch', { name: 'Follow the notes' });
+  await user.click(follow());
+  expect(follow()).not.toBeChecked();
+});
+
+test('plays, changes the speed and the metronome, and repeats from the keyboard', async () => {
+  const { user, store } = renderInApp(<PracticePage />, {
+    open: sampleOpen({ settings: settings('none') }),
+    path: '/practice',
+  });
+  await user.keyboard('-');
+  expect(store.changeSettings).toHaveBeenLastCalledWith({ speed: 119 / 120 });
+  await user.keyboard('=');
+  expect(store.changeSettings).toHaveBeenLastCalledWith({ speed: 121 / 120 });
+  await user.keyboard('m');
+  expect(store.changeSettings).toHaveBeenLastCalledWith({ accompaniment: 'metronome' });
+  await user.keyboard('r');
+  expect(screen.getByRole('button', { name: 'Repeat, Whole piece' })).toBeInTheDocument();
+  await user.keyboard('r');
+  expect(screen.getByRole('button', { name: 'Repeat, 1 to 4' })).toBeInTheDocument();
+  await user.keyboard(' ');
+  expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
 });
 
 test('copies no recording before one is heard', () => {
@@ -89,7 +109,7 @@ test('plays at the chosen speed, and shows the time that takes', async () => {
   const open = sampleOpen({ settings: { ...settings('none', 5), speed: 0.5 } });
   const { user } = renderInApp(<PracticePage />, { open, path: '/practice' });
   expect(measure()).toBe('Measure 3 of 8 · Beat 3');
-  expect(screen.getByTestId('playback-time')).toHaveTextContent('0:10 / 0:32');
+  expect(screen.getByTestId('playback-time')).toHaveTextContent('0:10 of 0:32');
   await user.click(screen.getByRole('button', { name: 'Play' }));
   await waitFor(() => expect(audio.sounding[0]?.offset).toBe(10));
 });
@@ -99,12 +119,13 @@ test('repeats a section that starts where the music is', async () => {
     open: sampleOpen({ settings: settings('none', 5) }),
     path: '/practice',
   });
+  await user.click(screen.getByRole('button', { name: 'Repeat, Off' }));
   await user.click(screen.getByRole('radio', { name: 'Section' }));
-  expect(screen.getByText('Measure 3')).toBeInTheDocument();
-  expect(screen.getByText('Measure 6')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Repeat, 3 to 6' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'End one measure earlier' }));
   await user.click(screen.getByRole('button', { name: 'Play' }));
-  expect(await screen.findByText('Repeating measures 3–5')).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'Repeat, 3 to 5' })).toBeInTheDocument();
+  await waitFor(() => expect(audio.sounding).toHaveLength(1));
   const [from, to] = audio.sounding[0].loop!;
   expect(from).toBeCloseTo(4);
   expect(to).toBeCloseTo(10, 2);
@@ -115,9 +136,10 @@ test('repeats the whole piece', async () => {
     open: sampleOpen({ settings: settings('none') }),
     path: '/practice',
   });
+  await user.click(screen.getByRole('button', { name: 'Repeat, Off' }));
   await user.click(screen.getByRole('radio', { name: 'Whole piece' }));
   await user.click(screen.getByRole('button', { name: 'Play' }));
-  expect(await screen.findByText('Repeating full score')).toBeInTheDocument();
+  await waitFor(() => expect(audio.sounding).toHaveLength(1));
   expect(audio.sounding[0].loop).toEqual([0, 16]);
 });
 
@@ -146,11 +168,10 @@ test('keeps playing when the score opens on the full screen and closes', async (
   const [playing] = audio.sounding;
   await user.click(screen.getByRole('button', { name: 'Full screen' }));
   expect(screen.getByRole('heading', { level: 1, name: 'Winter Song' })).toHaveFocus();
-  expect(screen.queryByRole('slider', { name: 'Violin volume' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Speed, / })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
-  expect(measure()).toBe('Measure 3 of 8 · Beat 3');
   await user.click(screen.getByRole('button', { name: 'Close full screen' }));
-  expect(screen.getByRole('slider', { name: 'Violin volume' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^Speed, / })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Full screen' })).toHaveFocus();
   expect(audio.sounding).toEqual([playing]);
 });

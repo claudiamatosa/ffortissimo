@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Transport } from '@/app/components/playback/Transport/Transport';
+import { PlaybackBar } from '@/app/components/playback/PlaybackBar/PlaybackBar';
 import { ScoreReader } from '@/app/pages/practice/components/score/ScoreReader/ScoreReader';
 import { IN_SONG, InSong } from '@/stories/InSong';
 import { FullScreenScore } from './FullScreenScore';
@@ -17,11 +17,11 @@ export const Default: StoryObj = {
     <InSong>
       <FullScreenScore
         onClose={nothing}
-        transport={
-          <Transport
+        bar={
+          <PlaybackBar
+            small
             playback={{ ...playback, toggle: nothing, playFrom: nothing, seek: nothing }}
             place="Measure 1 of 8 · Beat 1"
-            doing="Ready to play"
           />
         }
       >

@@ -1,5 +1,4 @@
-import { AppShell } from '@/app/components/layout/AppShell/AppShell';
-import { useSongRename } from '@/app/hooks/useSongRename';
+import { SongShell } from '@/app/components/layout/SongShell/SongShell';
 import { useOpenProject } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
 import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
@@ -10,19 +9,11 @@ export function EditPage() {
   const t = useT();
   const { project } = useOpenProject();
   const isSmall = useMediaQuery(SMALL_SCREEN);
-  const { renameButton, renameForm } = useSongRename();
+  const title = t('edit.title', { title: project.title });
+  if (!isSmall) return <EditorWorkspace title={title} />;
   return (
-    <AppShell
-      withSong
-      breadcrumb={project.title}
-      songCrumb
-      eyebrow={t('edit.eyebrow')}
-      title={t('edit.title', { title: project.title })}
-      titleForm={isSmall ? undefined : renameForm}
-      titleActions={!isSmall && renameButton}
-      intro={t(isSmall ? 'edit.introSmall' : 'edit.intro')}
-    >
-      {isSmall ? <BiggerScreenNotice /> : <EditorWorkspace />}
-    </AppShell>
+    <SongShell title={title}>
+      <BiggerScreenNotice />
+    </SongShell>
   );
 }

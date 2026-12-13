@@ -45,6 +45,28 @@
   background: var(--action-on-dark);
 }
 
+.dark:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+.dark::before {
+  border-color: var(--border-on-dark-strong);
+  background: var(--surface-dark-control);
+}
+
+.dark::after {
+  background: var(--text-on-dark-secondary);
+}
+
+.dark[aria-checked='true']::before {
+  border-color: var(--action-switch-on);
+  background: var(--action-switch-on);
+}
+
+.dark[aria-checked='true']::after {
+  background: var(--surface-panel);
+}
+
 /* High-contrast modes drop backgrounds, so the knob needs a colour of its own. */
 @media (forced-colors: active) {
   .switch::after {

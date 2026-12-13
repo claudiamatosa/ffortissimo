@@ -21,3 +21,12 @@
   justify-content: space-between;
   font: var(--type-label-small);
 }
+
+.overview > header {
+  color: var(--text-on-dark-secondary);
+}
+
+.overview > header h2,
+.overview > header p {
+  color: var(--text-on-dark);
+}

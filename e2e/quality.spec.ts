@@ -3,11 +3,14 @@ import {
   chooseFile,
   openApp,
   openForSheet,
+  openSetting,
   openWithoutGpu,
   reachEditor,
   reachPractice,
-  reachReview,
-  reachSheetReview,
+  reachReady,
+  reachSheetReady,
+  toArrange,
+  toPractice,
   toSongs,
   withSong,
 } from './helpers';
@@ -57,12 +60,12 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await chooseFile(page);
     await page.getByRole('alert').waitFor();
   },
-  review: reachReview,
-  'sheet music review': (page) => reachSheetReview(page),
-  'no piano part': (page) => reachSheetReview(page, 'violin-only.musicxml'),
+  ready: reachReady,
+  'sheet music ready': (page) => reachSheetReady(page),
+  'no piano part': (page) => reachSheetReady(page, 'violin-only.musicxml'),
   'metronome practice': async (page) => {
-    await reachSheetReview(page);
-    await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
+    await reachSheetReady(page);
+    await toPractice(page);
     await page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' }).waitFor();
   },
   'no music': async (page) => {
@@ -79,11 +82,12 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   },
   'repeating a section': async (page) => {
     await reachPractice(page);
+    await openSetting(page, 'Repeat');
     await page.getByRole('radio', { name: 'Section' }).check({ force: true });
     await page.getByRole('button', { name: 'End one measure later' }).waitFor();
   },
   songs: async (page) => {
-    await reachReview(page);
+    await reachReady(page);
     await toSongs(page);
   },
   'filtering songs': async (page) => {
@@ -111,14 +115,20 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('heading', { name: 'Interactive violin practice' }).waitFor();
   },
   'missing song': async (page) => {
-    await page.goto('/?engine=ok#/songs/missing/review');
+    await page.goto('/?engine=ok#/songs/missing/ready');
     await page.getByRole('alert').waitFor();
   },
-  'renaming in the editor': async (page) => {
-    await screens.editor(page);
-    if (test.info().project.name === 'phone') return;
-    await page.getByRole('button', { name: 'Rename northbound' }).click();
-    await page.getByLabel('Song name').waitFor();
+  speed: async (page) => {
+    await reachPractice(page);
+    await openSetting(page, 'Speed');
+  },
+  sound: async (page) => {
+    await reachPractice(page);
+    await openSetting(page, 'Sound');
+  },
+  export: async (page) => {
+    await reachPractice(page);
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
   },
   repeats: async (page) => {
     await screens.editor(page);
@@ -145,15 +155,15 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await chooseFile(page, 'exact-rhythm.musicxml');
     await page.getByRole('heading', { level: 1, name: 'Triplet Waltz' }).waitFor();
     if (test.info().project.name === 'phone') return;
-    await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit', exact: true }).click();
+    await toArrange(page);
     await page.locator('.vf-note').first().waitFor();
     await page.getByRole('application').press('ArrowRight');
     await page.getByRole('button', { name: 'Remove triplet' }).waitFor();
   },
   editor: async (page) => {
     if (test.info().project.name !== 'phone') return chooseFirstNote(page);
-    await reachReview(page);
-    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    await reachReady(page);
+    await toArrange(page);
     await page.getByText('Editing needs a bigger screen').waitFor();
   },
 };
@@ -178,10 +188,12 @@ test('header fits at every width', async ({ page }) => {
     const isCut = () =>
       page.evaluate(() => {
         const header = document.querySelector('header')!;
-        const crumb = header.querySelector('nav')!.getBoundingClientRect();
-        const actions = header.querySelector(':scope > div')!.getBoundingClientRect();
-        const name = header.querySelector('strong')!.getBoundingClientRect();
-        const overlaps = crumb.right > actions.left && crumb.bottom > actions.top && crumb.top < actions.bottom;
+        const name = header.querySelector('h1')!.getBoundingClientRect();
+        const modes = header.querySelector('nav')!.getBoundingClientRect();
+        const buttons = [...header.querySelectorAll('button')].map((button) => button.getBoundingClientRect());
+        const actions = Math.min(...buttons.filter(({ width }) => width > 0).map(({ left }) => left));
+        // Phones have the modes under More.
+        const overlaps = modes.width > 0 ? name.right > modes.left || modes.right > actions : name.right > actions;
         return document.documentElement.scrollWidth > innerWidth || overlaps || name.width < 40;
       });
     await expect.poll(isCut, { message: `${width} pixels wide` }).toBe(false);
@@ -191,14 +203,14 @@ test('header fits at every width', async ({ page }) => {
 test('can be used with the keyboard alone', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Phones have no keyboard');
   await reachPractice(page);
-  await page.getByRole('button', { name: 'Play' }).focus();
+  await page.getByRole('button', { name: 'Play', exact: true }).focus();
   await page.keyboard.press('Space');
   await expect(page.getByRole('button', { name: 'Pause' })).toBeFocused();
 });
 
 test('everything a finger presses is big enough', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'Needs a touch screen');
-  for (const name of ['import', 'review', 'editor', 'practice', 'full screen', 'repeating a section', 'songs']) {
+  for (const name of ['import', 'ready', 'editor', 'practice', 'full screen', 'repeating a section', 'songs']) {
     await screens[name](page);
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('a, button, input[type=file] + label, input[type=radio] + span')]
@@ -226,6 +238,8 @@ test('moves focus to each new page, and never behind the playback bar', async ({
     const hidden = await page.evaluate(() => {
       const bar = document.querySelector('section[aria-label=Playback]')!;
       const focused = document.activeElement!;
+      // What is below the bar can't be behind it.
+      if (!document.querySelector('main')!.contains(focused)) return '';
       const box = focused.getBoundingClientRect();
       const isTall = box.height > innerHeight / 2;
       return !bar.contains(focused) && !isTall && box.height > 0 && box.bottom > bar.getBoundingClientRect().top + 1
@@ -246,7 +260,7 @@ test('text is never smaller than 15 pixels, and fits at every width', async ({ p
         ),
       ].map((e) => Number.parseFloat(getComputedStyle(e).fontSize)),
     );
-  for (const open of [reachReview, reachEditor, reachPractice]) {
+  for (const open of [reachReady, reachEditor, reachPractice]) {
     await open(page);
     for (const width of [1199, 1200, 1440, 2560]) {
       await page.setViewportSize({ width, height: 960 });

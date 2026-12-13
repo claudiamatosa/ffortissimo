@@ -51,7 +51,14 @@ const LOUDNESSES: Loudness[] = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
 const SPANS: Span[] = ['slur', 'crescendo', 'diminuendo'];
 const FINGERS: Finger[] = [0, 1, 2, 3, 4];
 const ALTERS: Alter[] = [-1, 0, 1];
-const ACCOMPANIMENTS: Accompaniment[] = ['none', 'original', 'backing', 'backing-metronome', 'metronome'];
+const ACCOMPANIMENTS: Accompaniment[] = [
+  'none',
+  'original',
+  'original-metronome',
+  'backing',
+  'backing-metronome',
+  'metronome',
+];
 const SIGNS: MeasureSign[] = [
   'repeat-start',
   'repeat-end',

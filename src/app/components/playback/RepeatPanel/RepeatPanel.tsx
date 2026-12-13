@@ -1,11 +1,11 @@
+import { Setting } from '@/app/components/playback/Setting/Setting';
 import type { Repeat } from '@/app/hooks/useScorePlayback';
 import { useOpenProject } from '@/core/project/projectStore';
 import type { Section } from '@/core/score/section';
 import { EditorStepper } from '@/design-system/components/editor/EditorStepper/EditorStepper';
 import { Choice } from '@/design-system/components/forms/Choice/Choice';
-import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
-import { cx } from '@/shared/cx';
+import styles from './RepeatPanel.module.css';
 
 const CHOICES = ['off', 'whole', 'section'] as const;
 
@@ -16,21 +16,21 @@ export function RepeatPanel({ repeat }: { repeat: Repeat }) {
   const { kind, section, choose, changeSection } = repeat;
   const { first, last } = section;
   const step = (change: Partial<Section>) => () => changeSection({ ...section, ...change });
+  const value = kind === 'section' ? t('repeat.range', { first: first + 1, last: last + 1 }) : t(`repeat.${kind}`);
   return (
-    <section className={cx(shared.panel, shared.controls)}>
-      <h2>{t('repeat.title')}</h2>
+    <Setting name={t('repeat.title')} value={value}>
       <Choice
         label={t('repeat.title')}
-        layout="list"
+        layout="menu"
         options={CHOICES.map((value) => ({ value, label: t(`repeat.${value}`) }))}
         value={kind}
         onChange={choose}
       />
       {kind === 'section' && (
-        <>
+        <div className={styles.section}>
           <EditorStepper
             label={t('repeat.first')}
-            value={t('repeat.measure', { measure: first + 1 })}
+            value={String(first + 1)}
             less={{
               icon: 'minus',
               label: t('repeat.firstEarlier'),
@@ -46,7 +46,7 @@ export function RepeatPanel({ repeat }: { repeat: Repeat }) {
           />
           <EditorStepper
             label={t('repeat.last')}
-            value={t('repeat.measure', { measure: last + 1 })}
+            value={String(last + 1)}
             less={{
               icon: 'minus',
               label: t('repeat.lastEarlier'),
@@ -61,8 +61,8 @@ export function RepeatPanel({ repeat }: { repeat: Repeat }) {
             }}
           />
           <p>{t('repeat.hint')}</p>
-        </>
+        </div>
       )}
-    </section>
+    </Setting>
   );
 }

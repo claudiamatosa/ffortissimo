@@ -1,0 +1,19 @@
+.speed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-8) var(--space-12);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.speed output {
+  display: grid;
+  justify-items: center;
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+}
+
+.speed strong {
+  font: var(--type-heading-score);
+  color: var(--text-primary);
+}

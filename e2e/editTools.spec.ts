@@ -1,5 +1,5 @@
 import { button, changes, note, panel, score } from './editor';
-import { download, reachEditor, toReview } from './helpers';
+import { close, exported, openSetting, reachEditor, toPractice } from './helpers';
 import { expect, type Page, test } from './test';
 
 const isOn = (page: Page, name: string) => expect(button(page, name)).toHaveAttribute('aria-pressed', 'true');
@@ -141,16 +141,18 @@ test('drags the end of a slur to another note', async ({ page }) => {
   await choose(page);
   await page.getByRole('tab', { name: 'Symbols' }).click();
   await button(page, 'Slur').click();
-  await expect(panel(page)).toContainText('Slur ends onMeasure 1 · Beat 2');
+  await expect(panel(page)).toContainText(/Slur ends on\s*Measure 1 · Beat 2/);
+  // Waits until the score has settled, as a new slur draws it again.
+  await page.getByTestId('span-handle').hover();
   const handle = (await page.getByTestId('span-handle').boundingBox())!;
   const to = await note(page, 3);
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
   await page.mouse.move(to.x, handle.y, { steps: 5 });
   await page.mouse.up();
-  await expect(panel(page)).toContainText('Slur ends onMeasure 1 · Beat 4');
+  await expect(panel(page)).toContainText(/Slur ends on\s*Measure 1 · Beat 4/);
   await button(page, 'End earlier').click();
-  await expect(panel(page)).toContainText('Slur ends onMeasure 1 · Beat 3');
+  await expect(panel(page)).toContainText(/Slur ends on\s*Measure 1 · Beat 3/);
 });
 
 test('adds notes and rests of any length with the keyboard alone', async ({ page }) => {
@@ -240,11 +242,12 @@ test('plays jumps and a coda in the order they are written', async ({ page }) =>
   await choose(page, 4);
   await expect(panel(page)).toContainText('Measure 3');
   await button(page, 'Coda').click();
-  await toReview(page);
-  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
-  await page.getByRole('switch', { name: 'Match backing to score' }).click();
+  await toPractice(page);
+  await openSetting(page, 'Sound');
+  await page.getByRole('switch', { name: 'Match the score' }).click();
+  await close(page);
   // Measures 1, 2, 1 again, then 3 to the end: one measure, or two seconds, more than the recording.
-  await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:14$/);
+  await expect(page.getByTestId('playback-time')).toHaveText(/of 0:14$/);
   await page.getByRole('slider', { name: 'Position' }).fill('4.5');
   await expect(page.getByTestId('measure')).toContainText('Measure 1 of');
   await page.getByRole('slider', { name: 'Position' }).fill('6.5');
@@ -268,7 +271,6 @@ test('exports the notes as they were changed', async ({ page }) => {
   await reachEditor(page);
   await choose(page);
   await button(page, 'Sharp').click();
-  await toReview(page);
-  const xml = (await download(page, 'Download MusicXML')).bytes.toString();
+  const xml = (await exported(page, 'For other music apps MusicXML')).bytes.toString();
   expect(xml).toContain('<pitch><step>G</step><alter>1</alter><octave>4</octave></pitch>');
 });

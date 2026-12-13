@@ -1,9 +1,8 @@
 .bar {
-  position: fixed;
+  position: sticky;
   z-index: 6;
-  right: 0;
   bottom: 0;
-  left: 0;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -19,10 +18,17 @@
   outline-color: var(--focus-ring-on-dark);
 }
 
+/* One line high, so that the shortcuts with no room wrap out of sight, each of them whole. */
 .shortcuts {
   display: flex;
-  gap: var(--space-28);
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--space-12) var(--space-28);
+  height: 24px;
   margin: 0;
+  overflow: hidden;
+  line-height: 24px;
+  white-space: nowrap;
 }
 
 .shortcuts div {
@@ -40,6 +46,7 @@
 }
 
 .about {
+  flex: none;
   margin-left: auto;
 }
 

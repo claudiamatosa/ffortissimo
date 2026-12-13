@@ -5,9 +5,7 @@ import { DownloadRow } from './DownloadRow';
 
 test('says what it downloads and in which format', async () => {
   const onClick = vi.fn();
-  const { user } = renderInApp(
-    <DownloadRow label="Metronome only" name="Metronome only WAV" primary onClick={onClick} />,
-  );
+  const { user } = renderInApp(<DownloadRow label="Metronome only" format="WAV" onClick={onClick} />);
   await user.click(screen.getByRole('button', { name: 'Metronome only WAV' }));
   expect(onClick).toHaveBeenCalledOnce();
 });

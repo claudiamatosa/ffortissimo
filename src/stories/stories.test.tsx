@@ -15,19 +15,21 @@ const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/'));
 /** Shown in the stories of the parts they belong to, or too small for one. */
 const WITHOUT = new Set([
   'AudioTools',
+  'BackToSongs',
   'DraftRest',
   'ExcerptLine',
   'ExcerptNote',
   'ExcerptSign',
   'KeyboardHelp',
-  'NewScoreLink',
-  'OutputPanel',
+  'ModeTabs',
   'ScoreDraft',
   'ScorePaper',
-  'SidePanels',
+  'ShowSwitches',
+  'SongShell',
   'SortHeading',
-  'SourceFile',
+  'SoundSlider',
   'SpanHandle',
+  'UndoRedo',
 ]);
 
 setProjectAnnotations(preview);

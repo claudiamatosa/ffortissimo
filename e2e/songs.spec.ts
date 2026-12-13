@@ -1,19 +1,22 @@
 import { strToU8, zipSync } from 'fflate';
 import { MODELS } from '../src/core/engine/models';
 import {
+  addAnother,
   chooseFile,
+  chooseLevel,
   download,
+  exported,
   keepsWav,
   keptRecordings,
   likeness,
   openApp,
   reachPractice,
-  reachReview,
+  reachReady,
   SAVE_FILE,
   saved,
   shrunk,
   songRows,
-  toReview,
+  toReady,
   toSongs,
   withSong,
 } from './helpers';
@@ -23,25 +26,25 @@ const importTitle = 'Make a violin score';
 const welcomeTitle = 'Interactive violin practice';
 
 test('opens the same song after a refresh', async ({ page }) => {
-  await reachReview(page);
-  await page.getByRole('radio', { name: 'Expert' }).check({ force: true });
+  await reachReady(page);
+  await chooseLevel(page, 'Expert');
   await saved(page);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Expert' })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Level, Expert' })).toBeVisible();
 });
 
 test('keeps every backing track, in the browser and in saved files', async ({ page, browserName }) => {
   const tracks = async (page: Page) => {
     const files = [];
-    for (const name of ['Cleaned backing WAV', 'Backing + metronome WAV', 'Metronome only WAV'])
-      files.push((await download(page, name)).bytes);
+    for (const name of ['Backing WAV', 'Backing and metronome WAV', 'Metronome only WAV'])
+      files.push((await exported(page, name)).bytes);
     return files;
   };
   const expectSame = (after: Buffer[]) => {
     for (const [i, bytes] of after.entries()) expect(likeness(bytes, before[i]), `track ${i}`).toBeGreaterThan(0.99);
   };
-  await reachReview(page);
+  await reachReady(page);
   const before = await tracks(page);
   await shrunk(page, browserName);
   await page.reload();
@@ -59,11 +62,11 @@ test('keeps every backing track, in the browser and in saved files', async ({ pa
   await page
     .getByLabel('Open a saved file')
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
-  await toReview(page);
+  await toReady(page);
   expectSame(await tracks(page));
   await shrunk(page, browserName);
   await page.getByRole('radio', { name: 'Original mix' }).check({ force: true });
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByTestId('playback-time')).not.toHaveText(/^0:00/);
 });
 
@@ -123,24 +126,26 @@ test('makes a song in WAV smaller when it is opened, with the sound at the same 
     for (const [i, { bytes }] of (await keptRecordings(page)).entries())
       expect(bytes).toBeLessThan(before[i].bytes / 5);
   await page.reload();
-  await toReview(page);
-  const { bytes } = await download(page, 'Cleaned backing WAV');
+  await toReady(page);
+  const { bytes } = await exported(page, 'Backing WAV');
   let first = 44;
   while (Math.abs(bytes.readInt16LE(first)) < 3000) first += 4;
   // Within a thousandth of a second.
   expect(Math.abs((first - 44) / 4 - BEEP_AT)).toBeLessThan(44);
 });
 
-test('renames a song from its review page', async ({ page }) => {
-  await reachReview(page);
-  await page.getByRole('button', { name: 'Rename northbound' }).click();
+test('renames a song, also in the name of the file', async ({ page }) => {
+  await reachReady(page);
+  await saved(page);
+  await toSongs(page);
+  await withSong(page, 'northbound', 'Rename');
   await page.getByLabel('Song name').fill('Slow version');
   await page.getByRole('button', { name: 'Save name' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Slow version' })).toBeVisible();
-  await saved(page);
+  await songRows(page).getByRole('link', { name: 'Slow version' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice Slow version' })).toBeVisible();
   expect((await download(page, SAVE_FILE)).name).toBe('slow-version.ffortissimo');
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Slow version' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice Slow version' })).toBeVisible();
 });
 
 test('remembers the place in a practice', async ({ page }) => {
@@ -152,10 +157,10 @@ test('remembers the place in a practice', async ({ page }) => {
 });
 
 test('opens, renames and deletes earlier songs', async ({ page }) => {
-  await reachReview(page);
-  await page.getByRole('link', { name: 'New score' }).click();
+  await reachReady(page);
+  await addAnother(page);
   await chooseFile(page, 'tone.wav');
-  await expect(page.getByText('Ready to export')).toBeVisible();
+  await expect(page.getByText('Your song is ready')).toBeVisible();
   await toSongs(page);
   const songs = songRows(page);
   await expect(songs).toHaveCount(2);
@@ -185,7 +190,7 @@ test('opens, renames and deletes earlier songs', async ({ page }) => {
 });
 
 test('continues a recent song from the first page', async ({ page }) => {
-  await reachReview(page);
+  await reachReady(page);
   await saved(page);
   await page.goto('/?engine=ok');
   await page.getByRole('region', { name: 'Recent songs' }).getByRole('link', { name: 'northbound' }).click();
@@ -198,7 +203,7 @@ test('finds, filters and sorts songs, and says where practice stopped', async ({
   await saved(page);
   await openApp(page);
   await chooseFile(page, 'ode-to-joy.musicxml');
-  await expect(page.getByText('Ready to export')).toBeVisible();
+  await expect(page.getByText('Your song is ready')).toBeVisible();
   await saved(page);
   await toSongs(page);
   const songs = songRows(page);
@@ -222,7 +227,7 @@ test('finds, filters and sorts songs, and says where practice stopped', async ({
 });
 
 test('saves a copy from the list, and adds music from the keyboard', async ({ page, isMobile }) => {
-  await reachReview(page);
+  await reachReady(page);
   await saved(page);
   await toSongs(page);
   const started = page.waitForEvent('download');
@@ -246,9 +251,9 @@ test.describe('with a full disk', { tag: '@chrome' }, () => {
   test.use({ expectedErrors: /^QuotaExceededError: Full/ });
 
   test('says when there is no room, and saves once there is', async ({ page }) => {
-    await reachReview(page);
+    await reachReady(page);
     await saved(page);
-    await page.getByRole('link', { name: 'New score' }).click();
+    await addAnother(page);
     await page.evaluate(() => {
       const { put } = IDBObjectStore.prototype;
       Object.assign(window, { makeRoom: () => Object.assign(IDBObjectStore.prototype, { put }) });
@@ -279,39 +284,35 @@ test.describe('with storage turned off', { tag: '@chrome' }, () => {
     await openApp(page);
     await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
     await chooseFile(page);
-    await expect(page.getByText('Ready to export')).toBeVisible();
+    await expect(page.getByText('Your song is ready')).toBeVisible();
     await expect(page.getByRole('alert')).toContainText('Songs can’t be kept in this browser');
   });
 });
 
 test('keeps the name when renaming is cancelled or left empty', async ({ page }) => {
-  await reachReview(page);
-  const rename = page.getByRole('button', { name: 'Rename northbound' });
+  await reachReady(page);
+  await saved(page);
+  await toSongs(page);
   const name = page.getByLabel('Song name');
+  const menu = page.getByRole('button', { name: 'More for northbound' });
   for (const cancel of [
     () => page.keyboard.press('Escape'),
     () => page.getByRole('button', { name: 'Cancel' }).click(),
   ]) {
-    await rename.click();
+    await withSong(page, 'northbound', 'Rename');
     await expect(name).toBeFocused();
     await name.fill('Another');
     await cancel();
-    await expect(rename).toBeFocused();
+    await expect(menu).toBeFocused();
   }
-  await rename.click();
+  await withSong(page, 'northbound', 'Rename');
   await name.fill('   ');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
-
-  await toSongs(page);
-  await withSong(page, 'northbound', 'Rename');
-  await expect(name).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'More for northbound' })).toBeFocused();
+  await expect(songRows(page).getByRole('link', { name: 'northbound' })).toBeVisible();
 });
 
 test('says when each song was open last', async ({ page }) => {
-  await reachReview(page);
+  await reachReady(page);
   await saved(page);
   const DAY = 86_400_000;
   for (const [days, words] of [
@@ -341,18 +342,18 @@ test('removes the downloaded audio tools', async ({ page }) => {
 });
 
 test('shows two songs without mixing them up', async ({ page }) => {
-  await reachReview(page);
-  await page.getByRole('radio', { name: 'Expert' }).check({ force: true });
+  await reachReady(page);
+  await chooseLevel(page, 'Expert');
   await saved(page);
   const first = page.url();
-  await page.getByRole('link', { name: 'New score' }).click();
+  await addAnother(page);
   await chooseFile(page, 'tone.wav');
   await expect(page.getByRole('heading', { level: 1, name: 'tone' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Beginner' })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Level, Beginner' })).toBeVisible();
   await saved(page);
   await page.goto(first);
   await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Expert' })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Level, Expert' })).toBeVisible();
 });
 
 test.describe('with a song that could not be saved', { tag: '@chrome' }, () => {
@@ -369,10 +370,10 @@ test.describe('with a song that could not be saved', { tag: '@chrome' }, () => {
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('Songs can’t be kept in this browser');
     const started = page.waitForEvent('download');
-    await alert.getByRole('button', { name: 'Save to computer' }).click();
+    await alert.getByRole('button', { name: 'Save a copy' }).click();
     expect((await started).suggestedFilename()).toBe('northbound.ffortissimo');
 
-    await page.getByRole('link', { name: 'New score' }).click();
+    await addAnother(page);
     const questions: string[] = [];
     page.once('dialog', (dialog) => {
       questions.push(dialog.message());

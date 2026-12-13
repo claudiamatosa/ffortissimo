@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { EditorTool } from '@/design-system/components/editor/EditorTool/EditorTool';
+import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import { useT } from '@/i18n/useT';
 import styles from './FullScreenBar.module.css';
 
@@ -14,7 +14,9 @@ export function FullScreenBar({ title, onClose }: { title: string; onClose: () =
       <h1 ref={name} tabIndex={-1} className={styles.name} translate="no">
         {title}
       </h1>
-      <EditorTool outlined icon="close" label={t('practice.closeFullScreen')} onClick={onClose} />
+      <button type="button" aria-label={t('practice.closeFullScreen')} onClick={onClose}>
+        <Icon name="close" />
+      </button>
     </header>
   );
 }

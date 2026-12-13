@@ -47,7 +47,7 @@ Committing runs Biome on the staged files. If it stops a commit, `npm run format
 - `pages/songs` lists saved songs, to open, rename or delete.
 - `pages/import` opens an audio file.
 - `pages/processing` shows progress while the score is made.
-- `pages/review` previews, compares and exports.
+- `pages/ready` shows a new song, with an excerpt to listen to.
 - `pages/edit` changes the notes and adds rests and symbols, on tablets and computers.
 - `pages/practice` plays the written part and follows it, at any speed, from any note, or on repeat.
 

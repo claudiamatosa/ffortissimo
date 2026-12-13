@@ -1,0 +1,90 @@
+.ready {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: 320px;
+  overflow: auto;
+  padding: var(--space-20);
+  border-radius: var(--radius-10);
+  background: var(--surface-panel);
+  color: var(--text-on-dark);
+}
+
+.ready :focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+.ready h2 {
+  font: var(--type-heading-section);
+  color: var(--text-on-dark-heading);
+}
+
+.ready h3 {
+  padding-top: var(--space-14);
+  border-top: 1px solid var(--border-on-dark);
+  font: var(--type-label-small);
+  color: var(--text-on-dark-heading);
+}
+
+.ready dl {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.ready dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.ready dt {
+  color: var(--text-on-dark-secondary);
+}
+
+.ready dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: var(--type-label-action);
+  text-align: right;
+}
+
+.ready > p {
+  font: var(--type-body-compact);
+  color: var(--text-on-dark-secondary);
+}
+
+.next {
+  display: grid;
+  gap: var(--space-8);
+  margin-top: auto;
+  padding-top: var(--space-12);
+}
+
+.next > a {
+  min-height: 48px;
+}
+
+@media (max-width: 700px) {
+  .ready {
+    width: auto;
+    overflow: visible;
+  }
+
+  /* Stays in view while the rest scrolls. */
+  .next {
+    position: sticky;
+    bottom: 0;
+    padding-bottom: var(--space-10);
+    /* Covers the faint line that browsers leave around what stays in view. */
+    box-shadow: 0 0 0 1px var(--surface-panel);
+    background: var(--surface-panel);
+  }
+
+  /* Arranging needs a bigger screen. */
+  .next .arrange {
+    display: none;
+  }
+}

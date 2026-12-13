@@ -9,7 +9,7 @@ const tool = (name: string) => screen.getByRole('button', { name });
 
 test('has nothing to change until something is selected', () => {
   setUp();
-  for (const name of ['Undo', 'Redo', 'Quarter note', 'Dotted', 'Sharp', 'Tie to next note', 'Delete'])
+  for (const name of ['Quarter note', 'Dotted', 'Sharp', 'Tie to next note', 'Delete'])
     expect(tool(name)).toBeDisabled();
   expect(tool('Select')).toHaveAttribute('aria-pressed', 'true');
 });

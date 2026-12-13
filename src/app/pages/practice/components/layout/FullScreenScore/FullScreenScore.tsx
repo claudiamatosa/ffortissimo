@@ -9,12 +9,12 @@ import styles from './FullScreenScore.module.css';
 interface FullScreenScoreProps {
   onClose: () => void;
   /** Stays at the bottom. */
-  transport: ReactNode;
+  bar: ReactNode;
   children: ReactNode;
 }
 
 /** Takes the place of the practice page to play along with, such as from a music stand. */
-export function FullScreenScore({ onClose, transport, children }: FullScreenScoreProps) {
+export function FullScreenScore({ onClose, bar, children }: FullScreenScoreProps) {
   const t = useT();
   const { title } = useOpenProject().project;
   useWindowTitle(t('practice.title', { title }));
@@ -24,7 +24,7 @@ export function FullScreenScore({ onClose, transport, children }: FullScreenScor
       <FullScreenBar title={title} onClose={onClose} />
       <main className={styles.main}>
         {children}
-        {transport}
+        {bar}
       </main>
     </div>
   );

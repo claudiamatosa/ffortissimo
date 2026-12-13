@@ -38,7 +38,7 @@ test('goes to import when nothing is being processed', async () => {
   expect(location.hash).toBe('#/add');
 });
 
-test.each(['review', 'edit', 'practice'])('explains when the song at /songs/…/%s is not here', async (page) => {
+test.each(['ready', 'edit', 'practice'])('explains when the song at /songs/…/%s is not here', async (page) => {
   visit(`/songs/gone/${page}`);
   expect(await screen.findByRole('alert')).toHaveTextContent('That song isn’t in this browser');
   expect(location.hash).toBe('#/');

@@ -1,5 +1,5 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { chooseFile, download, fixture, openApp, reachReview, SAVE_FILE } from './helpers';
+import { addAnother, chooseFile, download, exported, fixture, openApp, reachReady, SAVE_FILE } from './helpers';
 import { expect, type Page, test } from './test';
 
 const openSaved = (page: Page, bytes: Uint8Array) =>
@@ -40,13 +40,13 @@ test('shows code in a song’s name as plain words', async ({ page }) => {
     .getByLabel('Choose a file')
     .setInputFiles({ name: `${name}.mp3`, mimeType: 'audio/mpeg', buffer: readFileSync(fixture('northbound.mp3')) });
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-  const xml = (await download(page, 'Download MusicXML')).bytes.toString();
+  const xml = (await exported(page, 'For other music apps MusicXML')).bytes.toString();
   expect(xml).not.toContain('<img');
-  expect((await download(page, 'Download PDF')).name).toBe('img-src-x-onerror-alert-1-beginner.pdf');
+  expect((await exported(page, 'To print PDF')).name).toBe('img-src-x-onerror-alert-1-beginner.pdf');
 });
 
 test('refuses saved files that were tampered with, and keeps working', async ({ page }) => {
-  await reachReview(page);
+  await reachReady(page);
   const { bytes } = await download(page, SAVE_FILE);
   const files = unzipSync(new Uint8Array(bytes));
   const details = JSON.parse(strFromU8(files['project.json']));
@@ -83,8 +83,8 @@ test('accepts a good song after a bad one', async ({ page }) => {
   await openSaved(page, strToU8('not a zip'));
   await expect(page.getByRole('alert')).toBeVisible();
   await page.getByLabel('Choose another file').setInputFiles(fixture('tone.wav'));
-  await expect(page.getByText('Ready to export')).toBeVisible();
-  await page.getByRole('link', { name: 'New score' }).click();
+  await expect(page.getByText('Your song is ready')).toBeVisible();
+  await addAnother(page);
   await chooseFile(page);
   await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
 });

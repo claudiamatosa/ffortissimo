@@ -9,6 +9,9 @@ interface OpenerProps {
   buttonClass?: string;
   buttonRef?: Ref<HTMLButtonElement>;
   sheetClass?: string;
+  className?: string;
+  /** Opens above its button, and as wide, as the settings on the playback bar do. */
+  up?: boolean;
   /** What opens. `close` is for choices that finish it. */
   children: (close: () => void) => ReactNode;
 }
@@ -20,10 +23,19 @@ const EDGE = 68;
  * A button that grows into a sheet: the two share one surface, with no gap. The sheet opens above the button where
  * there is no room below.
  */
-export function Opener({ name, button, buttonClass, buttonRef, sheetClass, children }: OpenerProps) {
+export function Opener({
+  name,
+  button,
+  buttonClass,
+  buttonRef,
+  sheetClass,
+  className,
+  up = false,
+  children,
+}: OpenerProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [above, setAbove] = useState(false);
+  const [above, setAbove] = useState(up);
   const [room, setRoom] = useState<number>();
   const whole = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLFieldSetElement>(null);
@@ -33,31 +45,35 @@ export function Opener({ name, button, buttonClass, buttonRef, sheetClass, child
     const { top, bottom } = whole.current!.getBoundingClientRect();
     const height = sheet.current!.scrollHeight;
     const below = window.innerHeight - bottom - EDGE;
-    const isAbove = height > below && top - EDGE > below;
+    const isAbove = up || (height > below && top - EDGE > below);
     setAbove(isAbove);
     setRoom(isAbove ? top - EDGE : below);
-  }, [open]);
+  }, [open, up]);
 
   useEffect(() => {
     if (!open) return;
     const pressed = (event: PointerEvent) => {
       if (!whole.current!.contains(event.target as Node)) setOpen(false);
     };
+    // On the whole page, because Safari gives a pressed button no focus, and first, so that nothing else closes too.
+    const escaped = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      setOpen(false);
+      whole.current!.querySelector('button')!.focus();
+    };
     document.addEventListener('pointerdown', pressed);
-    return () => document.removeEventListener('pointerdown', pressed);
+    document.addEventListener('keydown', escaped, true);
+    return () => {
+      document.removeEventListener('pointerdown', pressed);
+      document.removeEventListener('keydown', escaped, true);
+    };
   }, [open]);
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/noNoninteractiveElementInteractions: Escape closes it from anything inside.
     <div
       ref={whole}
-      className={cx(styles.opener, open && styles.open, above && styles.above)}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !open) return;
-        event.stopPropagation();
-        setOpen(false);
-        whole.current!.querySelector('button')!.focus();
-      }}
+      className={cx(styles.opener, up && styles.up, open && styles.open, above && styles.above, className)}
     >
       <button
         ref={buttonRef}

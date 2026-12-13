@@ -1,19 +1,22 @@
+import { cx } from '@/shared/cx';
 import styles from './Switch.module.css';
 
 interface SwitchProps {
   on: boolean;
   /** The ID of the text that names it. */
   labelledBy: string;
+  /** What it is on, as named in Figma. */
+  surface?: 'paper' | 'dark';
   onChange: (on: boolean) => void;
 }
 
 /** Turns something on or off. */
-export function Switch({ on, labelledBy, onChange }: SwitchProps) {
+export function Switch({ on, labelledBy, surface = 'paper', onChange }: SwitchProps) {
   return (
     <button
       type="button"
       role="switch"
-      className={styles.switch}
+      className={cx(styles.switch, surface === 'dark' && styles.dark)}
       aria-checked={on}
       aria-labelledby={labelledBy}
       onClick={() => onChange(!on)}

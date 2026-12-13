@@ -56,6 +56,14 @@ test('rejects files from before the app was called ffortissimo', async () => {
   expect(ACCEPTED_FILES).toBe('.ffortissimo');
 });
 
+test('opens files from before the metronome could play with the original', async () => {
+  const { strFromU8, strToU8, unzipSync, zipSync } = await import('fflate');
+  const files = unzipSync(new Uint8Array(await savePracticeFile(project).arrayBuffer()));
+  const details = { ...JSON.parse(strFromU8(files['project.json'])), version: 5 };
+  const old = new Blob([zipSync({ ...files, 'project.json': strToU8(JSON.stringify(details)) })]);
+  expect((await openPracticeFile(old)).title).toBe('Northbound');
+});
+
 test('rejects a practice file without its audio', async () => {
   const { zipSync, strToU8 } = await import('fflate');
   const blob = new Blob([zipSync({ 'project.json': strToU8('{"version":5}') })]);
@@ -123,7 +131,7 @@ test('saves and opens a song from sheet music, with and without a piano part', a
 test('rejects a song from a recording without its recording', async () => {
   const { strFromU8, unzipSync, zipSync } = await import('fflate');
   const { 'original.wav': _, ...files } = unzipSync(new Uint8Array(await savePracticeFile(project).arrayBuffer()));
-  expect(strFromU8(files['project.json'])).toContain('"version":5');
+  expect(strFromU8(files['project.json'])).toContain('"version":6');
   await expect(openPracticeFile(new Blob([zipSync(files)]))).rejects.toMatchObject({ reason: 'not-practice' });
 });
 

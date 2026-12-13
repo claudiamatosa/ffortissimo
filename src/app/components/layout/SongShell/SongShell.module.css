@@ -1,0 +1,69 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  /* What is left between the bars of the browser on a phone. */
+  height: 100dvh;
+  min-height: 320px;
+  background: var(--background-app);
+}
+
+.name {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.name h1 {
+  overflow: hidden;
+  font: var(--type-heading-section);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name h1:focus {
+  outline: none;
+}
+
+/* The same room on both sides, so the modes are in the middle. */
+.name ~ div {
+  flex: 1 1 0;
+  justify-content: flex-end;
+}
+
+.main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: var(--space-20);
+  min-height: 0;
+  padding: var(--space-20) var(--space-24);
+}
+
+.main:focus {
+  outline: none;
+}
+
+@media (max-width: 1000px) {
+  .main {
+    gap: var(--space-12);
+    padding: var(--space-16) var(--space-20);
+  }
+}
+
+@media (max-width: 700px) {
+  .name h1 {
+    font: var(--type-heading-item);
+  }
+
+  .main {
+    padding: var(--space-10);
+  }
+}
+
+@media (max-height: 480px) {
+  .main {
+    padding-block: var(--space-6);
+  }
+}

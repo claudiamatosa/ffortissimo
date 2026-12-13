@@ -1,0 +1,103 @@
+.bar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-20);
+  padding: var(--space-10) var(--space-24) var(--space-16);
+  background: var(--surface-bar);
+  color: var(--text-on-dark);
+}
+
+.bar .slider {
+  flex: 1 1 100%;
+  margin-bottom: var(--space-6);
+}
+
+.place {
+  display: grid;
+  min-width: 200px;
+}
+
+.place strong {
+  font: var(--type-heading-panel);
+}
+
+.place span {
+  font: var(--type-body-default);
+  font-variant-numeric: tabular-nums;
+}
+
+.settings {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+.small {
+  flex-wrap: nowrap;
+  padding: var(--space-8) var(--space-24);
+}
+
+.small .slider {
+  flex: 1;
+  order: 1;
+  margin-bottom: 0;
+}
+
+@media (max-width: 1000px) {
+  .settings {
+    flex: 1 1 100%;
+    margin-top: var(--space-10);
+  }
+
+  .settings > * {
+    max-width: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .bar {
+    gap: 0 var(--space-14);
+    padding-inline: var(--space-14);
+    padding-bottom: var(--space-12);
+  }
+
+  .place {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .place strong {
+    font: var(--type-heading-item);
+  }
+}
+
+/* A phone on its side has little height, and the music needs it. */
+@media (max-height: 480px) and (min-width: 701px) {
+  .bar {
+    flex-wrap: nowrap;
+    padding-block: var(--space-4);
+  }
+
+  .bar .slider {
+    flex: 1 1 0;
+    order: 1;
+    min-width: 100px;
+    margin: 0;
+  }
+
+  .place {
+    display: none;
+  }
+
+  .settings {
+    flex: 3 1 0;
+    order: 2;
+    margin: 0;
+  }
+}

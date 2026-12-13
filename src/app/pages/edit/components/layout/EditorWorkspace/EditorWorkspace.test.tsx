@@ -14,14 +14,16 @@ beforeEach(() => void fakeAudio());
 afterEach(() => vi.unstubAllGlobals());
 
 test('brings the tools, score, panels and playback together', () => {
-  renderInApp(<EditorWorkspace />, { open: sampleOpen() });
-  for (const name of ['Edit', 'Editing tools', 'No note selected', 'Playback'])
+  renderInApp(<EditorWorkspace title="Edit Winter Song" />, { open: sampleOpen() });
+  for (const name of ['Arrange', 'Editing tools', 'No note selected', 'Playback'])
     expect(screen.getByRole('region', { name })).toBeInTheDocument();
   expect(screen.getByRole('application')).toBeInTheDocument();
 });
 
 test('undoes and redoes with the usual keys, and leaves other keys alone', () => {
-  const { store } = renderInApp(<EditorWorkspace />, { open: { ...sampleOpen(), canUndo: true, canRedo: true } });
+  const { store } = renderInApp(<EditorWorkspace title="Edit Winter Song" />, {
+    open: { ...sampleOpen(), canUndo: true, canRedo: true },
+  });
   fireEvent.keyDown(window, { key: 'z', metaKey: true });
   expect(store.undo).toHaveBeenCalledTimes(1);
   fireEvent.keyDown(window, { key: 'Z', ctrlKey: true, shiftKey: true });

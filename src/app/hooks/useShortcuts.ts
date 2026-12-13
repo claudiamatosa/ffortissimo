@@ -33,6 +33,8 @@ export function useShortcutSetting(): [boolean, (on: boolean) => void] {
   return [on, change];
 }
 
+const PRESSED = 'button, a, label, summary, input, [role=application]';
+
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.closest('input:not([type=range], [type=radio]), textarea, select') !== null;
 
@@ -46,6 +48,8 @@ function listen(latest: { current: Shortcuts }) {
   const pressed = (event: KeyboardEvent) => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
     if (isTyping(event.target) || document.querySelector('dialog[open]')) return;
+    // Space presses what has the keyboard, when that can be pressed.
+    if (event.key === ' ' && event.target instanceof Element && event.target.closest(PRESSED)) return;
     const run = latest.current[event.key.toLowerCase()];
     if (!run) return;
     event.preventDefault();

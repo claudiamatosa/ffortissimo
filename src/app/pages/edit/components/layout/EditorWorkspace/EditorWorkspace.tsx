@@ -1,16 +1,14 @@
-import { useEffect, useEffectEvent, useState } from 'react';
-import { SidePanels } from '@/app/components/layout/SidePanels/SidePanels';
-import { AccompanimentPanel } from '@/app/components/playback/AccompanimentPanel/AccompanimentPanel';
-import { BeatMarkerSwitch } from '@/app/components/playback/BeatMarkerSwitch/BeatMarkerSwitch';
-import { FollowScore } from '@/app/components/playback/FollowScore/FollowScore';
+import { useState } from 'react';
+import { SongShell } from '@/app/components/layout/SongShell/SongShell';
+import { PlaybackBar } from '@/app/components/playback/PlaybackBar/PlaybackBar';
 import { RepeatPanel } from '@/app/components/playback/RepeatPanel/RepeatPanel';
 import { SoundPanel } from '@/app/components/playback/SoundPanel/SoundPanel';
 import { SpeedPanel } from '@/app/components/playback/SpeedPanel/SpeedPanel';
-import { Transport } from '@/app/components/playback/Transport/Transport';
 import { DifficultyChoice } from '@/app/components/score/DifficultyChoice/DifficultyChoice';
 import { ScorePaper } from '@/app/components/score/ScorePaper/ScorePaper';
 import scoreStyles from '@/app/components/score/score.module.css';
 import { useScorePlayback } from '@/app/hooks/useScorePlayback';
+import { useShortcuts } from '@/app/hooks/useShortcuts';
 import { ChangeStatus } from '@/app/pages/edit/components/messages/ChangeStatus/ChangeStatus';
 import { EditorMessage } from '@/app/pages/edit/components/messages/EditorMessage/EditorMessage';
 import { NotePanel } from '@/app/pages/edit/components/panels/NotePanel/NotePanel';
@@ -24,69 +22,62 @@ import { keyName, useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
 import styles from './EditorWorkspace.module.css';
 
-export function EditorWorkspace() {
+export function EditorWorkspace({ title }: { title: string }) {
   const t = useT();
   const { project, score } = useOpenProject();
-  const { title } = project;
   const editor = useScoreEditor();
   const [zoom, setZoom] = useState(1);
-  const { playback, written, place, doing, repeat, marked, playFrom } = useScorePlayback();
+  const { playback, written, place, repeat, marked, playFrom } = useScorePlayback();
 
-  const onShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
-    const key = event.key.toLowerCase();
-    if (key !== 'z' && key !== 'y') return;
-    // While a name is typed, these keys undo the typing.
-    if (event.target instanceof HTMLInputElement && event.target.type === 'text') return;
-    event.preventDefault();
-    if (key === 'y' || event.shiftKey) editor.redo();
-    else editor.undo();
-  });
-  useEffect(() => {
-    const listen = (event: KeyboardEvent) => onShortcut(event);
-    window.addEventListener('keydown', listen);
-    return () => window.removeEventListener('keydown', listen);
-  }, []);
+  // The keys for notes are handled by the score. Space there adds a note, so it plays only from elsewhere.
+  useShortcuts({ ' ': playback.toggle });
 
   return (
-    <>
-      <div className={cx(shared.columns, shared.practiceColumns)}>
-        <section className={cx(shared.panel, styles.editor)} aria-label={t('workflow.edit')}>
-          <div className={styles.options} data-testid="editor-options">
-            <DifficultyChoice className={styles.difficulty} onChange={() => editor.select(undefined)} />
-            <ChangeStatus />
-            <ZoomControl className={styles.zoom} zoom={zoom} onChange={setZoom} />
-          </div>
-          <EditorToolbar editor={editor} />
-          <div className={cx(scoreStyles.viewport, styles.viewport)} data-score-viewport>
-            <ScorePaper
-              heading="h2"
-              title={title}
-              part={t('score.soloInKey', { key: keyName(t, score.key) })}
-              details={[t('score.titleAndPart', { title }), t('score.allMeasures', { last: score.measures })]}
-            >
-              <EditableScore
-                editor={editor}
-                zoom={zoom}
-                playing={playback.playing ? written : undefined}
-                beatMarker={project.settings.beatMarker}
-                marked={marked}
-              />
-            </ScorePaper>
-          </div>
-          <EditorMessage editor={editor} />
-        </section>
-        <SidePanels>
-          <NotePanel editor={editor} onPlayFrom={playFrom} />
-          <AccompanimentPanel />
-          <SoundPanel />
+    <SongShell
+      title={title}
+      onUndo={editor.undo}
+      onRedo={editor.redo}
+      shortcuts={[{ keys: t('shortcuts.spaceKey'), does: t('shortcuts.play') }]}
+      bar={
+        <PlaybackBar playback={playback} place={place}>
           <SpeedPanel />
           <RepeatPanel repeat={repeat} />
-          <FollowScore />
-          <BeatMarkerSwitch />
-        </SidePanels>
+          <SoundPanel />
+        </PlaybackBar>
+      }
+    >
+      <section className={cx(shared.panel, styles.editor)} aria-label={t('mode.arrange')}>
+        <div className={styles.options} data-testid="editor-options">
+          <DifficultyChoice className={styles.difficulty} onChange={() => editor.select(undefined)} />
+          <ChangeStatus />
+          <ZoomControl className={styles.zoom} zoom={zoom} onChange={setZoom} />
+        </div>
+        <EditorToolbar editor={editor} />
+        <div className={cx(scoreStyles.viewport, styles.viewport)} data-score-viewport>
+          <ScorePaper
+            heading="h2"
+            title={project.title}
+            part={t('score.soloInKey', { key: keyName(t, score.key) })}
+            details={[
+              t('score.titleAndPart', { title: project.title }),
+              t('score.allMeasures', { last: score.measures }),
+            ]}
+          >
+            <EditableScore
+              editor={editor}
+              zoom={zoom}
+              playing={playback.playing ? written : undefined}
+              beatMarker={project.settings.beatMarker}
+              marked={marked}
+              onSection={repeat.changeSection}
+            />
+          </ScorePaper>
+        </div>
+        <EditorMessage editor={editor} />
+      </section>
+      <div className={styles.side}>
+        <NotePanel editor={editor} onPlayFrom={playFrom} />
       </div>
-      <Transport playback={playback} place={place} doing={doing} />
-    </>
+    </SongShell>
   );
 }

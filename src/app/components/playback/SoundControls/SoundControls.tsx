@@ -1,0 +1,90 @@
+import { useId } from 'react';
+import { SoundSlider } from '@/app/components/playback/SoundSlider/SoundSlider';
+import { BRIGHTEST, VOLUMES, type Volumes, WARMEST } from '@/core/audio/sound';
+import { accompanimentFor, hasMetronome, type Recording, recordingIn } from '@/core/project/accompaniment';
+import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
+import { Choice } from '@/design-system/components/forms/Choice/Choice';
+import { Switch } from '@/design-system/components/forms/Switch/Switch';
+import { useT } from '@/i18n/useT';
+import styles from './SoundControls.module.css';
+
+/** What plays with the violin, how loud each sound is, and how warm or bright the violin is. */
+export function SoundControls() {
+  const t = useT();
+  const id = useId();
+  const { changeSettings } = useProjectStore();
+  const { project, leavesRecording, fromSheet } = useOpenProject();
+  const { accompaniment, volumes, tone = 0, followScore = false } = project.settings;
+  const recording = recordingIn(accompaniment);
+  const metronome = hasMetronome(accompaniment);
+  const recordings: Recording[] = [
+    'none',
+    ...(project.backing ? ['backing' as const] : []),
+    ...(project.original ? ['original' as const] : []),
+  ];
+
+  const volume = (sound: keyof Volumes, name: string) => {
+    const value = volumes?.[sound] ?? VOLUMES[sound];
+    return (
+      <SoundSlider
+        label={t('sound.volume', { sound: name })}
+        valueText={t('sound.percent', { value })}
+        min={0}
+        max={100}
+        step={5}
+        value={value}
+        onChange={(next) => changeSettings({ volumes: { ...volumes, [sound]: next } })}
+      />
+    );
+  };
+  const toneName = tone === 0 ? 'sound.natural' : tone < 0 ? 'sound.warm' : 'sound.bright';
+  return (
+    <div className={styles.sound}>
+      {recordings.length > 1 && (
+        <Choice
+          label={t('sound.with')}
+          layout="menu"
+          options={recordings.map((value) => ({ value, label: t(`track.${value}`) }))}
+          value={recording}
+          onChange={(next) => changeSettings({ accompaniment: accompanimentFor(next, metronome) })}
+        />
+      )}
+      <div className={styles.switch}>
+        <span id={`${id}-metronome`}>{t('sound.metronome')}</span>
+        <Switch
+          on={metronome}
+          labelledBy={`${id}-metronome`}
+          onChange={(on) => changeSettings({ accompaniment: accompanimentFor(recording, on) })}
+        />
+      </div>
+      <div className={styles.volumes}>
+        {volume('violin', t('sound.violin'))}
+        {recording !== 'none' && volume('recording', t(`track.${recording}`))}
+        {metronome && volume('metronome', t('sound.metronome'))}
+        <SoundSlider
+          label={t('sound.tone')}
+          valueText={t(toneName, { steps: Math.abs(tone) })}
+          min={WARMEST}
+          max={BRIGHTEST}
+          step={1}
+          value={tone}
+          onChange={(next) => changeSettings({ tone: next })}
+        />
+      </div>
+      {/* Sheet music has no recording: its piano is played from the score, so it always follows it. */}
+      {leavesRecording && !fromSheet && (
+        <div className={styles.match}>
+          <div className={styles.switch}>
+            <span id={`${id}-match`}>{t('followScore.title')}</span>
+            <Switch
+              on={followScore}
+              labelledBy={`${id}-match`}
+              onChange={(on) => changeSettings({ followScore: on })}
+            />
+          </div>
+          <p>{t('followScore.hint')}</p>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -2,7 +2,6 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding-bottom: 32px;
   background: var(--background-app);
 }
 
@@ -64,12 +63,6 @@ html:has(.page) {
 
 .plus {
   display: none;
-}
-
-@media (pointer: coarse) {
-  .page {
-    padding-bottom: 44px;
-  }
 }
 
 @media (max-width: 700px) {

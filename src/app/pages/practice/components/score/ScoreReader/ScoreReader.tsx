@@ -1,14 +1,11 @@
-import { type KeyboardEvent, type Ref, useState } from 'react';
-import { ScorePaper } from '@/app/components/score/ScorePaper/ScorePaper';
+import { type KeyboardEvent, useState } from 'react';
+import { LevelChoice } from '@/app/components/score/LevelChoice/LevelChoice';
 import { ScoreView } from '@/app/components/score/ScoreView/ScoreView';
-import scoreStyles from '@/app/components/score/score.module.css';
 import { useOpenProject } from '@/core/project/projectStore';
 import { beatAt } from '@/core/score/bars';
-import { Button } from '@/design-system/components/actions/Button/Button';
-import { EditorTool } from '@/design-system/components/editor/EditorTool/EditorTool';
-import { Badge } from '@/design-system/components/feedback/Badge/Badge';
+import type { Section } from '@/core/score/section';
 import shared from '@/design-system/shared.module.css';
-import { keyName, useT } from '@/i18n/useT';
+import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
 import { formatTime } from '@/shared/format';
 import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
@@ -30,8 +27,8 @@ interface ScoreReaderProps {
   onChoose?: (start: number) => void;
   /** Only the music, in larger notes where there is room, to fill the screen. */
   full?: boolean;
-  onFullScreen?: () => void;
-  fullScreenButton?: Ref<HTMLButtonElement>;
+  /** Changes the part that repeats, when its pegs are dragged. */
+  onSection?: (section: Section) => void;
 }
 
 /** How far playback can be from a chosen note and still be at it, in ticks. */
@@ -50,12 +47,11 @@ export function ScoreReader({
   place,
   onChoose,
   full,
-  onFullScreen,
-  fullScreenButton,
+  onSection,
 }: ScoreReaderProps) {
   const t = useT();
-  const { project, score, musicXml, performance, fromSheet } = useOpenProject();
-  const { title, settings } = project;
+  const { project, score, musicXml, performance } = useOpenProject();
+  const { title } = project;
   const [chosen, setChosen] = useState<number>();
   const isAtChosen = !playing && chosen !== undefined && Math.abs(position - chosen) < AT_NOTE;
   const choose = (start: number) => {
@@ -78,7 +74,7 @@ export function ScoreReader({
   const isSmall = useMediaQuery(SMALL_SCREEN);
   const isLarge = useMediaQuery(LARGE_SCREEN);
   // A music stand is further away than a hand.
-  const zoom = !full || isSmall ? 1 : isLarge ? 1.5 : 1.3;
+  const zoom = isSmall ? 1 : !full ? 1.15 : isLarge ? 1.5 : 1.3;
   const music = (
     <ScoreView
       musicXml={musicXml}
@@ -88,61 +84,29 @@ export function ScoreReader({
       openAt={position}
       beat={playing && follow && beatMarker ? beatAt(score, position) : undefined}
       marked={marked}
+      onSection={onSection}
       onChoose={choose}
     />
   );
   return (
-    <section
-      className={full ? styles.full : cx(shared.panel, styles.reader)}
-      aria-labelledby={full ? undefined : 'reader-title'}
-    >
+    <section className={cx(styles.reader, full && styles.full)} aria-label={t('score.full')}>
       {!full && (
         <header>
-          <h2 id="reader-title">{t('score.full')}</h2>
-          {!fromSheet && (
-            <Badge className={styles.badge} testId="difficulty">
-              {t(`difficulty.${settings.difficulty}`)}
-            </Badge>
-          )}
-          <span className={styles.length}>
-            {t('score.length', { measures: score.measures, time: formatTime(performance.duration) })}
-          </span>
-          {onFullScreen &&
-            (isSmall ? (
-              <EditorTool
-                outlined
-                ref={fullScreenButton}
-                icon="full-screen"
-                label={t('practice.fullScreen')}
-                onClick={onFullScreen}
-              />
-            ) : (
-              <Button ref={fullScreenButton} onClick={onFullScreen}>
-                {t('practice.fullScreen')}
-              </Button>
-            ))}
+          <LevelChoice />
+          <h2 translate="no">{title}</h2>
+          <p>{t('score.length', { measures: score.measures, time: formatTime(performance.duration) })}</p>
         </header>
       )}
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: the arrow keys choose notes, as pressing them does. */}
       <section
-        className={cx(scoreStyles.viewport, styles.viewport)}
+        className={styles.viewport}
         data-score-viewport
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard needs to reach an area that scrolls.
         tabIndex={0}
         aria-label={t('practice.scroll')}
         onKeyDown={onKeyDown}
       >
-        {full ? (
-          <div className={styles.paper}>{music}</div>
-        ) : (
-          <ScorePaper
-            title={title}
-            part={t('score.soloInKey', { key: keyName(t, score.key) })}
-            details={[t('score.titleAndPart', { title }), t('score.allMeasures', { last: score.measures })]}
-          >
-            {music}
-          </ScorePaper>
-        )}
+        {music}
       </section>
       <p className={shared.visuallyHidden} aria-live="polite">
         {isAtChosen && place}

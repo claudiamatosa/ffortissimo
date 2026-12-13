@@ -4,10 +4,10 @@ import { expect, test } from './test';
 test('turns an MP3 into a score and backing track', async ({ page }) => {
   await openApp(page);
   await chooseFile(page);
-  await expect(page.getByText('Ready to export')).toBeVisible();
+  await expect(page.getByText('Your song is ready')).toBeVisible();
   await expect(
     page
-      .getByRole('img', { name: /Score preview/ })
+      .getByRole('img', { name: /^Score, measures/ })
       .locator('svg')
       .first(),
   ).toBeVisible();
@@ -18,7 +18,7 @@ for (const format of ['wav', 'm4a', 'aac', 'flac', 'ogg', 'opus']) {
   test(`turns a ${format} file into a score`, async ({ page }) => {
     await openApp(page);
     await chooseFile(page, `tone.${format}`);
-    await expect(page.getByText('Ready to export')).toBeVisible();
+    await expect(page.getByText('Your song is ready')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'tone' })).toBeVisible();
     await expect(page.getByText(`tone.${format}`)).toBeVisible();
   });
@@ -29,7 +29,7 @@ test('opens the file window from the upload icon', async ({ page }) => {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('group', { name: 'Add a recording or sheet music' }).locator('img').click();
   await (await chooser).setFiles(fixture('northbound.mp3'));
-  await expect(page.getByText('Ready to export')).toBeVisible();
+  await expect(page.getByText('Your song is ready')).toBeVisible();
 });
 
 test('accepts a song dropped onto the page', async ({ page }) => {
@@ -54,7 +54,7 @@ test('explains when the file is not audio, then accepts a good one', async ({ pa
   await chooseFile(page, 'notes.txt');
   await expect(page.getByRole('alert')).toContainText('We can’t use that kind of file');
   await chooseFile(page);
-  await expect(page.getByText('Ready to export')).toBeVisible();
+  await expect(page.getByText('Your song is ready')).toBeVisible();
 });
 
 test('explains when a song cannot be read', { tag: '@chrome' }, async ({ page }) => {
@@ -76,7 +76,7 @@ test('makes a score without contacting any other site', async ({ page, baseURL }
   });
   await openApp(page);
   await chooseFile(page);
-  await expect(page.getByText('Ready to export')).toBeVisible();
+  await expect(page.getByText('Your song is ready')).toBeVisible();
   expect(elsewhere).toEqual([]);
 });
 
@@ -124,5 +124,5 @@ test('makes a score slowly after the warning', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Making the score here will be slow');
   await page.getByRole('button', { name: 'Make it anyway' }).click();
   await expect(page.getByText('This may take a long time')).toBeVisible();
-  await expect(page.getByText('Ready to export')).toBeVisible();
+  await expect(page.getByText('Your song is ready')).toBeVisible();
 });

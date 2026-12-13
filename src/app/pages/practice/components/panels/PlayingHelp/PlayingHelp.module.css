@@ -1,0 +1,18 @@
+.note {
+  display: grid;
+  padding-bottom: var(--space-14);
+  border-bottom: 1px solid var(--border-on-dark);
+  font: var(--type-body-compact);
+  color: var(--text-on-dark-secondary);
+}
+
+.note strong {
+  font: var(--type-display-page);
+  color: var(--text-on-dark);
+}
+
+.heading {
+  margin: var(--space-16) 0 var(--space-4);
+  font: var(--type-heading-item);
+  color: var(--text-on-dark-heading);
+}

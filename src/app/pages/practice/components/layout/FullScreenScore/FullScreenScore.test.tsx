@@ -7,7 +7,7 @@ import { FullScreenScore } from './FullScreenScore';
 test('shows the name, the score and the playback bar, and nothing else', async () => {
   const onClose = vi.fn();
   const { user } = renderInApp(
-    <FullScreenScore onClose={onClose} transport={<p>Playback bar</p>}>
+    <FullScreenScore onClose={onClose} bar={<p>Playback bar</p>}>
       <p>Score</p>
     </FullScreenScore>,
     { open: sampleOpen() },

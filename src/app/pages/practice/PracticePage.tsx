@@ -1,72 +1,102 @@
 import { useState } from 'react';
-import { AppShell } from '@/app/components/layout/AppShell/AppShell';
-import { SidePanels } from '@/app/components/layout/SidePanels/SidePanels';
-import { AccompanimentPanel } from '@/app/components/playback/AccompanimentPanel/AccompanimentPanel';
-import { BeatMarkerSwitch } from '@/app/components/playback/BeatMarkerSwitch/BeatMarkerSwitch';
-import { FollowScore } from '@/app/components/playback/FollowScore/FollowScore';
+import { SongShell } from '@/app/components/layout/SongShell/SongShell';
+import { PlaybackBar } from '@/app/components/playback/PlaybackBar/PlaybackBar';
 import { RepeatPanel } from '@/app/components/playback/RepeatPanel/RepeatPanel';
 import { SoundPanel } from '@/app/components/playback/SoundPanel/SoundPanel';
 import { SpeedPanel } from '@/app/components/playback/SpeedPanel/SpeedPanel';
-import { Transport } from '@/app/components/playback/Transport/Transport';
 import { useReturnFocus } from '@/app/hooks/useReturnFocus';
 import { useScorePlayback } from '@/app/hooks/useScorePlayback';
-import { useOpenProject } from '@/core/project/projectStore';
-import shared from '@/design-system/shared.module.css';
+import { useShortcuts } from '@/app/hooks/useShortcuts';
+import { useSpeed } from '@/app/hooks/useSpeed';
+import { accompanimentFor, hasMetronome, recordingIn } from '@/core/project/accompaniment';
+import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
+import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import { useT } from '@/i18n/useT';
-import { cx } from '@/shared/cx';
+import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
 import { FullScreenScore } from './components/layout/FullScreenScore/FullScreenScore';
-import { FollowNotes } from './components/playback/FollowNotes/FollowNotes';
+import { MorePanel } from './components/panels/MorePanel/MorePanel';
+import { PlayingHelp } from './components/panels/PlayingHelp/PlayingHelp';
 import { ScoreReader } from './components/score/ScoreReader/ScoreReader';
+import styles from './PracticePage.module.css';
 import { useFullScreen } from './useFullScreen';
 
+const NEXT_REPEAT = { off: 'whole', whole: 'section', section: 'off' } as const;
+
+/** Plays along at any speed. Where every song opens. */
 export function PracticePage() {
   const t = useT();
   const { project } = useOpenProject();
-  const { playback, written, place, doing, repeat, marked, goTo } = useScorePlayback();
+  const { changeSettings } = useProjectStore();
+  const { accompaniment, beatMarker } = project.settings;
+  const { playback, written, place, repeat, marked, goTo } = useScorePlayback();
+  const { bpm, change: changeSpeed } = useSpeed();
   const [follow, setFollow] = useState(true);
   const { isFull, open, close } = useFullScreen();
   const fullScreenButton = useReturnFocus(isFull);
+  const isSmall = useMediaQuery(SMALL_SCREEN);
+  const slower = () => changeSpeed(bpm - 1);
+  const faster = () => changeSpeed(bpm + 1);
+  useShortcuts({
+    ' ': playback.toggle,
+    '-': slower,
+    '+': faster,
+    // The same key as plus, without Shift.
+    '=': faster,
+    r: () => repeat.choose(NEXT_REPEAT[repeat.kind]),
+    m: () =>
+      changeSettings({ accompaniment: accompanimentFor(recordingIn(accompaniment), !hasMetronome(accompaniment)) }),
+    f: isFull ? close : open,
+  });
 
   const music = {
     position: written,
     playing: playback.playing,
     follow,
-    beatMarker: project.settings.beatMarker,
+    beatMarker,
     marked,
     place,
     onChoose: goTo,
+    onSection: repeat.changeSection,
   };
-  const transport = <Transport playback={playback} place={place} doing={doing} />;
 
   // Playback belongs to this component, so it goes on when the score opens on the full screen and closes.
   if (isFull)
     return (
-      <FullScreenScore onClose={close} transport={transport}>
+      <FullScreenScore onClose={close} bar={<PlaybackBar small playback={playback} place={place} />}>
         <ScoreReader {...music} full />
       </FullScreenScore>
     );
   return (
-    <AppShell
-      withSong
-      breadcrumb={project.title}
-      songCrumb
-      eyebrow={t('practice.eyebrow')}
+    <SongShell
       title={t('practice.title', { title: project.title })}
-      intro={t('practice.intro')}
-    >
-      <div className={cx(shared.columns, shared.practiceColumns)}>
-        <ScoreReader {...music} onFullScreen={open} fullScreenButton={fullScreenButton} />
-        <SidePanels>
-          <AccompanimentPanel />
-          <SoundPanel />
+      actions={
+        <button
+          ref={fullScreenButton}
+          type="button"
+          className={styles.fullScreen}
+          aria-label={t('practice.fullScreen')}
+          onClick={open}
+        >
+          <Icon name="full-screen" />
+        </button>
+      }
+      shortcuts={[
+        { keys: t('shortcuts.spaceKey'), does: t('shortcuts.play') },
+        { keys: '− +', does: t('shortcuts.speed') },
+        { keys: 'R', does: t('shortcuts.repeat') },
+        { keys: 'M', does: t('shortcuts.metronome') },
+        { keys: 'F', does: t('shortcuts.fullScreen') },
+      ]}
+      bar={
+        <PlaybackBar playback={playback} place={place}>
           <SpeedPanel />
           <RepeatPanel repeat={repeat} />
-          <FollowScore />
-          <FollowNotes on={follow} onChange={setFollow} />
-          <BeatMarkerSwitch />
-        </SidePanels>
-      </div>
-      {transport}
-    </AppShell>
+          {isSmall ? <MorePanel follow={follow} onFollow={setFollow} /> : <SoundPanel />}
+        </PlaybackBar>
+      }
+    >
+      <ScoreReader {...music} />
+      {!isSmall && <PlayingHelp position={written} follow={follow} onFollow={setFollow} />}
+    </SongShell>
   );
 }

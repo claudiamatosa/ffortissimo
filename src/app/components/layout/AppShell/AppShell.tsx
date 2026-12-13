@@ -1,112 +1,35 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
-import { Logo } from '@/app/components/navigation/Logo/Logo';
-import { NewScoreLink } from '@/app/components/navigation/NewScoreLink/NewScoreLink';
-import { SongsLink } from '@/app/components/navigation/SongsLink/SongsLink';
-import { WorkflowNav } from '@/app/components/navigation/WorkflowNav/WorkflowNav';
-import { FileActions } from '@/app/components/saving/FileActions/FileActions';
-import { SaveProblem } from '@/app/components/saving/SaveProblem/SaveProblem';
+import { TopBar } from '@/app/components/layout/TopBar/TopBar';
+import { BackToSongs } from '@/app/components/navigation/BackToSongs/BackToSongs';
 import { useWindowTitle } from '@/app/hooks/useWindowTitle';
-import { PATHS } from '@/app/paths';
-import { Icon } from '@/design-system/components/icons/Icon/Icon';
-import shared from '@/design-system/shared.module.css';
-import { useT } from '@/i18n/useT';
-import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
 import styles from './AppShell.module.css';
 
 interface AppShellProps {
-  /** The page belongs to the open song, so it shows whether the song is saved. */
-  withSong?: boolean;
-  /** This page, after "Your songs". Left out on that page itself. */
-  breadcrumb?: string;
-  /** The breadcrumb is the song's own name. */
-  songCrumb?: boolean;
-  eyebrow: string;
   title: string;
-  /** The title is the song's own name. */
+  /** The title is the name of a song. */
   songTitle?: boolean;
-  /** Shown in place of the title, such as a form to change it. */
-  titleForm?: ReactNode;
-  titleActions?: ReactNode;
   intro: ReactNode;
+  actions?: ReactNode;
   children: ReactNode;
 }
 
-/** The address after # is the page's own, so the link moves focus itself. */
-function skipToContent(event: { preventDefault: () => void }) {
-  event.preventDefault();
-  document.getElementById('content')!.focus();
-}
-
-export function AppShell({
-  withSong = false,
-  breadcrumb,
-  songCrumb,
-  eyebrow,
-  title,
-  songTitle,
-  titleForm,
-  titleActions,
-  intro,
-  children,
-}: AppShellProps) {
-  const t = useT();
-  const isSmall = useMediaQuery(SMALL_SCREEN);
+/** Around the pages for adding music, which have no open song. */
+export function AppShell({ title, songTitle, intro, actions, children }: AppShellProps) {
   useWindowTitle(title);
-  const actionsInHeading = withSong && isSmall;
   return (
     <div className={styles.shell}>
-      {/* biome-ignore lint/a11y/useValidAnchor: it goes to a place on this page, but the router owns the address. */}
-      <a className={styles.skipLink} href="#content" onClick={skipToContent}>
-        {t('app.skip')}
-      </a>
-      <aside className={styles.sidebar}>
-        <p>
-          <Logo />
-        </p>
-        <SongsLink />
-        <p className={styles.sidebarHeading}>{t('workflow.heading')}</p>
-        <WorkflowNav />
-      </aside>
-      <div className={styles.workspace}>
-        <header className={styles.header}>
-          <nav aria-label={t('app.breadcrumb')}>
-            {breadcrumb ? (
-              <>
-                <Link to={PATHS.songs}>{t('app.crumb')}</Link> <Icon name="chevron" />{' '}
-                <strong aria-current="page" translate={songCrumb ? 'no' : undefined}>
-                  {breadcrumb}
-                </strong>
-              </>
-            ) : (
-              <span aria-current="page">{t('app.crumb')}</span>
-            )}
-          </nav>
-          <div className={styles.actions}>
-            {!actionsInHeading && <FileActions song={withSong} />}
-            <NewScoreLink className={styles.newScore} />
-          </div>
-        </header>
-        <main id="content" className={styles.main} tabIndex={-1}>
-          <div className={styles.heading}>
-            <p className={shared.eyebrow}>{eyebrow}</p>
-            <div className={styles.headingRow}>
-              <h1
-                tabIndex={-1}
-                className={titleForm ? shared.visuallyHidden : undefined}
-                translate={songTitle ? 'no' : undefined}
-              >
-                {title}
-              </h1>
-              {titleForm ?? titleActions}
-            </div>
-            <p>{intro}</p>
-            {actionsInHeading && <FileActions song narrow />}
-          </div>
-          {withSong && <SaveProblem />}
-          {children}
-        </main>
-      </div>
+      <TopBar actions={actions}>
+        <div className={styles.name}>
+          <BackToSongs />
+          <h1 tabIndex={-1} translate={songTitle ? 'no' : undefined}>
+            {title}
+          </h1>
+        </div>
+      </TopBar>
+      <main id="content" className={styles.main} tabIndex={-1}>
+        <p className={styles.intro}>{intro}</p>
+        {children}
+      </main>
     </div>
   );
 }

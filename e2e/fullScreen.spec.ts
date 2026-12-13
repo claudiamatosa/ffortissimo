@@ -1,4 +1,4 @@
-import { reachPractice } from './helpers';
+import { close, openShow, reachPractice } from './helpers';
 import { expect, type Page, test } from './test';
 
 const openButton = (page: Page) => page.getByRole('button', { name: 'Full screen', exact: true });
@@ -65,11 +65,10 @@ test('starts from a chosen note, and keeps the place after closing', async ({ pa
   const at = { x: note.x + note.width / 2, y: note.y + 5 };
   if (isMobile) await page.touchscreen.tap(at.x, at.y);
   else await page.mouse.click(at.x, at.y);
-  const place = page.getByTestId('measure');
-  await expect(place).not.toContainText('Measure 1 of 6 · Beat 1');
-  const chosen = (await place.textContent())!;
+  await expect.poll(() => position(page)).toBeGreaterThan(0);
+  const chosen = await position(page);
   await closeButton(page).click();
-  await expect(place).toHaveText(chosen);
+  await expect.poll(() => position(page)).toBe(chosen);
 });
 
 test('stays open after a reload, and can still be closed', async ({ page }) => {
@@ -77,7 +76,7 @@ test('stays open after a reload, and can still be closed', async ({ page }) => {
   await expect(page).toHaveURL(/view=full/);
   // The song has to be saved before it can be opened again.
   await closeButton(page).click();
-  await expect(page.getByText('Saved in this browser').first()).toBeVisible();
+  await expect(page.getByText('Only in this browser')).toBeVisible();
   await openButton(page).click();
   await page.reload();
   await expect(name(page)).toBeVisible();
@@ -96,7 +95,7 @@ test('draws larger notes than on the page, except on phones', async ({ page, isM
   await expect(name(page)).toBeVisible();
   const ratio = (await height()) / before;
   if (isMobile) expect(ratio).toBeCloseTo(1, 1);
-  else expect(ratio).toBeGreaterThan(1.2);
+  else expect(ratio).toBeGreaterThan(1.1);
 });
 
 test('works where the browser has no full screen, as on iPhones', async ({ page }) => {
@@ -132,7 +131,9 @@ test('keeps still while a line of music is played on a phone on its side', async
 test('keeps the place in the score without following the notes', async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 480 });
   await reachPractice(page);
-  await page.getByRole('switch', { name: 'Follow notes' }).click();
+  await openShow(page);
+  await page.getByRole('switch', { name: 'Follow the notes' }).click();
+  await close(page);
   await page.getByRole('slider', { name: 'Position' }).fill('10.5');
   await openButton(page).click();
   await page.locator('.vf-note').last().waitFor();

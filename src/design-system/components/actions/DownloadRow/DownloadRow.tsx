@@ -1,24 +1,19 @@
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
-import { cx } from '@/shared/cx';
 import styles from './DownloadRow.module.css';
 
 interface DownloadRowProps {
   label: string;
-  /** The label with its format, such as "Cleaned backing WAV". */
-  name: string;
-  primary?: boolean;
+  /** What kind of file it is, such as "WAV". */
+  format: string;
+  disabled?: boolean;
   onClick: () => void;
 }
 
-export function DownloadRow({ label, name, primary, onClick }: DownloadRowProps) {
+/** One file to download. */
+export function DownloadRow({ label, format, disabled, onClick }: DownloadRowProps) {
   return (
-    <button
-      type="button"
-      className={cx(styles.downloadRow, primary && styles.primary)}
-      aria-label={name}
-      onClick={onClick}
-    >
-      {label}
+    <button type="button" className={styles.downloadRow} disabled={disabled} onClick={onClick}>
+      {label} <span translate="no">{format}</span>
       <Icon name="download" />
     </button>
   );

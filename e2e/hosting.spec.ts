@@ -1,4 +1,4 @@
-import { chooseFile, openApp, reachReview, songRows } from './helpers';
+import { chooseFile, openApp, reachReady, songRows } from './helpers';
 import { expect, test } from './test';
 
 test('works in a folder, as on GitHub Pages', async ({ page, baseURL }) => {
@@ -7,7 +7,7 @@ test('works in a folder, as on GitHub Pages', async ({ page, baseURL }) => {
   );
   await page.goto(`${baseURL}/some/folder/?engine=ok#/add`);
   await chooseFile(page);
-  await expect(page.getByText('Ready to export')).toBeVisible();
+  await expect(page.getByText('Your song is ready')).toBeVisible();
   await expect(page.getByTestId('score-view').locator('svg').first()).toBeVisible();
   await page.reload();
   await expect(page.getByTestId('score-view').locator('svg').first()).toBeVisible();
@@ -69,10 +69,11 @@ test.describe('when a new version has replaced the files of an open tab', () => 
   });
 
   test('says when a PDF cannot be made, and lets someone try again', async ({ page }) => {
-    await reachReview(page);
+    await reachReady(page);
     await page.route('**/jspdf*.js', (route) => route.fulfill({ status: 404 }));
-    await page.getByRole('button', { name: 'Download PDF' }).click();
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'To print PDF' }).click();
     await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'To print PDF' })).toBeEnabled();
   });
 });

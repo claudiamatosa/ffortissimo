@@ -1,0 +1,5 @@
+.error {
+  padding: var(--space-8) var(--space-12);
+  font: var(--type-body-compact);
+  color: var(--status-error-text);
+}

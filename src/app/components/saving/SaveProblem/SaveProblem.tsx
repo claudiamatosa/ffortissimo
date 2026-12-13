@@ -19,7 +19,7 @@ export function SaveProblem() {
         actions={
           <>
             <Button appearance="primary" onClick={saveFile}>
-              {t('file.save')}
+              {t('file.copy')}
             </Button>
             {saving === 'no-space' && <ButtonLink to={PATHS.songs}>{t('save.chooseSongs')}</ButtonLink>}
           </>

@@ -3,6 +3,7 @@ import { AppShell } from '@/app/components/layout/AppShell/AppShell';
 import { OutputOverview } from '@/app/components/layout/OutputOverview/OutputOverview';
 import { DropZone } from '@/app/pages/import/components/upload/DropZone/DropZone';
 import { isAudioFile } from '@/core/audio/formats';
+import { ACCEPTED_FILES as SAVED_FILES } from '@/core/project/practiceFile';
 import { useProjectStore } from '@/core/project/projectStore';
 import { ACCEPTED_FILES, fromFile, fromPictures, isPicturedMusic } from '@/core/project/sources';
 import { Button } from '@/design-system/components/actions/Button/Button';
@@ -17,7 +18,7 @@ import styles from './ImportPage.module.css';
 
 export function ImportPage() {
   const t = useT();
-  const { process, speed, problem: latest, hardToRead, readAnyway } = useProjectStore();
+  const { process, openFile, speed, problem: latest, hardToRead, readAnyway } = useProjectStore();
   // A recording chosen in a browser without WebGPU, waiting for the person to decide.
   const [slowFile, setSlowFile] = useState<File>();
   // A recording chosen in a browser that can't make scores at all.
@@ -58,10 +59,13 @@ export function ImportPage() {
 
   return (
     <AppShell
-      breadcrumb={t('import.crumb')}
-      eyebrow={t('import.eyebrow')}
       title={t('import.title')}
       intro={t('import.intro')}
+      actions={
+        <FileButton appearance="quiet" accept={SAVED_FILES} onFile={(file) => void openFile(file)}>
+          {t('file.open')}
+        </FileButton>
+      }
     >
       <div className={shared.columns}>
         <div className={styles.import}>

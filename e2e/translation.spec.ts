@@ -59,13 +59,18 @@ test('translates file errors', async ({ page }) => {
 test('translates every page of a song', async ({ page, isMobile }) => {
   await openPseudo(page);
   await page.locator('input[type=file][accept*=mp3]').setInputFiles(fixture('northbound.mp3'));
-  await page.waitForURL(/review/);
+  await page.waitForURL(/ready/);
   await page.getByTestId('score-view').locator('svg').first().waitFor();
   expect(await untranslated(page)).toEqual([]);
-  await page.locator('a[href$="/practice"]').first().click();
+  await page.locator('main a[href$="/practice"]').click();
   await page.waitForURL(/practice/);
   expect(await untranslated(page)).toEqual([]);
-  await page.locator('nav a[href$="/edit"]').click();
+  for (const opener of await page.locator('button[aria-expanded]:visible').all()) {
+    await opener.click();
+    expect(await untranslated(page)).toEqual([]);
+    await page.keyboard.press('Escape');
+  }
+  await page.goto(page.url().replace('/practice', '/edit'));
   await page.waitForURL(/edit/);
   if (!isMobile) {
     await page.locator('.vf-note').first().waitFor();
@@ -75,11 +80,11 @@ test('translates every page of a song', async ({ page, isMobile }) => {
     await page.getByRole('tab').last().click();
   }
   expect(await untranslated(page)).toEqual([]);
-  await page.locator('aside a[href$="#/"]').click();
+  await page.locator('header a[href$="#/"]').click();
   await page.locator('[data-song]').waitFor();
   expect(await untranslated(page)).toEqual([]);
   // The filters, the menu for the song, and the panel about the app.
-  for (const opener of await page.locator('button[aria-expanded]').all()) {
+  for (const opener of await page.locator('button[aria-expanded]:visible').all()) {
     await opener.click();
     expect(await untranslated(page)).toEqual([]);
     await page.keyboard.press('Escape');
@@ -98,5 +103,5 @@ test('falls back to English for a language we do not have', async ({ browser }) 
   await page.goto('http://127.0.0.1:4179/?engine=ok#/add');
   await expect(page.getByRole('heading', { level: 1, name: 'Make a violin score' })).toBeVisible();
   await chooseFile(page);
-  await expect(page.getByText('Ready to export')).toBeVisible();
+  await expect(page.getByText('Your song is ready')).toBeVisible();
 });

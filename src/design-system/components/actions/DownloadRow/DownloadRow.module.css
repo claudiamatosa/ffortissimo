@@ -1,26 +1,36 @@
 .downloadRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: var(--space-6) var(--space-10);
+  gap: var(--space-10);
+  width: 100%;
+  min-height: 42px;
+  padding: 0 var(--space-12);
   border: 0;
   border-radius: var(--radius-7);
+  background: none;
   font: var(--type-label-action);
-  background: var(--surface-selected);
-  color: var(--text-link);
+  color: var(--text-primary);
+  text-align: left;
 }
 
 .downloadRow:hover {
   background: var(--surface-selected);
 }
 
-.primary {
-  background: var(--action-primary);
-  color: var(--text-on-dark);
+.downloadRow:disabled {
+  background: none;
+  opacity: 0.6;
 }
 
-.primary:hover {
-  background: var(--action-primary-hover);
+.downloadRow span {
+  margin-left: auto;
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+}
+
+.downloadRow span:last-child {
+  margin-left: 0;
+  color: inherit;
 }
 
 /* Fingers need more room than a mouse pointer. */

@@ -1,0 +1,10 @@
+.section {
+  display: grid;
+  gap: var(--space-8);
+  padding: 0 var(--space-12);
+}
+
+.section > p {
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+}

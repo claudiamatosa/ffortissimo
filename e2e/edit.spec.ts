@@ -1,5 +1,17 @@
 import { button, changes, note, panel, score } from './editor';
-import { download, openApp, reachEditor, reachReview, SAVE_FILE, saved, toReview } from './helpers';
+import {
+  close,
+  download,
+  exported,
+  openApp,
+  openSetting,
+  reachEditor,
+  reachReady,
+  SAVE_FILE,
+  saved,
+  toArrange,
+  toPractice,
+} from './helpers';
 import { expect, test } from './test';
 
 test('drags a note to a new pitch, then undoes and redoes it', async ({ page }) => {
@@ -71,13 +83,12 @@ test('adds symbols, which reach the score and its exports', async ({ page }) => 
   // The library draws no breaks itself, so the app adds them.
   await expect(page.getByTestId('score-view').getByText('//')).toBeVisible();
   await button(page, 'End later').click();
-  await expect(panel(page)).toContainText('Slur ends onMeasure 1 · Beat 3');
-  await toReview(page);
-  await expect(page.getByText('8 changes')).toBeVisible();
-  const xml = (await download(page, 'Download MusicXML')).bytes.toString();
+  await expect(panel(page)).toContainText(/Slur ends on\s*Measure 1 · Beat 3/);
+  await expect(changes(page)).toHaveText('8 changes');
+  const xml = (await exported(page, 'For other music apps MusicXML')).bytes.toString();
   for (const tag of ['fermata', 'caesura', 'up-bow', 'fingering', 'dynamics', 'slur', 'wedge'])
     expect(xml).toContain(`<${tag}`);
-  expect((await download(page, 'Download PDF')).bytes.length).toBeGreaterThan(5000);
+  expect((await exported(page, 'To print PDF')).bytes.length).toBeGreaterThan(5000);
 });
 
 test('keeps changes after a refresh, with their history', async ({ page }) => {
@@ -102,20 +113,16 @@ test('keeps separate changes for each difficulty', async ({ page }) => {
   await expect(changes(page)).toHaveText('1 change');
 });
 
-test('resets to the generated score from review, and can undo that in Edit', async ({ page }) => {
+test('resets to the generated score, and can undo that', async ({ page }) => {
   await reachEditor(page);
   await score(page).press('ArrowRight');
   await score(page).press('Delete');
-  await toReview(page);
   await button(page, 'Reset score').click();
   await page.keyboard.press('Escape');
-  await expect(page.getByText('1 change', { exact: true })).toBeVisible();
+  await expect(changes(page)).toHaveText('1 change');
   await button(page, 'Reset score').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Reset score' }).click();
-  await expect(page.getByText('As generated')).toBeVisible();
-  // Undo belongs to Edit.
-  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
-  await page.getByRole('main').getByRole('link', { name: 'Edit', exact: true }).click();
+  await expect(changes(page)).toHaveText('No changes yet');
   await button(page, 'Undo').click();
   await expect(changes(page)).toHaveText('1 change');
 });
@@ -130,15 +137,17 @@ test('saves changes in the file', async ({ page }) => {
     .getByLabel('Open a saved file')
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
-  await toReview(page);
-  await expect(page.getByText('1 change', { exact: true })).toBeVisible();
+  await toArrange(page);
+  await expect(changes(page)).toHaveText('1 change');
 });
 
 test('plays from the selected note with the original recording', async ({ page }) => {
   await reachEditor(page);
   await score(page).focus();
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+  await openSetting(page, 'Sound');
   await page.getByRole('radio', { name: 'Original mix' }).check({ force: true });
+  await close(page);
   await button(page, 'Play from here').click();
   await expect(button(page, 'Pause')).toBeVisible();
   await expect(page.getByTestId('measure')).toContainText('Measure 2');
@@ -150,40 +159,17 @@ test('plays from the selected note with the original recording', async ({ page }
 test('shows a volume only for the sounds that are heard', async ({ page }) => {
   await reachEditor(page);
   const metronome = page.getByRole('slider', { name: 'Metronome volume' });
-  await page.getByRole('radio', { name: 'Metronome only' }).check({ force: true });
+  await openSetting(page, 'Sound');
   await expect(metronome).toBeVisible();
-  await page.getByRole('radio', { name: 'No backing' }).check({ force: true });
+  await page.getByRole('switch', { name: 'Metronome' }).click();
   await expect(metronome).toHaveCount(0);
   await expect(page.getByRole('slider', { name: 'Violin volume' })).toBeVisible();
 });
 
-test('renames the song without losing the selection, changes or playback', async ({ page }) => {
-  await reachEditor(page);
-  await score(page).press('ArrowRight');
-  await score(page).press('ArrowUp');
-  await button(page, 'Play').click();
-  await expect(button(page, 'Pause')).toBeVisible();
-  await button(page, 'Rename northbound').click();
-  const name = page.getByLabel('Song name');
-  await name.fill('Slow version');
-  await name.press('ControlOrMeta+z');
-  await name.fill('Slow version');
-  await name.press('Enter');
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit Slow version' })).toBeVisible();
-  await expect(button(page, 'Rename Slow version')).toBeFocused();
-  await expect(button(page, 'Pause')).toBeVisible();
-  await expect(panel(page)).toContainText('A4');
-  await expect(changes(page)).toHaveText('1 change');
-  await saved(page);
-  await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit Slow version' })).toBeVisible();
-  await expect(changes(page)).toHaveText('1 change');
-});
-
 test('works by touch', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'Needs a touch screen');
-  await reachReview(page);
-  await page.getByRole('link', { name: 'Edit', exact: true }).first().tap();
+  await reachReady(page);
+  await page.getByRole('complementary').getByRole('link', { name: 'Arrange' }).tap();
   await page.locator('.vf-note').first().waitFor();
   const { x, y } = await note(page, 2);
   await page.touchscreen.tap(x, y);
@@ -242,33 +228,32 @@ test('adds repeats, endings and jumps, which reach the exports', async ({ page }
   await page.reload();
   await expect(changes(page)).toHaveText('9 changes');
   await page.locator('.vf-note').first().waitFor();
-  await toReview(page);
-  const xml = (await download(page, 'Download MusicXML')).bytes.toString();
+  const xml = (await exported(page, 'For other music apps MusicXML')).bytes.toString();
   for (const part of ['direction="forward"', 'direction="backward"', '<ending number="2"', '<segno/>', '<coda/>'])
     expect(xml).toContain(part);
-  expect((await download(page, 'Download PDF')).bytes.length).toBeGreaterThan(5000);
+  expect((await exported(page, 'To print PDF')).bytes.length).toBeGreaterThan(5000);
 });
 
 test('rearranges the backing track to follow a repeat', async ({ page }) => {
   await reachEditor(page);
-  await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:12$/);
+  await expect(page.getByTestId('playback-time')).toHaveText(/of 0:12$/);
   await score(page).press('ArrowRight');
   await page.getByRole('tab', { name: 'Repeats' }).click();
   await button(page, 'End repeat').click();
-  await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:12$/);
+  await expect(page.getByTestId('playback-time')).toHaveText(/of 0:12$/);
   await button(page, 'Adjust backing track').click();
   // The first measure is two seconds long and is now heard twice.
-  await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:14$/);
+  await expect(page.getByTestId('playback-time')).toHaveText(/of 0:14$/);
   await page.getByRole('slider', { name: 'Position' }).fill('3');
   await expect(page.getByTestId('measure')).toContainText('Measure 1 of 6 · Beat 3');
 
-  await toReview(page);
-  const seconds = async () => ((await download(page, 'Cleaned backing WAV')).bytes.length - 44) / 4 / 44100;
+  const seconds = async () => ((await exported(page, 'Backing WAV')).bytes.length - 44) / 4 / 44100;
   expect(await seconds()).toBeCloseTo(14, 0);
   await page.reload();
-  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
-  await page.getByRole('switch', { name: 'Match backing to score' }).click();
-  await expect(page.getByTestId('playback-time')).toHaveText(/\/ 0:12$/);
+  await toPractice(page);
+  await openSetting(page, 'Sound');
+  await page.getByRole('switch', { name: 'Match the score' }).click();
+  await expect(page.getByTestId('playback-time')).toHaveText(/of 0:12$/);
 });
 
 test('fits the difficulty, changes and zoom, on one row if the editor is wide enough', async ({ page }) => {
@@ -279,7 +264,7 @@ test('fits the difficulty, changes and zoom, on one row if the editor is wide en
   };
   for (const [width, rows] of [
     [1280, 1],
-    [1020, 2],
+    [1020, 1],
     [834, 2],
   ]) {
     await page.setViewportSize({ width, height: 900 });
@@ -305,18 +290,19 @@ test('keeps the selection when the window changes size', async ({ page }) => {
   await expect(page.locator('[data-selected]')).toHaveCount(1);
 });
 
-test('has speed, repeat and the beat marker while editing too', async ({ page }) => {
+test('has speed and repeat while editing too', async ({ page }) => {
   await reachEditor(page);
-  await page.getByRole('switch', { name: 'Beat marker' }).click();
+  await openSetting(page, 'Speed');
   await page.getByRole('button', { name: 'Slower' }).click();
+  await close(page);
+  await openSetting(page, 'Repeat');
   await page.getByRole('radio', { name: 'Section' }).check({ force: true });
+  await close(page);
   await expect(page.getByTestId('section-mark').first()).toBeAttached();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(page.getByText('Repeating measures 1–4')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Repeat, 1 to 4' })).toBeVisible();
   await expect(page.locator('[data-current]').first()).toBeVisible();
-  await expect(page.getByTestId('beat-marker')).toHaveCount(0);
-  // Both settings belong to the song, so Practice has them as well.
-  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Practice' }).click();
-  await expect(page.getByRole('switch', { name: 'Beat marker' })).not.toBeChecked();
-  await expect(page.getByRole('radio', { name: /^Original ·/ })).not.toBeChecked();
+  // The speed belongs to the song, so Practice has it as well.
+  await toPractice(page);
+  await expect(page.getByRole('button', { name: 'Speed, Moderato, 119' })).toBeVisible();
 });

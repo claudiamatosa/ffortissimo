@@ -4,26 +4,46 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
-  padding: var(--space-8) var(--space-16);
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-paper);
+  min-height: 60px;
+  padding: 0 var(--space-24);
+  background: var(--surface-panel);
+  color: var(--text-on-dark);
 }
 
 .name {
   overflow: hidden;
-  font: var(--type-heading-panel);
+  font: var(--type-heading-section);
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-primary);
 }
 
 .name:focus {
   outline: none;
 }
 
+.bar button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: var(--surface-dark-control);
+}
+
+.bar button:hover {
+  background: var(--action-primary);
+}
+
+.bar button:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
 /* A phone on its side has little height, and the music needs it. */
 @media (max-height: 480px) {
   .bar {
-    padding-block: 2px;
+    min-height: 48px;
   }
 }

@@ -103,8 +103,9 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-test('has the same sound controls as practice', () => {
-  setUp();
+test('has the same sound controls as practice', async () => {
+  const { user } = setUp();
+  await user.click(screen.getByRole('button', { name: /^Sound, / }));
   expect(screen.getByRole('slider', { name: 'Violin volume' })).toHaveValue('100');
   expect(screen.getByRole('slider', { name: 'Violin tone' })).toHaveValue('0');
 });
@@ -360,7 +361,7 @@ test('shows lengths as rests while a rest is chosen', () => {
   key('ArrowRight');
   expect(screen.getByRole('button', { name: 'Quarter rest', pressed: true })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Quarter note' })).not.toBeInTheDocument();
-  expect(panel()).toHaveTextContent('LengthQuarter rest');
+  expect(panel()).toHaveTextContent(/Length\s*Quarter rest/);
   expect(screen.getByText('Quarter rest, Measure 1 · Beat 1')).toBeInTheDocument();
   key('ArrowRight');
   expect(screen.getByRole('button', { name: 'Quarter note', pressed: true })).toBeInTheDocument();
@@ -397,7 +398,7 @@ test('moves the end of a slur with buttons or by dragging', async () => {
   const { key, user, press, noteAt } = setUp(withNote(0, { spans: { slur: 4 } }));
   key('ArrowRight');
   await user.click(screen.getByRole('tab', { name: 'Symbols' }));
-  expect(panel()).toHaveTextContent('Slur ends onMeasure 1 · Beat 2');
+  expect(panel()).toHaveTextContent(/Slur ends on\s*Measure 1 · Beat 2/);
   await press('End later');
   expect(noteAt(0).spans).toEqual({ slur: 8 });
   const handle = screen.getByTestId('span-handle');
@@ -419,11 +420,11 @@ test('offers a rest only the symbols it can have', async () => {
   expect(noteAt(0)).toEqual({ start: 0, length: 4, marks: ['break'] });
 });
 
-test('undoes and redoes from the toolbar and the keyboard', async () => {
-  const { store, tool } = setUp(undefined, { changes: 1, canUndo: true, canRedo: true });
+test('undoes and redoes from the top bar and the keyboard', async () => {
+  const { store, press } = setUp(undefined, { changes: 1, canUndo: true, canRedo: true });
   expect(screen.getByTestId('changes')).toHaveTextContent('1 change');
-  await tool('Undo');
-  await tool('Redo');
+  await press('Undo');
+  await press('Redo');
   fireEvent.keyDown(window, { key: 'z', metaKey: true });
   fireEvent.keyDown(window, { key: 'Z', ctrlKey: true, shiftKey: true });
   fireEvent.keyDown(window, { key: 'y', ctrlKey: true });
@@ -431,20 +432,6 @@ test('undoes and redoes from the toolbar and the keyboard', async () => {
   fireEvent.keyDown(window, { key: 's', metaKey: true });
   expect(store.undo).toHaveBeenCalledTimes(2);
   expect(store.redo).toHaveBeenCalledTimes(3);
-});
-
-test('renames the song in place of the title', async () => {
-  const { user, store, press } = setUp();
-  await press('Rename Winter Song');
-  const name = screen.getByRole('textbox', { name: 'Song name' });
-  expect(name).toHaveFocus();
-  // Undo belongs to the name while it is being typed.
-  fireEvent.keyDown(name, { key: 'z', metaKey: true });
-  expect(store.undo).not.toHaveBeenCalled();
-  await user.clear(name);
-  await user.type(name, 'Spring Song{Enter}');
-  expect(store.renameSong).toHaveBeenCalledExactlyOnceWith('winter', 'Spring Song');
-  expect(screen.getByRole('button', { name: 'Rename Winter Song' })).toHaveFocus();
 });
 
 test('asks before resetting', async () => {
@@ -474,13 +461,9 @@ test('zooms between sensible limits', async () => {
 test('plays from the selected note, with any of the tracks', async () => {
   const { key, press, user, store } = setUp();
   key('ArrowRight', 'ArrowRight', 'ArrowRight');
-  for (const [name, accompaniment] of [
-    ['Original mix', 'original'],
-    ['Cleaned backing', 'backing'],
-  ]) {
-    await user.click(screen.getByRole('radio', { name }));
-    expect(store.changeSettings).toHaveBeenLastCalledWith({ accompaniment });
-  }
+  await user.click(screen.getByRole('button', { name: /^Sound, / }));
+  await user.click(screen.getByRole('radio', { name: 'Original mix' }));
+  expect(store.changeSettings).toHaveBeenLastCalledWith({ accompaniment: 'original-metronome' });
   await press('Play from here');
   expect(screen.getByTestId('playback-time')).toHaveTextContent('0:01');
   expect(await screen.findByRole('button', { name: 'Pause' })).toBeInTheDocument();
@@ -491,7 +474,7 @@ test('asks for a bigger screen on phones', async () => {
   const { user, store, path } = renderInApp(<EditPage />, { open: sampleOpen(), path: '/songs/winter/edit' });
   expect(screen.getByRole('heading', { name: 'Editing needs a bigger screen' })).toBeInTheDocument();
   expect(screen.queryByRole('application')).not.toBeInTheDocument();
-  await user.click(screen.getAllByRole('button', { name: 'Save file' })[1]);
+  await user.click(screen.getByRole('button', { name: 'Save file' }));
   expect(store.saveFile).toHaveBeenCalledOnce();
   await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Practice' }));
   expect(path()).toBe('/songs/winter/practice');

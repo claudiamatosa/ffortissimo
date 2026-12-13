@@ -1,16 +1,28 @@
 .saveStatus {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--space-6);
-  font: var(--type-body-compact);
+  gap: var(--space-12);
   white-space: nowrap;
-  color: var(--text-secondary);
-}
-
-.saved {
-  color: var(--status-positive-text);
 }
 
 .problem {
-  color: var(--status-error-text);
+  font-weight: 700;
+  color: var(--text-on-dark-heading);
+}
+
+.saveStatus button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-on-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (pointer: coarse) {
+  .saveStatus button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }

@@ -1,0 +1,56 @@
+import type { ReactNode } from 'react';
+import type { Playback } from '@/core/audio/usePlayback';
+import { PlayButton } from '@/design-system/components/actions/PlayButton/PlayButton';
+import { Slider } from '@/design-system/components/forms/Slider/Slider';
+import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
+import { formatTime } from '@/shared/format';
+import styles from './PlaybackBar.module.css';
+
+interface PlaybackBarProps {
+  playback: Playback;
+  /** Where in the score it is. */
+  place: string;
+  /** Only the play button and the position, to leave room for the music on the full screen. */
+  small?: boolean;
+  /** The settings: speed, repeat and sound. */
+  children?: ReactNode;
+}
+
+/** Plays the song, and shows where it is. The same in every mode. */
+export function PlaybackBar({ playback, place, small, children }: PlaybackBarProps) {
+  const t = useT();
+  const { position, duration, speed, playing, toggle, seek } = playback;
+  return (
+    <section className={cx(styles.bar, small && styles.small)} aria-label={t('practice.playback')}>
+      <Slider
+        surface="bar"
+        className={styles.slider}
+        label={t('practice.position')}
+        valueText={t('practice.at', { time: formatTime(position / speed), place })}
+        min={0}
+        max={duration}
+        step={0.1}
+        value={position}
+        onChange={seek}
+      />
+      <PlayButton
+        surface={small ? 'backing' : 'score'}
+        playing={playing}
+        onClick={toggle}
+        aria-label={t(playing ? 'action.pause' : 'action.play')}
+      />
+      {!small && (
+        <>
+          <p className={styles.place}>
+            <strong data-testid="measure">{place}</strong>
+            <span data-testid="playback-time">
+              {t('practice.time', { time: formatTime(position / speed), all: formatTime(duration / speed) })}
+            </span>
+          </p>
+          <div className={styles.settings}>{children}</div>
+        </>
+      )}
+    </section>
+  );
+}

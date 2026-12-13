@@ -1,0 +1,26 @@
+.undoRedo {
+  display: flex;
+  border-radius: var(--radius-8);
+  background: var(--surface-dark-control);
+}
+
+.undoRedo button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: none;
+}
+
+.undoRedo button:hover {
+  background: var(--action-primary);
+}
+
+.undoRedo button:disabled {
+  background: none;
+  color: var(--text-on-dark-disabled);
+  opacity: 0.6;
+}

@@ -1,0 +1,4 @@
+.soundSlider {
+  display: grid;
+  font: var(--type-body-compact);
+}

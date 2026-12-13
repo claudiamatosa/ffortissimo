@@ -36,28 +36,6 @@
   color: var(--text-secondary);
 }
 
-.option:hover span {
-  background: var(--surface-selected);
-}
-
-.option input:checked + span {
-  background: var(--surface-paper);
-  border-color: var(--border-subtle);
-  color: var(--text-link);
-}
-
-/* High-contrast modes drop backgrounds, so what is chosen needs an outline. */
-@media (forced-colors: active) {
-  .option input:checked + span {
-    outline: 2px solid Highlight;
-  }
-}
-
-.option input:focus-visible + span {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 .segments {
   padding: var(--space-4);
   border-radius: var(--radius-7);
@@ -78,6 +56,51 @@
   background: var(--surface-paper);
 }
 
+.menu {
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+
+  --chosen: var(--action-primary);
+  --on-chosen: var(--text-on-dark);
+}
+
+.menu span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 var(--space-12);
+  color: inherit;
+  text-align: left;
+}
+
+.menu small {
+  font: inherit;
+}
+
+.option:hover span {
+  background: var(--hovered, var(--surface-selected));
+}
+
+.option input:checked + span {
+  background: var(--surface-paper);
+  border-color: var(--border-subtle);
+  color: var(--text-link);
+}
+
+/* High-contrast modes drop backgrounds, so what is chosen needs an outline. */
+@media (forced-colors: active) {
+  .option input:checked + span {
+    outline: 2px solid Highlight;
+  }
+}
+
+.option input:focus-visible + span {
+  outline: 2px solid var(--ring, var(--focus-ring));
+  outline-offset: 2px;
+}
+
 .list input:checked + span {
   background: var(--surface-selected);
   border-color: transparent;
@@ -85,6 +108,19 @@
 
 .list input:checked + span::before {
   border: 4px solid var(--action-primary);
+}
+
+.menu input:checked + span {
+  border-color: transparent;
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+
+.dark {
+  --chosen: var(--action-on-dark);
+  --on-chosen: var(--text-primary);
+  --hovered: var(--surface-dark-control);
+  --ring: var(--focus-ring-on-dark);
 }
 
 /* Fingers need more room than a mouse pointer. */

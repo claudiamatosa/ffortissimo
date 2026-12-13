@@ -55,3 +55,17 @@ test('can be switched off, also for the next visit', async () => {
   await userEvent.keyboard('a');
   expect(add).not.toHaveBeenCalled();
 });
+
+test('lets Space press a button that has the keyboard', async () => {
+  const play = vi.fn();
+  function Player() {
+    useShortcuts({ ' ': play });
+    return <button type="button">Something else</button>;
+  }
+  render(<Player />);
+  await userEvent.keyboard(' ');
+  expect(play).toHaveBeenCalledOnce();
+  await userEvent.tab();
+  await userEvent.keyboard(' ');
+  expect(play).toHaveBeenCalledOnce();
+});

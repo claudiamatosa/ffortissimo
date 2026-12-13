@@ -1,0 +1,42 @@
+.more {
+  position: static;
+  flex: 0 0 48px;
+}
+
+.more .button {
+  min-height: 68px;
+  padding: 0;
+  border-radius: var(--radius-10);
+  background: var(--surface-bar-control);
+  color: var(--text-on-dark);
+}
+
+.more .button[aria-expanded='true'] {
+  background: var(--surface-paper);
+  color: var(--text-primary);
+}
+
+.more .button svg {
+  rotate: 90deg;
+}
+
+.more .sheet {
+  right: var(--space-14);
+  bottom: 80px;
+  left: var(--space-14);
+  display: grid;
+  gap: var(--space-8);
+  width: auto;
+  max-width: none;
+  padding: var(--space-16) var(--space-12);
+  border-radius: var(--radius-10);
+}
+
+.sheet h2 {
+  padding: 0 var(--space-12);
+  font: var(--type-heading-item);
+}
+
+.sheet > ul {
+  padding: 0 var(--space-12);
+}

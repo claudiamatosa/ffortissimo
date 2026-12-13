@@ -22,29 +22,77 @@ export const openForSheet = (page: Page, scenario: SheetScenario = 'ok') => open
 export const chooseFile = (page: Page, name = 'northbound.mp3') =>
   page.getByLabel('Choose a file').setInputFiles(fixture(name));
 
-export async function reachReview(page: Page) {
+export async function reachReady(page: Page) {
   await openApp(page);
   await chooseFile(page);
   await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
-  await expect(page.getByText('Ready to export')).toBeVisible();
+  await expect(page.getByText('Your song is ready')).toBeVisible();
   // The buttons below the score move when it is drawn, and a click at that moment can miss.
   await page.locator('.vf-note').first().waitFor();
 }
 
 export async function reachPractice(page: Page) {
-  await reachReview(page);
+  await reachReady(page);
   await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
 }
 
-/** From any page of the open song. */
-export async function toReview(page: Page) {
-  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Review & export' }).click();
-  await expect(page.getByText('Ready to export')).toBeVisible();
+/** Another page of the open song. Phones have no tabs for them, so the address changes instead. */
+async function toPage(page: Page, name: 'ready' | 'practice' | 'edit') {
+  // A song that has just been opened takes a moment to have an address.
+  await page.waitForURL(/\/(ready|practice|edit)$/);
+  const tab = { practice: 'Practice', edit: 'Arrange', ready: '' }[name];
+  const link = page.getByRole('navigation', { name: 'Modes' }).getByRole('link', { name: tab });
+  if (tab && (await link.isVisible())) await link.click();
+  else await page.goto(page.url().replace(/\/(ready|practice|edit)\b.*$/, `/${name}`));
+  await page.waitForURL(new RegExp(`/${name}$`));
+}
+export const toReady = (page: Page) => toPage(page, 'ready');
+export const toPractice = (page: Page) => toPage(page, 'practice');
+export const toArrange = (page: Page) => toPage(page, 'edit');
+
+/** Opens a setting on the playback bar. On phones, the sound and what is shown are under More. */
+export async function openSetting(page: Page, name: 'Speed' | 'Repeat' | 'Sound') {
+  const button = page.getByRole('button', { name: new RegExp(`^${name}, `) });
+  await page.getByRole('slider', { name: 'Position' }).waitFor();
+  const isThere = await button.isVisible();
+  await (isThere ? button : page.getByRole('button', { name: 'More', exact: true })).click();
+}
+/** The switches for what is shown on the music: beside it, behind a tab, or under More on phones. */
+export async function openShow(page: Page) {
+  const tab = page.getByRole('button', { name: 'Open Playing help' });
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  await page.getByRole('slider', { name: 'Position' }).waitFor();
+  if (await tab.isVisible()) await tab.click();
+  else if (await more.isVisible()) await more.click();
+}
+export const close = (page: Page) => page.keyboard.press('Escape');
+
+/** Changes the level above the music on the page for a new song. */
+export async function chooseLevel(page: Page, level: string) {
+  await page.getByRole('button', { name: /^Level, / }).click();
+  // Choosing closes the list, so there is nothing left to check afterwards.
+  await page.getByRole('radio', { name: level }).click({ force: true });
+  await page.getByRole('button', { name: `Level, ${level}` }).waitFor();
 }
 
-/** Review of a song read from sheet music, with its score drawn. */
-export async function reachSheetReview(page: Page, name = 'ode-to-joy.musicxml') {
+/** Downloads something from Export, such as "To print PDF". */
+export async function exported(page: Page, name: string) {
+  const row = page.getByRole('button', { name, exact: true });
+  if (!(await row.isVisible())) await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const file = await download(page, new RegExp(`^${name}$`));
+  await close(page);
+  return file;
+}
+
+/** From a song to adding another one. */
+export async function addAnother(page: Page) {
+  await page.getByRole('banner').getByRole('link', { name: 'Your songs' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Add music' }).click();
+}
+
+/** A new song read from sheet music, with its score drawn. */
+export async function reachSheetReady(page: Page, name = 'ode-to-joy.musicxml') {
   await openApp(page);
   await chooseFile(page, name);
   await expect(page.getByRole('heading', { level: 1, name: 'Ode to Joy' })).toBeVisible();
@@ -53,15 +101,15 @@ export async function reachSheetReview(page: Page, name = 'ode-to-joy.musicxml')
 
 /** The editor, on screens big enough for it. */
 export async function reachEditor(page: Page) {
-  await reachReview(page);
-  await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Edit', exact: true }).click();
+  await reachReady(page);
+  await toArrange(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Edit northbound' })).toBeVisible();
   await page.locator('.vf-note').first().waitFor();
 }
 
-/** From the menu of every page that has one. */
+/** From any page of a song, or from adding one. */
 export async function toSongs(page: Page) {
-  await page.getByRole('complementary').getByRole('link', { name: 'Your songs' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Your songs' }).click();
   await page.getByRole('searchbox', { name: 'Find a song' }).waitFor();
 }
 /** Each song in the list. */
@@ -75,7 +123,7 @@ export async function withSong(page: Page, title: string, choice: string) {
     .click();
 }
 
-export const saved = (page: Page) => expect(page.getByText('Saved in this browser').first()).toBeVisible();
+export const saved = (page: Page) => expect(page.getByText('Only in this browser')).toBeVisible();
 
 export async function download(page: Page, button: string | RegExp) {
   const started = page.waitForEvent('download');
@@ -84,8 +132,7 @@ export async function download(page: Page, button: string | RegExp) {
   return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
 }
 
-/** The same button has a shorter name on phones. */
-export const SAVE_FILE = /^Save (to computer|file)$/;
+export const SAVE_FILE = 'Save a copy';
 
 /**
  * Records the text of matching elements, or the value of one attribute, whenever the page changes. For things that are

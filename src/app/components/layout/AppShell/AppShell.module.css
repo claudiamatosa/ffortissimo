@@ -1,202 +1,45 @@
-.skipLink {
-  position: absolute;
-  z-index: 2;
-  top: var(--space-8);
-  left: var(--space-8);
-  padding: var(--space-10) var(--space-16);
-  border-radius: var(--radius-7);
-  background: var(--surface-paper);
-  font: var(--type-label-action);
-}
-
-.skipLink:not(:focus) {
-  clip-path: inset(50%);
-}
-
 .shell {
-  display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
   min-height: 100vh;
+  background: var(--background-app);
 }
 
-.sidebar {
+.name {
   display: flex;
-  flex-direction: column;
-  padding: var(--space-28) 17px var(--space-16);
-  background: var(--surface-panel);
-  color: var(--text-on-dark-secondary);
-}
-
-.sidebar :focus-visible {
-  outline-color: var(--focus-ring-on-dark);
-}
-
-.sidebarHeading {
-  margin: 32px 9px var(--space-12);
-  font:
-    600 0.9375rem / 1.6 'Cabin Variable',
-    sans-serif;
-}
-
-.workspace {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-12);
-  min-height: 66px;
-  padding: var(--space-8) var(--space-36);
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-paper);
-  font-size: 0.9375rem;
-}
-
-.header nav {
-  display: flex;
-  flex: 1 1 150px;
-  align-items: center;
-  gap: var(--space-10);
-  min-width: 0;
-  color: var(--text-secondary);
-}
-
-.header a {
-  flex: none;
-  color: inherit;
-  text-decoration: none;
-}
-
-.header a:hover {
-  text-decoration: underline;
-}
-
-.actions {
-  display: flex;
-  flex: none;
   align-items: center;
   gap: var(--space-8);
+  min-width: 0;
 }
 
-.actions .newScore {
-  padding-block: 6px;
-  text-decoration: none;
-  color: var(--text-link);
-}
-
-.header strong {
+.name h1 {
   overflow: hidden;
+  font: var(--type-heading-section);
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-primary);
 }
 
-.heading > p {
-  max-width: 85ch;
+.name h1:focus {
+  outline: none;
 }
 
 .main {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  padding-bottom: var(--space-36);
+  display: grid;
+  gap: var(--space-20);
+  padding: var(--space-24) 0 var(--space-36);
 }
 
 .main:focus {
   outline: none;
 }
 
-.heading {
-  display: grid;
-  gap: var(--space-8);
-  padding: var(--space-28) var(--space-36) var(--space-24);
-  color: var(--text-secondary);
-}
-
-.headingRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8) var(--space-14);
-}
-
-/* Most letters in this font are in the lower part of the line, so the middle of the line looks too high. */
-.headingRow > button {
-  position: relative;
-  top: 5px;
-}
-
-.headingRow > form {
-  max-width: 560px;
-  font: var(--type-body-compact);
-}
-
-.heading h1 {
-  font: var(--type-display-page);
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-
-.heading h1:focus {
-  outline: none;
-}
-
-@media (max-width: 1000px) {
-  .shell {
-    display: block;
-  }
-
-  .sidebar {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: var(--space-8);
-    padding: var(--space-12) var(--space-24);
-  }
-
-  .sidebar nav {
-    grid-column: 1 / -1;
-  }
-
-  .sidebarHeading {
-    display: none;
-  }
-
-  .header,
-  .heading {
-    padding-inline: var(--space-24);
-  }
+.intro {
+  max-width: 85ch;
+  padding: 0 var(--space-24);
+  font: var(--type-body-large);
+  color: var(--text-on-dark);
 }
 
 @media (max-width: 700px) {
-  .sidebar {
+  .intro {
     padding-inline: var(--space-16);
-  }
-
-  .header,
-  .heading {
-    padding-inline: var(--space-16);
-  }
-
-  .heading h1 {
-    font-size: 2rem;
-  }
-
-  .headingRow > button {
-    top: 3px;
-  }
-}
-
-/* Fingers need more room than a mouse pointer. */
-@media (pointer: coarse) {
-  .header nav a {
-    display: grid;
-    align-items: center;
-    min-height: 44px;
   }
 }

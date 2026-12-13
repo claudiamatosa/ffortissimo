@@ -20,7 +20,7 @@ test('shows progress and can be cancelled', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveCount(0);
   // A cancelled song must not finish later and take over the page.
   await page.waitForTimeout(1500);
-  await expect(page.getByText('Ready to export')).toHaveCount(0);
+  await expect(page.getByText('Your song is ready')).toHaveCount(0);
 });
 
 const failures: [Scenario, string][] = [
@@ -47,7 +47,7 @@ test('tries the same song again after a failed download', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('The audio tools didn’t download');
   await page.evaluate(() => history.replaceState(null, '', '?engine=ok'));
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByText('Ready to export')).toBeVisible();
+  await expect(page.getByText('Your song is ready')).toBeVisible();
 });
 
 test('keeps a readable log of what has happened', async ({ page }) => {

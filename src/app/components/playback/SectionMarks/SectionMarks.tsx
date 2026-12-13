@@ -1,5 +1,4 @@
 import type { DrawnMeasure } from '@/app/components/score/ScoreView/useDrawnScore';
-import { cx } from '@/shared/cx';
 import styles from './SectionMarks.module.css';
 
 /** How far the band reaches above and below the staff, in staff line gaps. */
@@ -12,14 +11,14 @@ interface SectionMarksProps {
   measures: DrawnMeasure[];
 }
 
-/** A band behind the measures that are played on repeat, with an edge where the section starts and ends. */
+/** A band behind the measures that are played on repeat. */
 export function SectionMarks({ from, to, measures }: SectionMarksProps) {
   return measures
     .filter((measure) => measure.start < to && measure.end > from)
-    .map(({ start, end, left, right, top, gap }) => (
+    .map(({ start, left, right, top, gap }) => (
       <span
         key={start}
-        className={cx(styles.sectionMark, start <= from && styles.first, end >= to && styles.last)}
+        className={styles.sectionMark}
         data-testid="section-mark"
         style={{ left, width: right - left, top: top - MARGIN * gap, height: (4 + 2 * MARGIN) * gap }}
       />

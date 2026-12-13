@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import { keptRecordings, openApp, shrunk, toSongs, withSong } from './helpers';
+import { keptRecordings, openApp, shrunk, toArrange, toPractice, toReady, toSongs, withSong } from './helpers';
 import { expect, type Page, test } from './test';
 
 const SECONDS = 120;
@@ -40,9 +40,8 @@ test('does not collect copies of a song while it is used, and lets go of it at t
     .getByLabel('Open a saved file')
     .setInputFiles({ name: 'long.ffortissimo', mimeType: 'application/octet-stream', buffer: longSong() });
   const drawn = page.locator('.vf-note').nth(50);
-  const workflow = page.getByRole('navigation', { name: 'Workflow' });
   await drawn.waitFor();
-  await expect(page.getByText('Saved in this browser')).toBeVisible();
+  await expect(page.getByText('Only in this browser')).toBeVisible();
   // Copies made to compress the song are gone as well.
   await shrunk(page, 'chromium');
   const before = await measure(page);
@@ -50,16 +49,16 @@ test('does not collect copies of a song while it is used, and lets go of it at t
   expect(before.megabytes).toBeLessThan(1.2 * ((SECONDS * 44100 * 4 * 4) / 1e6));
 
   for (let i = 0; i < 3; i++) {
-    await page.getByRole('button', { name: 'Play' }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await page.waitForTimeout(400);
-    await workflow.getByRole('link', { name: 'Edit', exact: true }).click();
+    await toArrange(page);
     await drawn.waitFor();
     const score = page.getByRole('application');
     await score.press('ArrowRight');
     for (let n = 0; n < 8; n++) await score.press(n % 2 ? 'ArrowUp' : 'ArrowDown');
-    await workflow.getByRole('link', { name: 'Review & export' }).click();
+    await toReady(page);
     await page.locator('.vf-note').first().waitFor();
-    await workflow.getByRole('link', { name: 'Practice', exact: true }).click();
+    await toPractice(page);
     await drawn.waitFor();
   }
   const after = await measure(page);
@@ -83,7 +82,7 @@ test('keeps a song whose recordings are too large for one value in Chrome', asyn
   await page
     .getByLabel('Open a saved file')
     .setInputFiles({ name: 'long.ffortissimo', mimeType: 'application/octet-stream', buffer: longSong(seconds) });
-  await expect(page.getByText('Saved in this browser')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Only in this browser')).toBeVisible({ timeout: 30_000 });
   const bytes = 44 + seconds * 44_100 * 4;
   expect(await keptRecordings(page)).toEqual([
     { kind: 'original', format: 'wav', bytes },
