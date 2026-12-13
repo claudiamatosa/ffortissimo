@@ -4,16 +4,16 @@ import shared from '@/design-system/shared.module.css';
 import { ToolGroup } from './ToolGroup';
 
 const tool = (icon: 'hold' | 'breath' | 'break' | 'staccato' | 'tenuto' | 'accent') => (
-  <EditorTool key={icon} icon={icon} label={icon} onClick={() => {}} />
+  <EditorTool key={icon} surface="dark" icon={icon} label={icon} onClick={() => {}} />
 );
 const meta = {
   title: 'Design system/Editor/ToolGroup',
   component: ToolGroup,
-  args: { label: 'Pauses', columns: 3, children: (['hold', 'breath', 'break'] as const).map(tool) },
+  args: { label: 'Pauses', children: (['hold', 'breath', 'break'] as const).map(tool) },
   parameters: { width: 240 },
   decorators: [
     (Story) => (
-      <div className={shared.toolGroups}>
+      <div className={shared.toolGroups} style={{ padding: 14, background: 'var(--surface-panel)' }}>
         <Story />
       </div>
     ),
@@ -22,4 +22,4 @@ const meta = {
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
-export const Half: StoryObj<typeof meta> = { args: { half: true } };
+export const Three: StoryObj<typeof meta> = { args: { columns: 3 } };

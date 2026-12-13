@@ -16,3 +16,6 @@ const meta = {
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
+export const OnlyShowing: StoryObj<typeof meta> = {
+  args: { title: 'All shortcuts', children: undefined, close: 'Close', details: <p>Space plays and pauses.</p> },
+};

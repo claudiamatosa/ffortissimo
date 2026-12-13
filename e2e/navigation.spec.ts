@@ -74,7 +74,7 @@ test('moves between the modes of a song', async ({ page, isMobile }) => {
   // Phones have the other mode under More.
   if (isMobile) await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('link', { name: 'Arrange' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit northbound' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Arrange northbound' })).toBeVisible();
 });
 
 test('reaches the songs from every page', async ({ page }) => {

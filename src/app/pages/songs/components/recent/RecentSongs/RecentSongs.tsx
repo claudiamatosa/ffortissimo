@@ -23,7 +23,7 @@ export function RecentSongs({ songs }: { songs: SavedSong[] }) {
           <li key={song.id} className={cx(styles.sheet, PLACES[i])}>
             <Link to={songPath(song.id, 'practice')}>
               <strong translate="no">{song.title}</strong> <span>{i === 0 ? text.opened(song) : text.place(song)}</span>
-              <ScoreExcerpt score={song.score} lines={3} />
+              <ScoreExcerpt score={song.score} lines={4} />
               {i === 0 && (
                 <span className={styles.play}>
                   <Icon name="play" />

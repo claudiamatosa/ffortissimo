@@ -44,7 +44,7 @@ Committing runs Biome on the staged files. If it stops a commit, `npm run format
 
 `src/app` holds the routes, what pages share (`components` and `hooks`) and one folder per page, in the order people use them:
 
-- `pages/songs` lists saved songs, to open, rename or delete.
+- `pages/songs` lists saved songs, to open, edit the details of or delete.
 - `pages/import` opens an audio file.
 - `pages/processing` shows progress while the score is made.
 - `pages/ready` shows a new song, with an excerpt to listen to.

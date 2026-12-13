@@ -77,7 +77,12 @@ test('translates every page of a song', async ({ page, isMobile }) => {
     expect(await untranslated(page)).toEqual([]);
     await page.getByRole('application').press('ArrowRight');
     expect(await untranslated(page)).toEqual([]);
-    await page.getByRole('tab').last().click();
+    for (const opener of await page.locator('main button[aria-expanded=false]:visible').all()) {
+      if (!(await opener.isVisible())) continue;
+      await opener.click();
+      expect(await untranslated(page)).toEqual([]);
+      await page.keyboard.press('Escape');
+    }
   }
   expect(await untranslated(page)).toEqual([]);
   await page.locator('header a[href$="#/"]').click();

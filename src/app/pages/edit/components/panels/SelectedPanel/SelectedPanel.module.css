@@ -1,0 +1,25 @@
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+.letter {
+  font: var(--type-display-page);
+}
+
+.heading {
+  min-width: 0;
+  font: var(--type-body-compact);
+  color: var(--text-on-dark-secondary);
+}
+
+.heading .length {
+  font: var(--type-label-action);
+  color: var(--text-on-dark);
+}
+
+.hint {
+  color: var(--text-on-dark-secondary);
+}

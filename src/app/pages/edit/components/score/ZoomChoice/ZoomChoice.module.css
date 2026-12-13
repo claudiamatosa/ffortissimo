@@ -1,0 +1,15 @@
+.zoom .button {
+  min-height: 40px;
+  border: 1.5px solid var(--border-subtle);
+  font: var(--type-label-action);
+}
+
+.zoom .button[aria-expanded='true'] {
+  border-color: transparent;
+}
+
+@media (pointer: coarse) {
+  .zoom .button {
+    min-height: 44px;
+  }
+}

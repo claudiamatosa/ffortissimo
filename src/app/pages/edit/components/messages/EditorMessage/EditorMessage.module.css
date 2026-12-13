@@ -1,13 +1,39 @@
 .editorMessage {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-12);
-  padding: var(--space-8) var(--space-16);
-  background: var(--surface-selected);
+  justify-content: flex-end;
+  gap: 0 var(--space-8);
+  min-height: 56px;
+  padding: var(--space-6) var(--space-12) var(--space-6) var(--space-20);
+  border-radius: var(--radius-10) var(--radius-10) var(--radius-4) var(--radius-4);
+  background: var(--text-primary);
   font: var(--type-body-compact);
+  color: var(--text-on-dark);
 }
 
-.editorMessage .button {
+.editorMessage p {
+  flex: 1 1 220px;
+  padding: var(--space-4) 0;
+}
+
+.editorMessage button {
   flex: none;
+  min-height: 44px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-7);
+  background: none;
+  font: var(--type-label-action);
+  color: var(--text-on-dark-heading);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.editorMessage button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.editorMessage button:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
 }

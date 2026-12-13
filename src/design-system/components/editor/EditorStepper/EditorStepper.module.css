@@ -1,17 +1,45 @@
 .editorStepper {
+  --ink: var(--text-primary);
+  --quiet: var(--text-secondary);
+  --control: var(--surface-selected);
+  --hovered: var(--action-disabled);
+
+  display: grid;
+  grid-template-columns: 60px 1fr;
+  align-items: center;
+  width: 100%;
+  font: var(--type-label-action);
+  color: var(--quiet);
+}
+
+.dark {
+  --ink: var(--text-on-dark);
+  --quiet: var(--text-on-dark-secondary);
+  --control: var(--surface-dark-control);
+  --hovered: var(--action-primary);
+}
+
+.stacked {
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  color: var(--ink);
+}
+
+.control {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
-  width: 100%;
+  border-radius: var(--radius-8);
+  background: var(--control);
 }
 
-.name {
+.control button:hover {
+  background: var(--hovered);
+}
+
+.control strong {
   flex: 1;
-  font: var(--type-label-action);
-}
-
-.editorStepper strong {
-  min-width: 40px;
-  font: var(--type-label-action);
+  min-width: 0;
+  font: var(--type-label-small);
+  color: var(--ink);
   text-align: center;
 }

@@ -17,6 +17,7 @@ export const OnDark: StoryObj = {
     <div style={{ display: 'flex', gap: 12, padding: 16, background: 'var(--background-app)' }}>
       <Button appearance="on-dark">Action</Button>
       <Button appearance="quiet">Action</Button>
+      <Button appearance="outlined-on-dark">Action</Button>
     </div>
   ),
 };

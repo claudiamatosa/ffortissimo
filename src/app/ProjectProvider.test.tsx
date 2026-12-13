@@ -43,7 +43,7 @@ function fakeLibrary(...songs: Project[]) {
     list: vi.fn<Library['list']>(async () => [...kept.values()].map(({ id, title }) => savedSong({ id, title }))),
     open: vi.fn<Library['open']>(async (id) => kept.get(id)),
     save: vi.fn<Library['save']>(async (song) => void kept.set(song.id, song)),
-    rename: vi.fn<Library['rename']>(async (id, title) => void kept.set(id, { ...kept.get(id)!, title })),
+    edit: vi.fn<Library['edit']>(async (id, details) => void kept.set(id, { ...kept.get(id)!, ...details })),
     copied: vi.fn<Library['copied']>(async () => {}),
     remove: vi.fn<Library['remove']>(async (id) => void kept.delete(id)),
     sounds: vi.fn<Library['sounds']>(async () => undefined),
@@ -353,9 +353,9 @@ test('lists, renames and deletes songs, including the open one', async () => {
   await act(() => store().openSong('a'));
   await act(() => store().readSongs());
   expect(store().songs).toHaveLength(2);
-  await act(() => store().renameSong('a', 'Slow'));
+  await act(() => store().editSong('a', { title: 'Slow', composer: 'Noor Haddad' }));
   expect(store().songs![0].title).toBe('Slow');
-  expect(store().open!.project.title).toBe('Slow');
+  expect(store().open!.project).toMatchObject({ title: 'Slow', composer: 'Noor Haddad' });
   await act(() => store().deleteSong('b'));
   expect(store().open).toBeDefined();
   await act(() => store().deleteSong('a'));
@@ -612,7 +612,7 @@ test('keeps track of the last copy, and of changes since', async () => {
   expect(store().open!.project.copy?.changed).toBe(true);
   await act(() => store().saveCopy('winter'));
   expect(store().open!.project.copy?.changed).toBeUndefined();
-  await act(() => store().renameSong('winter', 'Summer Song'));
+  await act(() => store().editSong('winter', { title: 'Summer Song' }));
   expect(store().open!.project.copy?.changed).toBe(true);
 });
 

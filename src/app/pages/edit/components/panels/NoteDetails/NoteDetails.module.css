@@ -1,0 +1,23 @@
+.details {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.heading h3 {
+  font: var(--type-heading-item);
+  color: var(--text-on-dark-heading);
+}
+
+.tuplet {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+  font: var(--type-body-compact);
+  color: var(--text-on-dark-secondary);
+}

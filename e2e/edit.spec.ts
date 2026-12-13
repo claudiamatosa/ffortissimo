@@ -1,5 +1,18 @@
-import { button, changes, note, panel, score } from './editor';
 import {
+  button,
+  changes,
+  chooseMode,
+  note,
+  openChanges,
+  openPanel,
+  panel,
+  pressDetail,
+  pressTool,
+  score,
+  shows,
+} from './editor';
+import {
+  chooseLevel,
   close,
   download,
   exported,
@@ -17,19 +30,21 @@ import { expect, test } from './test';
 test('drags a note to a new pitch, then undoes and redoes it', async ({ page }) => {
   await reachEditor(page);
   await expect(changes(page)).toHaveText('No changes yet');
+  // Before measuring, as opening it moves the score.
+  await openPanel(page, 'Selected note');
   const from = await note(page, 2);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await expect(panel(page)).toContainText('B4');
-  await page.mouse.move(from.x, from.y - 9, { steps: 4 });
+  await shows(page, 'B4');
+  await page.mouse.move(from.x, from.y - 8, { steps: 4 });
   await page.mouse.up();
-  await expect(panel(page)).toContainText('D5');
+  await shows(page, 'D5');
   await expect(changes(page)).toHaveText('1 change');
   await page.keyboard.press('ControlOrMeta+z');
-  await expect(panel(page)).toContainText('B4');
+  await shows(page, 'B4');
   await expect(changes(page)).toHaveText('No changes yet');
   await button(page, 'Redo').click();
-  await expect(panel(page)).toContainText('D5');
+  await shows(page, 'D5');
 });
 
 test('moves a note in time by dragging it sideways', async ({ page }) => {
@@ -40,7 +55,7 @@ test('moves a note in time by dragging it sideways', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(to.x, from.y, { steps: 5 });
   await page.mouse.up();
-  await expect(panel(page)).toContainText('Measure 1 · Beat 3');
+  await shows(page, 'Measure 1, beat 3');
   await expect(page.getByText('1 note was removed to keep the music in time.')).toBeVisible();
 });
 
@@ -50,41 +65,40 @@ test('edits with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowUp');
-  await expect(panel(page)).toContainText('B4');
-  await page.keyboard.press('Delete');
-  await expect(panel(page)).toContainText('Selected rest');
+  await shows(page, 'B4');
+  await score(page).press('Delete');
+  await shows(page, 'Quarter rest');
   await expect(changes(page)).toHaveText('2 changes');
 });
 
 test('adds a note and a rest where they are placed', async ({ page }) => {
   await reachEditor(page);
   const place = await note(page, 2);
-  await button(page, 'Add rest').click();
+  await chooseMode(page, 'Rest');
   await page.mouse.click(place.x, place.y);
-  await button(page, 'Select').click();
-  await expect(panel(page)).toContainText('Selected restMeasure 1 · Beat 3');
-  await button(page, 'Add note').click();
-  await button(page, 'Eighth note').click();
+  await chooseMode(page, 'Select');
+  await shows(page, 'Quarter restMeasure 1, beat 3');
+  await chooseMode(page, 'Note');
+  await pressTool(page, 'Eighth note');
   await page.mouse.click(place.x, place.y);
   await page.keyboard.press('Escape');
-  await button(page, 'Select').click();
-  await expect(panel(page)).toContainText('Selected noteMeasure 1 · Beat 3');
-  await expect(panel(page)).toContainText('Eighth note');
+  await shows(page, 'Eighth noteMeasure 1, beat 3');
   await expect(changes(page)).toHaveText('2 changes');
 });
 
 test('adds symbols, which reach the score and its exports', async ({ page }) => {
   await reachEditor(page);
   await score(page).press('ArrowRight');
-  await page.getByRole('tab', { name: 'Symbols' }).click();
-  for (const name of ['Hold', 'Break', 'Up bow', 'Third finger', 'Loud', 'Slur', 'Getting softer'])
-    await button(page, name).click();
-  await expect(changes(page)).toHaveText('7 changes');
+  for (const name of ['Hold', 'Break', 'Up bow', 'f, Loud', 'Getting softer', 'Slur']) await pressTool(page, name);
+  await pressDetail(page, 'Back to the note');
+  for (let i = 0; i < 2; i++) await pressDetail(page, 'Next finger');
+  await panel(page).getByRole('button', { name: 'Slur', exact: true }).click();
+  await expect(changes(page)).toHaveText('8 changes');
   // The library draws no breaks itself, so the app adds them.
   await expect(page.getByTestId('score-view').getByText('//')).toBeVisible();
-  await button(page, 'End later').click();
-  await expect(panel(page)).toContainText(/Slur ends on\s*Measure 1 · Beat 3/);
-  await expect(changes(page)).toHaveText('8 changes');
+  await pressDetail(page, 'End later');
+  await shows(page, /Slur ends on\s*Measure 1, beat 3/);
+  await expect(changes(page)).toHaveText('9 changes');
   const xml = (await exported(page, 'For other music apps MusicXML')).bytes.toString();
   for (const tag of ['fermata', 'caesura', 'up-bow', 'fingering', 'dynamics', 'slur', 'wedge'])
     expect(xml).toContain(`<${tag}`);
@@ -107,9 +121,9 @@ test('keeps separate changes for each difficulty', async ({ page }) => {
   await reachEditor(page);
   await score(page).press('ArrowRight');
   await score(page).press('Delete');
-  await page.getByRole('radio', { name: 'Expert' }).check({ force: true });
+  await chooseLevel(page, 'Expert');
   await expect(changes(page)).toHaveText('No changes yet');
-  await page.getByRole('radio', { name: 'Beginner' }).check({ force: true });
+  await chooseLevel(page, 'Beginner');
   await expect(changes(page)).toHaveText('1 change');
 });
 
@@ -117,9 +131,11 @@ test('resets to the generated score, and can undo that', async ({ page }) => {
   await reachEditor(page);
   await score(page).press('ArrowRight');
   await score(page).press('Delete');
+  await openChanges(page);
   await button(page, 'Reset score').click();
   await page.keyboard.press('Escape');
   await expect(changes(page)).toHaveText('1 change');
+  await openChanges(page);
   await button(page, 'Reset score').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Reset score' }).click();
   await expect(changes(page)).toHaveText('No changes yet');
@@ -148,7 +164,8 @@ test('plays from the selected note with the original recording', async ({ page }
   await openSetting(page, 'Sound');
   await page.getByRole('radio', { name: 'Original mix' }).check({ force: true });
   await close(page);
-  await button(page, 'Play from here').click();
+  await expect(page.getByText('From this note')).toBeVisible();
+  await button(page, 'Play').click();
   await expect(button(page, 'Pause')).toBeVisible();
   await expect(page.getByTestId('measure')).toContainText('Measure 2');
   await expect(page.locator('[data-current]').first()).toBeVisible();
@@ -173,9 +190,9 @@ test('works by touch', async ({ page, hasTouch }) => {
   await page.locator('.vf-note').first().waitFor();
   const { x, y } = await note(page, 2);
   await page.touchscreen.tap(x, y);
-  await expect(panel(page)).toContainText('B4');
-  await button(page, 'Higher').tap();
-  await expect(panel(page)).toContainText('C5');
+  await shows(page, 'B4');
+  await panel(page).getByRole('button', { name: 'Higher' }).tap();
+  await shows(page, 'C5');
 });
 
 test('shows every empty measure, so notes can be added there', async ({ page }) => {
@@ -183,45 +200,46 @@ test('shows every empty measure, so notes can be added there', async ({ page }) 
   await score(page).focus();
   // Empties measures 5 and 6, which a printed score would join into one long rest.
   for (let i = 0; i < 17; i++) await page.keyboard.press('ArrowRight');
-  await expect(panel(page)).toContainText('Measure 5 · Beat 1');
+  await shows(page, 'Measure 5, beat 1');
   for (const measure of [5, 6]) {
-    await button(page, 'Whole note').click();
+    await pressTool(page, 'Whole note');
     await score(page).press('Delete');
-    await expect(panel(page)).toContainText(`Selected restMeasure ${measure} · Beat 1`);
+    await shows(page, `Whole restMeasure ${measure}, beat 1`);
     await expect(page.locator('[data-selected]')).toHaveCount(1);
     await score(page).press('ArrowRight');
   }
   await score(page).press('ArrowLeft');
-  await expect(panel(page)).toContainText('Measure 5');
+  await shows(page, 'Measure 5');
   await expect(page.locator('[data-selected]')).toHaveCount(1);
+  await openPanel(page, 'Add');
   const place = await page.locator('[data-selected] .vf-note').boundingBox();
-  await button(page, 'Add note').click();
+  await chooseMode(page, 'Note');
   await page.mouse.click(place!.x + place!.width / 2, place!.y);
-  await button(page, 'Select').click();
-  await expect(panel(page)).toContainText('Selected noteMeasure 5');
+  await chooseMode(page, 'Select');
+  await shows(page, 'Quarter noteMeasure 5');
 });
 
 test('adds repeats, endings and jumps, which reach the exports', async ({ page }) => {
   await reachEditor(page);
   await score(page).press('ArrowRight');
-  await page.getByRole('tab', { name: 'Repeats' }).click();
-  await button(page, 'Start repeat').click();
-  await button(page, 'Sign (segno)').click();
+  await pressTool(page, 'Start repeat');
+  await pressTool(page, 'Sign (segno)');
   await expect(page.getByRole('button', { name: 'Adjust backing track' })).toBeHidden();
   const toNextMeasure = async (notes: number) => {
     await score(page).focus();
     for (let i = 0; i < notes; i++) await page.keyboard.press('ArrowRight');
   };
   await toNextMeasure(4);
-  await button(page, 'First ending').click();
-  await button(page, 'End repeat').click();
+  await pressTool(page, 'First ending');
+  await pressTool(page, 'End repeat');
   await toNextMeasure(4);
-  await button(page, 'Second ending').click();
-  await button(page, 'Double bar').click();
-  await button(page, 'D.S. al Fine: back to the sign, then play to Fine').click();
+  await pressTool(page, 'Second ending');
+  await pressTool(page, 'Double bar');
+  await pressTool(page, 'D.S., back to the sign');
+  await page.getByRole('button', { name: 'D.S. al Fine then play to Fine' }).click();
   await toNextMeasure(5);
-  await button(page, 'Fine: the end, after going back').click();
-  await button(page, 'Coda').click();
+  await pressTool(page, 'Fine, the end after going back');
+  await pressTool(page, 'Coda');
   for (const words of ['D.S. al Fine', 'Fine']) {
     await expect(page.getByTestId('score-view').getByText(words, { exact: true })).toBeVisible();
   }
@@ -238,10 +256,10 @@ test('rearranges the backing track to follow a repeat', async ({ page }) => {
   await reachEditor(page);
   await expect(page.getByTestId('playback-time')).toHaveText(/of 0:12$/);
   await score(page).press('ArrowRight');
-  await page.getByRole('tab', { name: 'Repeats' }).click();
-  await button(page, 'End repeat').click();
-  await expect(page.getByTestId('playback-time')).toHaveText(/of 0:12$/);
+  await pressTool(page, 'End repeat');
   await button(page, 'Adjust backing track').click();
+  // The whole time is shown while nothing is selected.
+  await score(page).press('Escape');
   // The first measure is two seconds long and is now heard twice.
   await expect(page.getByTestId('playback-time')).toHaveText(/of 0:14$/);
   await page.getByRole('slider', { name: 'Position' }).fill('3');
@@ -256,38 +274,80 @@ test('rearranges the backing track to follow a repeat', async ({ page }) => {
   await expect(page.getByTestId('playback-time')).toHaveText(/of 0:12$/);
 });
 
-test('fits the difficulty, changes and zoom, on one row if the editor is wide enough', async ({ page }) => {
-  await reachEditor(page);
-  const middle = async (selector: string) => {
-    const box = (await page.getByTestId('editor-options').locator(selector).boundingBox())!;
-    return Math.round(box.y + box.height / 2);
-  };
-  for (const [width, rows] of [
-    [1280, 1],
-    [1020, 1],
-    [834, 2],
-  ]) {
-    await page.setViewportSize({ width, height: 900 });
-    const tops = async () => [await middle('fieldset'), await middle('[data-testid=changes]'), await middle('output')];
-    await expect.poll(async () => new Set(await tops()).size, { message: `${width} pixels wide` }).toBe(rows);
-    const [, changesAt, zoomAt] = await tops();
-    expect(changesAt).toBe(zoomAt);
-  }
-});
-
 test('keeps the selection when the window changes size', async ({ page }) => {
   await reachEditor(page);
   await score(page).press('ArrowRight');
-  await page.getByRole('tab', { name: 'Symbols' }).click();
-  await expect(panel(page)).toContainText('Selected note');
   const { width, height } = page.viewportSize()!;
-  await page.setViewportSize({ width, height: height + 500 });
-  await page.waitForTimeout(300);
-  await expect(page.getByRole('tab', { name: 'Symbols', selected: true })).toBeVisible();
-  await page.setViewportSize({ width: width - 60, height });
-  await page.waitForTimeout(300);
-  await expect(panel(page)).toContainText('Selected note');
-  await expect(page.locator('[data-selected]')).toHaveCount(1);
+  for (const size of [
+    { width, height: height + 500 },
+    { width: width - 60, height },
+  ]) {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(300);
+    await shows(page, 'Quarter noteMeasure 1, beat 1');
+    await expect(page.locator('[data-selected]')).toHaveCount(1);
+  }
+});
+
+test('shows one panel at a time where there is no room for two', async ({ page }) => {
+  await reachEditor(page);
+  const isOpen = async () => [
+    await page.getByRole('button', { name: 'Collapse Add' }).isVisible(),
+    await page.getByRole('button', { name: 'Collapse Selected note' }).isVisible(),
+  ];
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openPanel(page, 'Selected note');
+  await openPanel(page, 'Add');
+  await expect.poll(isOpen).toEqual([true, true]);
+  await page.setViewportSize({ width: 834, height: 1112 });
+  await openPanel(page, 'Selected note');
+  await openPanel(page, 'Add');
+  await expect.poll(isOpen).toEqual([true, false]);
+  await openPanel(page, 'Selected note');
+  await expect.poll(isOpen).toEqual([false, true]);
+  await page.getByRole('button', { name: 'Collapse Selected note' }).click();
+  await expect.poll(isOpen).toEqual([false, false]);
+});
+
+test('lists what each change did, and goes to one of them', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).press('ArrowRight');
+  await score(page).press('ArrowUp');
+  for (let i = 0; i < 5; i++) await score(page).press('ArrowRight');
+  await pressTool(page, 'f, Loud');
+  await score(page).press('Delete');
+  await openChanges(page);
+  const lines = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Show/ }) });
+  await expect(lines).toHaveText([
+    /^G4 became a rest, measure 2/,
+    /^Loud added, measure 2/,
+    /^G4 became A4, measure 1/,
+  ]);
+  await page.getByRole('button', { name: 'Show: G4 became A4, measure 1' }).click();
+  await shows(page, 'AQuarter noteMeasure 1, beat 1');
+  // The list is still right after the song is opened again.
+  await saved(page);
+  await page.reload();
+  await openChanges(page);
+  await expect(lines).toHaveCount(3);
+});
+
+test('makes a triplet, and writes notes over the rests', async ({ page }) => {
+  await reachEditor(page);
+  await score(page).press('ArrowRight');
+  await pressTool(page, 'Triplet: 3 in the time of 2');
+  await expect(page.locator('.vf-tuplet, .vf-tupletbracket').first()).toBeAttached();
+  await shows(page, 'in a triplet');
+  for (let i = 0; i < 2; i++) {
+    await score(page).press('ArrowRight');
+    await shows(page, 'Eighth rest');
+    await chooseMode(page, 'Note');
+    await score(page).press('Enter');
+    await score(page).press('Escape');
+  }
+  await shows(page, 'Eighth note');
+  await expect(changes(page)).toHaveText('3 changes');
+  expect((await exported(page, 'For other music apps MusicXML')).bytes.toString()).toContain('<tuplet');
 });
 
 test('has speed and repeat while editing too', async ({ page }) => {

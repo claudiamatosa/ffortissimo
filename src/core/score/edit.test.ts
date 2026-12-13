@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import {
+  canStartTriplet,
   canTie,
   dotted,
   isFixed,
   moveSpanEnd,
+  moveSpanStart,
   moveTo,
   nextLength,
   place,
@@ -13,6 +15,8 @@ import {
   setLength,
   setLoudness,
   setPitch,
+  startSpanAt,
+  startTriplet,
   toggleMark,
   toggleSign,
   toggleSpan,
@@ -116,7 +120,7 @@ test('can put a hold on a rest nobody placed', () => {
 test('keeps one finger and one loudness, removed by choosing them again', () => {
   const first = setFinger(score, note(score, 0 * S), 2).score;
   expect(note(setFinger(first, note(first, 0 * S), 0).score, 0).finger).toBe(0);
-  expect(note(setFinger(first, note(first, 0 * S), 2).score, 0)).toEqual(note(score, 0 * S));
+  expect(note(setFinger(first, note(first, 0 * S), undefined).score, 0)).toEqual(note(score, 0 * S));
   const loud = setLoudness(score, note(score, 0 * S), 'f').score;
   expect(note(loud, 0 * S).loudness).toBe('f');
   expect(note(setLoudness(loud, note(loud, 0 * S), 'f').score, 0)).toEqual(note(score, 0 * S));
@@ -301,5 +305,62 @@ describe('adding and moving notes into a tuplet', () => {
     expect(edit.score.notes[0]).toMatchObject({ start: 0, length: 4 * S, midi: moving.midi });
     expect(edit).toMatchObject({ removed: 3 });
     expect(isFull(edit.score)).toBe(32 * S);
+  });
+});
+
+describe('moving the start of a symbol', () => {
+  const change = (from: Score, start: number, changes: Partial<WrittenNote>): Score => ({
+    ...from,
+    notes: from.notes.map((n) => (n.start === start ? { ...n, ...changes } : n)),
+  });
+  const slurred = change(score, 4 * S, { spans: { slur: 12 * S } });
+
+  test('goes from note to note, and never reaches the end', () => {
+    const later = moveSpanStart(slurred, note(slurred, 4 * S), 'slur', 1);
+    expect(later.at).toBe(8 * S);
+    expect(note(later.score, 4 * S).spans).toBeUndefined();
+    expect(note(later.score, 8 * S).spans).toEqual({ slur: 12 * S });
+    expect(moveSpanStart(later.score, note(later.score, 8 * S), 'slur', 1).score).toBe(later.score);
+    const first = moveSpanStart(slurred, note(slurred, 4 * S), 'slur', -1);
+    expect(note(first.score, 0).spans).toEqual({ slur: 12 * S });
+    expect(moveSpanStart(first.score, note(first.score, 0), 'slur', -1).score).toBe(first.score);
+  });
+
+  test('goes to the note nearest to a place', () => {
+    const edit = startSpanAt(slurred, note(slurred, 4 * S), 'slur', 1);
+    expect(edit.at).toBe(0);
+    expect(startSpanAt(slurred, note(slurred, 4 * S), 'slur', 5 * S).score).toBe(slurred);
+  });
+
+  test('takes the place of an opposite hairpin, and leaves other symbols', () => {
+    const before = change(change(score, 0, { spans: { diminuendo: 4 * S, slur: 4 * S } }), 4 * S, {
+      spans: { crescendo: 12 * S },
+    });
+    const { score: next } = moveSpanStart(before, note(before, 4 * S), 'crescendo', -1);
+    expect(note(next, 0).spans).toEqual({ slur: 4 * S, crescendo: 12 * S });
+  });
+});
+
+describe('starting a triplet', () => {
+  test('shares the time of a note between it and two rests', () => {
+    const { score: next, at, removed } = startTriplet(score, note(score, 4 * S));
+    expect([at, removed]).toEqual([4 * S, 0]);
+    expect(next.tuplets).toEqual([{ start: 960, end: 1920, actual: 3, normal: 2 }]);
+    expect(note(next, 960)).toMatchObject({ length: 320, midi: 69 });
+    expect(next.rests).toEqual([
+      { start: 1280, length: 320 },
+      { start: 1600, length: 320 },
+    ]);
+    expect(isFull(next)).toBe(32 * S);
+  });
+
+  test('is only for lengths that can be shared, inside one measure', () => {
+    expect(canStartTriplet(score, note(score, 0))).toBe(true);
+    expect(canStartTriplet(score, { start: 0, length: 240 })).toBe(false);
+    expect(canStartTriplet(score, { start: 0, length: 1440 })).toBe(false);
+    expect(canStartTriplet(score, { start: 14 * S, length: 960 })).toBe(false);
+    const { score: next } = startTriplet(score, note(score, 0));
+    expect(canStartTriplet(next, note(next, 0))).toBe(false);
+    expect(startTriplet(next, note(next, 0)).score).toBe(next);
   });
 });

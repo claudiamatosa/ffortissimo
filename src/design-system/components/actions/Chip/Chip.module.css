@@ -1,0 +1,53 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  border-radius: var(--radius-round);
+  background: var(--surface-dark-control);
+  color: var(--text-on-dark);
+}
+
+.chip .label {
+  padding: 0 0 0 var(--space-14);
+  font: var(--type-label-action);
+}
+
+.chip button {
+  align-self: stretch;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: none;
+  color: inherit;
+}
+
+.chip button.label {
+  padding-right: var(--space-6);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.remove {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  padding: 0;
+}
+
+.chip button:hover {
+  background: var(--action-primary);
+}
+
+.chip button:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .chip {
+    min-height: 44px;
+  }
+
+  .chip button {
+    min-width: 44px;
+  }
+}

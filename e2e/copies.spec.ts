@@ -75,9 +75,9 @@ test('reminds on Your songs after a week, and saves the songs that are chosen', 
   await expect(reminder(page)).toHaveCount(0);
 
   // A new name isn't in the file.
-  await withSong(page, 'northbound', 'Rename');
+  await withSong(page, 'northbound', 'Edit details');
   await page.getByLabel('Song name').fill('Southbound');
-  await page.getByRole('button', { name: 'Save name' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'More for Southbound' }).click();
   await expect(page.getByText('Changed since the last copy')).toBeVisible();
 });

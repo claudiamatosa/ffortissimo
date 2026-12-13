@@ -57,9 +57,14 @@ function setUp(change: (score: Score) => Score = (score) => score, over: Partial
   return {
     ...view,
     canvas: screen.getByRole('application'),
-    press: (name: string) => view.user.click(screen.getByRole('button', { name, exact: true } as never)),
+    /** Something with the same name can be in both panels: `nth` counts them. */
+    press: (name: string, nth = 0) =>
+      view.user.click(screen.getAllByRole('button', { name, exact: true } as never)[nth]),
     tool: (name: string) =>
-      view.user.click(within(screen.getByRole('region', { name: 'Editing tools' })).getByRole('button', { name })),
+      view.user.click(
+        within(screen.getByRole('complementary', { name: 'Add' })).getByRole('button', { name, exact: true } as never),
+      ),
+    mode: (name: string) => view.user.click(screen.getByRole('radio', { name })),
     key: (...keys: string[]) => {
       for (const key of keys) fireEvent.keyDown(screen.getByRole('application'), { key });
     },
@@ -69,7 +74,7 @@ function setUp(change: (score: Score) => Score = (score) => score, over: Partial
   };
 }
 const at = (x: number, y: number, more = {}) => ({ clientX: x, clientY: y, button: 0, pointerId: 1, ...more });
-const panel = () => screen.getByRole('region', { name: /Selected|No note/ });
+const panel = () => screen.getByRole('complementary', { name: 'Selected note' });
 const withNote = (start: number, changes: Partial<WrittenNote>) => (score: Score) => ({
   ...score,
   notes: score.notes.map((n) =>
@@ -97,7 +102,15 @@ function inSixteenths(item: ScoreItem | undefined) {
   };
 }
 
-beforeEach(() => void fakeAudio());
+beforeEach(() => {
+  void fakeAudio();
+  // A large window, with room for both panels.
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('min-width'),
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
@@ -116,8 +129,8 @@ test('explains the keyboard until a note is chosen', async () => {
   expect(screen.getByRole('button', { name: 'Quarter note' })).toBeDisabled();
   fireEvent.pointerDown(canvas, at(xAt(8), 120));
   fireEvent.pointerUp(canvas, at(xAt(8), 120));
-  expect(panel()).toHaveTextContent('Selected noteMeasure 1 · Beat 3');
-  expect(screen.getByText('B4, Quarter note, Measure 1 · Beat 3')).toBeInTheDocument();
+  expect(panel()).toHaveTextContent('BQuarter noteMeasure 1, beat 3');
+  expect(screen.getByText('B4, Quarter note, Measure 1, beat 3')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Quarter note', pressed: true })).toBeEnabled();
   key('Escape');
   expect(panel()).toHaveTextContent('No note selected');
@@ -126,7 +139,7 @@ test('explains the keyboard until a note is chosen', async () => {
 test('chooses and moves notes with the arrow keys', () => {
   const { canvas, key, noteAt, edits } = setUp();
   key('ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft');
-  expect(panel()).toHaveTextContent('Beat 2');
+  expect(panel()).toHaveTextContent('beat 2');
   key('ArrowUp');
   expect(noteAt(4).midi).toBe(71);
   fireEvent.keyDown(canvas, { key: 'ArrowRight', altKey: true });
@@ -229,9 +242,9 @@ test('fills a rest from its panel', async () => {
 });
 
 test('ends a hairpin earlier', async () => {
-  const { key, user, press, noteAt } = setUp(withNote(0, { spans: { crescendo: 8 } }));
+  const { key, press, noteAt } = setUp(withNote(0, { spans: { crescendo: 8 } }));
   key('ArrowRight');
-  await user.click(screen.getByRole('tab', { name: 'Symbols' }));
+  await press('Getting louder', 1);
   expect(panel()).toHaveTextContent('Getting louder until');
   await press('End earlier');
   expect(noteAt(0).spans).toEqual({ crescendo: 4 });
@@ -254,8 +267,8 @@ test('ties only where the next note is the same', async () => {
 });
 
 test('adds a note where the pointer is', async () => {
-  const { canvas, tool, noteAt } = setUp();
-  await tool('Add note');
+  const { canvas, tool, noteAt, mode } = setUp();
+  await mode('Note');
   await tool('Eighth note');
   await tool('Sharp');
   fireEvent.pointerMove(canvas, at(xAt(10), 100));
@@ -264,12 +277,12 @@ test('adds a note where the pointer is', async () => {
   fireEvent.pointerUp(canvas, at(xAt(10), 100));
   expect(noteAt(10)).toEqual({ start: 10, length: 2, midi: 78, alter: 1 });
   // Still ready for another.
-  expect(screen.getByRole('button', { name: 'Add note', pressed: true })).toBeInTheDocument();
+  expect(screen.getByRole('radio', { name: 'Note' })).toBeChecked();
 });
 
 test('adds a rest with the keyboard', async () => {
-  const { key, tool, noteAt } = setUp();
-  await tool('Add rest');
+  const { key, noteAt, mode } = setUp();
+  await mode('Rest');
   expect(screen.getByText(/select where the rest goes/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Sharp' })).toBeDisabled();
   key('ArrowLeft', 'ArrowRight', 'ArrowRight', 'Enter');
@@ -280,38 +293,24 @@ test('adds a rest with the keyboard', async () => {
   expect(screen.getByText('1 note was removed to keep the music in time.')).toBeInTheDocument();
 });
 
-test('is always selecting, adding notes or adding rests', async () => {
-  const { tool } = setUp();
-  const on = () =>
-    ['Select', 'Add note', 'Add rest'].filter(
-      (name) => screen.getByRole('button', { name }).getAttribute('aria-pressed') === 'true',
-    );
-  expect(on()).toEqual(['Select']);
-  for (const name of ['Add note', 'Add note', 'Add rest', 'Select']) {
-    await tool(name);
-    expect(on()).toEqual([name]);
-  }
-});
-
 test('adds repeats and jumps to the measure of the selected note', async () => {
-  const { key, user, press, changed } = setUp((score) => ({ ...score, signs: { 0: ['double-bar'] } }));
+  const { key, press, changed } = setUp((score) => ({ ...score, signs: { 0: ['double-bar'] } }));
   key('ArrowRight');
-  await user.click(screen.getByRole('tab', { name: 'Repeats' }));
   expect(screen.getByRole('button', { name: 'Double bar', pressed: true })).toBeInTheDocument();
-  expect(panel()).toHaveTextContent('These apply to all of measure 1.');
   await press('End repeat');
   expect(changed().signs).toEqual({ 0: ['repeat-end'] });
   expect(screen.getByText(/playback goes straight on/)).toBeInTheDocument();
-  await press('D.C.: back to the beginning');
+  await press('D.C., back to the beginning');
+  expect(screen.getByText('For all of measure 1. Choose again to remove.')).toBeInTheDocument();
+  await press('D.C. then play on');
   expect(changed().signs).toEqual({ 0: ['double-bar', 'dc'] });
   await press('Double bar');
   expect(changed().signs).toEqual({});
 });
 
 test('offers to adjust the backing track once the score leaves it', async () => {
-  const { key, user, press, store } = setUp();
+  const { key, press, store } = setUp();
   key('ArrowRight');
-  await user.click(screen.getByRole('tab', { name: 'Symbols' }));
   await press('Staccato');
   expect(screen.queryByRole('button', { name: 'Adjust backing track' })).not.toBeInTheDocument();
   await press('Hold');
@@ -325,18 +324,17 @@ test('does not ask again once the backing follows the score', async () => {
   const { project } = sampleOpen({
     settings: { difficulty: 'Beginner', accompaniment: 'none', position: 0, followScore: true },
   });
-  const { key, user, press } = setUp(undefined, { project });
+  const { key, press } = setUp(undefined, { project });
   key('ArrowRight');
-  await user.click(screen.getByRole('tab', { name: 'Repeats' }));
   await press('End repeat');
   expect(screen.getByText('Added. The backing track is rearranged to match.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Adjust backing track' })).not.toBeInTheDocument();
 });
 
 test('previews the exact note or rest that would be placed', async () => {
-  const { tool, key } = setUp();
+  const { tool, key, mode } = setUp();
   const shape = () => document.querySelector<SVGElement>('[data-shape]')!.dataset.shape;
-  await tool('Add note');
+  await mode('Note');
   expect(shape()).toBe('note-4');
   for (const [name, expected] of [
     ['Whole note', 'note-16'],
@@ -347,7 +345,7 @@ test('previews the exact note or rest that would be placed', async () => {
     await tool(name);
     expect(shape()).toBe(expected);
   }
-  await tool('Add rest');
+  await mode('Rest');
   expect(shape()).toBe('rest-1');
   await tool('Half rest');
   await tool('Dotted');
@@ -361,59 +359,77 @@ test('shows lengths as rests while a rest is chosen', () => {
   key('ArrowRight');
   expect(screen.getByRole('button', { name: 'Quarter rest', pressed: true })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Quarter note' })).not.toBeInTheDocument();
-  expect(panel()).toHaveTextContent(/Length\s*Quarter rest/);
-  expect(screen.getByText('Quarter rest, Measure 1 · Beat 1')).toBeInTheDocument();
+  expect(panel()).toHaveTextContent('Quarter restMeasure 1, beat 1');
+  expect(screen.getByText('Quarter rest, Measure 1, beat 1')).toBeInTheDocument();
   key('ArrowRight');
   expect(screen.getByRole('button', { name: 'Quarter note', pressed: true })).toBeInTheDocument();
 });
 
 test('stops adding without changing anything', async () => {
-  const { key, tool, press, edits } = setUp();
-  await tool('Add note');
+  const { key, press, edits, mode } = setUp();
+  await mode('Note');
   key('ArrowUp', 'Escape');
-  await tool('Add rest');
+  await mode('Rest');
   await press('Done');
-  await tool('Add note');
-  await tool('Select');
+  await mode('Note');
+  await mode('Select');
   expect(edits()).toBe(0);
   expect(panel()).toHaveTextContent('No note selected');
 });
 
 test('adds symbols to a note', async () => {
-  const { key, user, press, noteAt } = setUp();
+  const { key, press, noteAt } = setUp();
   key('ArrowRight');
-  await user.click(screen.getByRole('tab', { name: 'Symbols' }));
   await press('Hold');
   expect(noteAt(0).marks).toEqual(['hold']);
   expect(screen.getByText(/there’s none in playback/)).toBeInTheDocument();
-  await press('Second finger');
-  expect(noteAt(0).finger).toBe(2);
-  await press('Loud');
+  await press('Next finger');
+  expect(noteAt(0).finger).toBe(0);
+  await press('f, Loud');
   expect(noteAt(0).loudness).toBe('f');
   await press('Slur');
   expect(noteAt(0).spans).toEqual({ slur: 4 });
 });
 
 test('moves the end of a slur with buttons or by dragging', async () => {
-  const { key, user, press, noteAt } = setUp(withNote(0, { spans: { slur: 4 } }));
+  const { key, press, noteAt } = setUp(withNote(0, { spans: { slur: 4 } }));
   key('ArrowRight');
-  await user.click(screen.getByRole('tab', { name: 'Symbols' }));
-  expect(panel()).toHaveTextContent(/Slur ends on\s*Measure 1 · Beat 2/);
+  await press('Slur', 1);
+  expect(panel()).toHaveTextContent(/Slur ends on\s*Measure 1, beat 2/);
   await press('End later');
   expect(noteAt(0).spans).toEqual({ slur: 8 });
-  const handle = screen.getByTestId('span-handle');
+  const [handle] = screen.getAllByTestId('span-handle');
   fireEvent.pointerDown(handle, at(45, 90));
   fireEvent.pointerMove(handle, at(125, 90));
   fireEvent.pointerUp(handle, at(125, 90));
   expect(noteAt(0).spans).toEqual({ slur: 12 });
-  expect(panel()).toHaveTextContent('Measure 1 · Beat 1');
+});
+
+test('moves the start of a slur by dragging, while its ends are shown', async () => {
+  const { key, press, noteAt } = setUp(withNote(0, { spans: { slur: 12 } }));
+  key('ArrowRight');
+  expect(screen.getAllByTestId('span-handle')).toHaveLength(1);
+  await press('Slur', 1);
+  const start = screen.getAllByTestId('span-handle')[1];
+  fireEvent.pointerDown(start, at(5, 90));
+  fireEvent.pointerMove(start, at(45, 90));
+  fireEvent.pointerUp(start, at(45, 90));
+  expect(noteAt(4).spans).toEqual({ slur: 12 });
+});
+
+test('goes back from a slur to the note', async () => {
+  const { key, press } = setUp(withNote(0, { spans: { slur: 4 } }));
+  key('ArrowRight');
+  await press('Slur', 1);
+  expect(panel()).toHaveTextContent('SlurMeasure 1');
+  await press('Back to the note');
+  expect(panel()).toHaveTextContent('Quarter noteMeasure 1, beat 1');
 });
 
 test('offers a rest only the symbols it can have', async () => {
-  const { key, user, press, noteAt } = setUp((score) => ({ ...score, notes: score.notes.slice(1) }));
+  const { key, press, noteAt } = setUp((score) => ({ ...score, notes: score.notes.slice(1) }));
   key('ArrowRight');
-  expect(panel()).toHaveTextContent('Selected rest');
-  await user.click(screen.getByRole('tab', { name: 'Symbols' }));
+  expect(panel()).toHaveTextContent('Quarter rest');
   expect(screen.getByRole('button', { name: 'Staccato' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Slur' })).toBeDisabled();
   await press('Break');
@@ -436,6 +452,7 @@ test('undoes and redoes from the top bar and the keyboard', async () => {
 
 test('asks before resetting', async () => {
   const { press, store } = setUp(undefined, { changes: 1, canUndo: true });
+  await press('1 change');
   await press('Reset score');
   await press('Keep changes');
   expect(store.resetScore).not.toHaveBeenCalled();
@@ -444,38 +461,55 @@ test('asks before resetting', async () => {
 test('starts with nothing selected at another difficulty', async () => {
   const { key, user, store } = setUp();
   key('ArrowRight');
+  await user.click(screen.getByRole('button', { name: 'Level, Beginner' }));
   await user.click(screen.getByRole('radio', { name: 'Expert' }));
   expect(store.changeSettings).toHaveBeenCalledWith({ difficulty: 'Expert' });
   expect(panel()).toHaveTextContent('No note selected');
 });
 
-test('zooms between sensible limits', async () => {
-  const { press } = setUp();
-  await press('Zoom out');
-  expect(screen.getByText('75%', { selector: 'output' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
-  await press('Zoom in');
-  expect(screen.getByText('100%', { selector: 'output' })).toBeInTheDocument();
-});
-
 test('plays from the selected note, with any of the tracks', async () => {
   const { key, press, user, store } = setUp();
+  const playback = screen.getByRole('region', { name: 'Playback' });
+  expect(playback).not.toHaveTextContent('From this note');
   key('ArrowRight', 'ArrowRight', 'ArrowRight');
+  expect(playback).toHaveTextContent('From this noteMeasure 1 of 8 · Beat 3');
   await user.click(screen.getByRole('button', { name: /^Sound, / }));
   await user.click(screen.getByRole('radio', { name: 'Original mix' }));
   expect(store.changeSettings).toHaveBeenLastCalledWith({ accompaniment: 'original-metronome' });
-  await press('Play from here');
+  await press('Play');
   expect(screen.getByTestId('playback-time')).toHaveTextContent('0:01');
   expect(await screen.findByRole('button', { name: 'Pause' })).toBeInTheDocument();
+});
+
+test('goes on playing while another note is chosen', async () => {
+  const { key, press } = setUp();
+  key('ArrowRight');
+  await press('Play');
+  key('ArrowRight', 'ArrowRight', 'ArrowRight');
+  expect(screen.getByTestId('playback-time')).toHaveTextContent('0:00');
+  expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+});
+
+test('goes back to a note that is chosen again', () => {
+  const { canvas } = setUp();
+  const choose = () => {
+    fireEvent.pointerDown(canvas, at(xAt(8), 120));
+    fireEvent.pointerUp(canvas, at(xAt(8), 120));
+  };
+  choose();
+  fireEvent.change(screen.getByRole('slider', { name: 'Position' }), { target: { value: '6' } });
+  expect(screen.getByTestId('measure')).toHaveTextContent('Measure 4');
+  choose();
+  expect(screen.getByTestId('measure')).toHaveTextContent('Measure 1 of 8 · Beat 3');
 });
 
 test('asks for a bigger screen on phones', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   const { user, store, path } = renderInApp(<EditPage />, { open: sampleOpen(), path: '/songs/winter/edit' });
-  expect(screen.getByRole('heading', { name: 'Editing needs a bigger screen' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Arranging needs a bigger screen' })).toBeInTheDocument();
   expect(screen.queryByRole('application')).not.toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Save file' }));
+  await user.click(screen.getByRole('button', { name: 'Save to this phone' }));
   expect(store.saveFile).toHaveBeenCalledOnce();
-  await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Practice' }));
+  await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Back to Practice' }));
   expect(path()).toBe('/songs/winter/practice');
 });

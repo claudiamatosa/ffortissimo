@@ -79,12 +79,14 @@ test('renames and deletes songs', async () => {
   const library = browserLibrary();
   await library.save(sampleProject({ id: 'a' }));
   await library.save(sampleProject({ id: 'b' }));
-  await library.rename('a', 'Slow version');
-  expect((await library.open('a'))!.title).toBe('Slow version');
+  await library.edit('a', { title: 'Slow version', composer: 'Noor Haddad' });
+  expect(await library.open('a')).toMatchObject({ title: 'Slow version', composer: 'Noor Haddad' });
+  await library.edit('a', { title: 'Slow version' });
+  expect((await library.list())[0]).not.toHaveProperty('composer');
   await library.remove('b');
   expect(await library.open('b')).toBeUndefined();
   expect((await library.list()).map((s) => s.id)).toEqual(['a']);
-  await library.rename('gone', 'Nothing');
+  await library.edit('gone', { title: 'Nothing' });
   expect(await library.list()).toHaveLength(1);
 });
 
@@ -309,7 +311,7 @@ test('remembers when a song was added, and its last copy', async () => {
   const opened = (await library.open('a'))!;
   expect(opened.copy).toEqual({ at: 3000 });
   expect(opened).not.toHaveProperty('addedAt');
-  await library.rename('a', 'Another name');
+  await library.edit('a', { title: 'Another name' });
   expect((await library.list())[0]).toMatchObject({ copy: { at: 3000, changed: true } });
   await library.copied('gone');
   clock.mockRestore();

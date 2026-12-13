@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { AudioExports } from '@/app/components/export/AudioExports/AudioExports';
 import { ScoreExports } from '@/app/components/export/ScoreExports/ScoreExports';
 import { useProjectStore } from '@/core/project/projectStore';
@@ -11,6 +12,18 @@ import styles from './ExportPanel.module.css';
 export function ExportPanel() {
   const t = useT();
   const { saveFile } = useProjectStore();
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const pressed = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'e')
+        return;
+      if (document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      button.current!.click();
+    };
+    document.addEventListener('keydown', pressed);
+    return () => document.removeEventListener('keydown', pressed);
+  }, []);
   return (
     <Opener
       name={t('export.title')}
@@ -20,6 +33,7 @@ export function ExportPanel() {
           <Icon name="download" className={styles.icon} />
         </>
       }
+      buttonRef={button}
       buttonClass={styles.button}
       sheetClass={styles.sheet}
     >

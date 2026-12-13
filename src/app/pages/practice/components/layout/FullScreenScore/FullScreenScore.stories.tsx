@@ -20,7 +20,7 @@ export const Default: StoryObj = {
         bar={
           <PlaybackBar
             small
-            playback={{ ...playback, toggle: nothing, playFrom: nothing, seek: nothing }}
+            playback={{ ...playback, toggle: nothing, seek: nothing }}
             place="Measure 1 of 8 · Beat 1"
           />
         }

@@ -136,7 +136,6 @@ export function useScorePlayback() {
     repeat,
     /** The written positions being repeated, to mark in the score. */
     marked: heard ? { from: barStart(score, section.first), to: barStart(score, section.last + 1) } : undefined,
-    playFrom: (at: number) => playback.playFrom(timeAt(at)),
     goTo: (at: number) => playback.seek(timeAt(at)),
   };
 }

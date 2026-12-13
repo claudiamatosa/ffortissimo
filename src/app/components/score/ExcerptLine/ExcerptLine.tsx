@@ -1,7 +1,7 @@
 import { ExcerptNote } from '@/app/components/score/ExcerptNote/ExcerptNote';
 import { ExcerptSign } from '@/app/components/score/ExcerptSign/ExcerptSign';
 import type { DrawnLine } from '@/app/components/score/ScoreExcerpt/layOut';
-import { WIDTH, yOf } from '@/app/components/score/ScoreExcerpt/staff';
+import { SIGN_WIDTH, startOf, WIDTH, yOf } from '@/app/components/score/ScoreExcerpt/staff';
 import styles from './ExcerptLine.module.css';
 
 const CLEF =
@@ -9,7 +9,6 @@ const CLEF =
 /** Lines and spaces above the bottom line, in the order that signs join a key. */
 const SHARPS = [8, 5, 9, 6, 3, 7, 4];
 const FLATS = [4, 7, 3, 6, 2, 5, 1];
-const SIGN_WIDTH = 7.5;
 const STAFF = [0, 2, 4, 6, 8];
 
 interface ExcerptLineProps {
@@ -22,7 +21,7 @@ interface ExcerptLineProps {
 /** One line of music in a small picture of a score. */
 export function ExcerptLine({ line, fifths, top, width = WIDTH }: ExcerptLineProps) {
   const signs = (fifths < 0 ? FLATS : SHARPS).slice(0, Math.abs(fifths));
-  const start = 34 + signs.length * SIGN_WIDTH;
+  const start = startOf(fifths);
   const xOf = (x: number) => start + x * (width - start);
   const staff = STAFF.map((step) => `M0 ${yOf(step)}h${width}`);
   const bars = line.bars.map((x) => `M${Math.min(width - 0.5, xOf(x))} ${yOf(8)}V${yOf(0)}`);
@@ -34,7 +33,7 @@ export function ExcerptLine({ line, fifths, top, width = WIDTH }: ExcerptLinePro
         <ExcerptSign key={step} kind={fifths < 0 ? 'flat' : 'sharp'} x={28 + i * SIGN_WIDTH} step={step} />
       ))}
       {line.notes.map((note) => (
-        <ExcerptNote key={note.x} note={note} x={xOf(note.x) + 9} />
+        <ExcerptNote key={note.x} note={note} x={xOf(note.x)} />
       ))}
     </g>
   );

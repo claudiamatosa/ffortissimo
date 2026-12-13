@@ -30,9 +30,39 @@
   opacity: 0.35;
 }
 
+.dark {
+  color: var(--text-on-dark);
+}
+
+.dark:hover {
+  background: var(--surface-dark-control);
+}
+
+.dark[aria-pressed='true'],
+.dark[aria-expanded='true'] {
+  border-color: transparent;
+  background: var(--action-on-dark);
+  color: var(--text-primary);
+}
+
+.dark:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
 .words {
   font: var(--type-label-action);
   font-style: italic;
+}
+
+.dark svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* As the words and letters are printed in music. */
+.dark .words {
+  font-family: 'Besley Variable', serif;
+  white-space: nowrap;
 }
 
 /* Fingers need more room than a mouse pointer. */

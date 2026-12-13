@@ -19,3 +19,12 @@ test('shows no keys once they are switched off', () => {
   expect(screen.queryByText('add music')).not.toBeInTheDocument();
   expect(screen.getByText('9 songs')).toBeInTheDocument();
 });
+
+test('opens the list of all shortcuts, even when they are switched off', async () => {
+  localStorage.setItem('shortcuts', 'off');
+  const { user } = renderInApp(bar);
+  await user.click(screen.getByRole('button', { name: 'All shortcuts' }));
+  expect(screen.getByRole('dialog', { name: 'All shortcuts' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});

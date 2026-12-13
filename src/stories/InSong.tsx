@@ -17,7 +17,7 @@ export function InSong({ song, children }: { song?: Partial<Project>; children: 
     list: async () => [],
     open: async () => sampleProject(song),
     save: async () => {},
-    rename: async () => {},
+    edit: async () => {},
     copied: async () => {},
     remove: async () => {},
     sounds: async () => undefined,

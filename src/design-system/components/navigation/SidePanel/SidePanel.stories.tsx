@@ -18,5 +18,20 @@ const show = (startsCollapsed: boolean): StoryObj => ({
   ),
 });
 
+export const WithHeading: StoryObj = {
+  render: () => (
+    <div style={{ display: 'flex', height: 300 }}>
+      <SidePanel
+        side="left"
+        title="Selected note"
+        heading={<h2>Quarter note</h2>}
+        collapse="Collapse Selected note"
+        expand="Open Selected note"
+      >
+        About the note.
+      </SidePanel>
+    </div>
+  ),
+};
 export const Expanded = show(false);
 export const Collapsed = show(true);

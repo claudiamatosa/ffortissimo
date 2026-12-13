@@ -7,6 +7,7 @@ import {
   endSpanAt,
   measureOf,
   moveSpanEnd,
+  moveSpanStart,
   moveTo,
   place,
   remove,
@@ -15,6 +16,8 @@ import {
   setLength,
   setLoudness,
   setPitch,
+  startSpanAt,
+  startTriplet,
   toggleMark,
   toggleSign,
   toggleSpan,
@@ -44,7 +47,6 @@ const BAR_LINES: ReadonlySet<MeasureSign> = new Set<MeasureSign>(['double-bar', 
 
 export const MIDDLE_LINE = 4 * 7 + 6;
 
-/** The smallest move that makes sense for something this long. */
 /** Keys move notes by an eighth, or by a sixteenth where the note needs it. */
 export const stepFor = ({ start, length }: { start: number; length: number }) =>
   length % (2 * SIXTEENTH) || start % (2 * SIXTEENTH) ? SIXTEENTH : 2 * SIXTEENTH;
@@ -54,7 +56,7 @@ export function draftPitch({ place, alter }: Draft, fifths: number) {
   return alter === undefined ? inKey : { midi: inKey.midi - inKey.alter + alter, alter };
 }
 
-/** Everything the toolbar, panel, keyboard and dragging can do to the score. */
+/** Everything the panels, keyboard and dragging can do to the score. */
 export function useScoreEditor() {
   const t = useT();
   const { changeScore, changeSettings, ...store } = useProjectStore();
@@ -62,12 +64,17 @@ export function useScoreEditor() {
   const follows = Boolean(project.settings.followScore);
   const { fifths } = score.key;
   const [position, setPosition] = useState<number>();
+  /** Counts choices, so that choosing the same note again can be told apart from not choosing. */
+  const [choices, setChoices] = useState(0);
   const [draft, setDraft] = useState<Draft>();
+  /** The slur or hairpin whose ends are being changed, on the selected note. */
+  const [opened, setOpened] = useState<Span>();
   const [message, setMessage] = useState<string>();
   /** The last change moved the score away from the recording. */
   const [offersBacking, setOffersBacking] = useState(false);
   const item = draft || position === undefined ? undefined : itemAt(score, position);
   const note = item && isNote(item) ? item : undefined;
+  const span = opened && note?.spans?.[opened] !== undefined ? opened : undefined;
   /** The tuplet the selected item is in: its place and length stay as written. */
   const tuplet = item && tupletAt(score, item.start);
 
@@ -77,21 +84,26 @@ export function useScoreEditor() {
     if (removed) return t('message.removed', { count: removed });
     return shortened ? t('message.shortened', { count: shortened }) : undefined;
   };
-  const apply = (edit: Edit, text?: string, leavesRecording = false) => {
+  const apply = (edit: Edit, text?: string, leavesRecording = false, keeps?: Span) => {
     if (edit.score === score) return;
     changeScore(edit.score);
     setPosition(edit.at);
+    setOpened(keeps);
     setMessage(text ?? cost(edit));
     setOffersBacking(leavesRecording && !follows);
   };
   const select = (next?: number) => {
     setPosition(next);
+    setChoices((count) => count + 1);
+    setOpened(undefined);
     setMessage(undefined);
   };
 
   return {
     item,
     note,
+    choices,
+    span,
     tuplet,
     draft,
     message,
@@ -130,6 +142,11 @@ export function useScoreEditor() {
     removeTuplet: () => {
       if (tuplet) apply(removeTuplet(score, tuplet));
     },
+    /** Makes three out of the selected item, or one plain note after another out of a triplet. */
+    toggleTriplet: () => {
+      if (tuplet) apply(removeTuplet(score, tuplet));
+      else if (item) apply(startTriplet(score, item), t('message.triplet'));
+    },
 
     setLength: (length: number) => {
       if (draft) setDraft({ ...draft, length });
@@ -160,7 +177,7 @@ export function useScoreEditor() {
         leaves,
       );
     },
-    setFinger: (finger: Finger) => note && apply(setFinger(score, note, finger)),
+    setFinger: (finger: Finger | undefined) => note && apply(setFinger(score, note, finger)),
     setLoudness: (loudness: Loudness) => {
       if (!note) return;
       const isNew = note.loudness !== loudness;
@@ -170,10 +187,17 @@ export function useScoreEditor() {
     toggleSpan: (span: Span) => {
       if (!note) return;
       const isNew = note.spans?.[span] === undefined;
-      apply(toggleSpan(score, note, span), isNew && span === 'slur' ? t('message.slur') : undefined);
+      // A new one covers two notes, so its ends are shown to be moved.
+      apply(toggleSpan(score, note, span), isNew ? t('message.span') : undefined, false, isNew ? span : undefined);
     },
-    moveSpanEnd: (span: Span, by: 1 | -1) => note && apply(moveSpanEnd(score, note, span, by)),
-    endSpanAt: (span: Span, start: number) => note && apply(endSpanAt(score, note, span, start)),
+    openSpan: setOpened,
+    moveSpanStart: (span: Span, by: 1 | -1) =>
+      note && apply(moveSpanStart(score, note, span, by), undefined, false, span),
+    moveSpanEnd: (span: Span, by: 1 | -1) => note && apply(moveSpanEnd(score, note, span, by), undefined, false, span),
+    startSpanAt: (span: Span, start: number) =>
+      note && apply(startSpanAt(score, note, span, start), undefined, false, span),
+    endSpanAt: (span: Span, start: number) =>
+      note && apply(endSpanAt(score, note, span, start), undefined, false, span),
 
     toggleSign: (sign: MeasureSign) => {
       if (!item) return;

@@ -11,6 +11,8 @@ interface PlaybackBarProps {
   playback: Playback;
   /** Where in the score it is. */
   place: string;
+  /** Where Play starts, in words, when something is chosen to start from. */
+  from?: string;
   /** Only the play button and the position, to leave room for the music on the full screen. */
   small?: boolean;
   /** The settings: speed, repeat and sound. */
@@ -18,7 +20,7 @@ interface PlaybackBarProps {
 }
 
 /** Plays the song, and shows where it is. The same in every mode. */
-export function PlaybackBar({ playback, place, small, children }: PlaybackBarProps) {
+export function PlaybackBar({ playback, place, from, small, children }: PlaybackBarProps) {
   const t = useT();
   const { position, duration, speed, playing, toggle, seek } = playback;
   return (
@@ -43,10 +45,17 @@ export function PlaybackBar({ playback, place, small, children }: PlaybackBarPro
       {!small && (
         <>
           <p className={styles.place}>
-            <strong data-testid="measure">{place}</strong>
-            <span data-testid="playback-time">
-              {t('practice.time', { time: formatTime(position / speed), all: formatTime(duration / speed) })}
-            </span>
+            {from && <strong>{from}</strong>}
+            {from ? (
+              <span data-testid="measure">{place}</span>
+            ) : (
+              <>
+                <strong data-testid="measure">{place}</strong>
+                <span data-testid="playback-time">
+                  {t('practice.time', { time: formatTime(position / speed), all: formatTime(duration / speed) })}
+                </span>
+              </>
+            )}
           </p>
           <div className={styles.settings}>{children}</div>
         </>

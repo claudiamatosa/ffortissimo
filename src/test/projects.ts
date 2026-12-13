@@ -49,6 +49,7 @@ export function sampleOpen(over: Partial<Project> = {}, project = sampleProject(
     fromSheet: Boolean(project.sheet),
     leavesRecording: leavesRecording(score),
     changes: 0,
+    listChanges: () => ({ changes: [], earlier: 0 }),
     canUndo: false,
     canRedo: false,
   };

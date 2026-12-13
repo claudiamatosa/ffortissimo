@@ -13,4 +13,14 @@ export const Default: Story = {};
 export const Selected: Story = { args: { selected: true } };
 export const Disabled: Story = { args: { disabled: true } };
 export const Text: Story = { args: { icon: undefined, text: 'Fine', label: 'The end, after jumping back' } };
+export const OnDark: Story = {
+  args: { surface: 'dark' },
+  decorators: [
+    (Tool) => (
+      <div style={{ padding: 12, background: 'var(--surface-panel)' }}>
+        <Tool />
+      </div>
+    ),
+  ],
+};
 export const Outlined: Story = { args: { icon: 'up', label: 'Higher', outlined: true } };

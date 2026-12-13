@@ -50,9 +50,24 @@
   margin-left: auto;
 }
 
+.all {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.all:hover {
+  color: var(--text-on-dark);
+}
+
 /* A touch screen has no keys to press, and needs more room. */
 @media (pointer: coarse) {
-  .shortcuts {
+  .shortcuts,
+  .all {
     display: none;
   }
 
@@ -62,7 +77,8 @@
 }
 
 @media (max-width: 700px) {
-  .shortcuts {
+  .shortcuts,
+  .all {
     display: none;
   }
 

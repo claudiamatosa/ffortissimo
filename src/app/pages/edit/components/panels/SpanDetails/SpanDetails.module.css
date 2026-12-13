@@ -1,0 +1,10 @@
+.span {
+  display: grid;
+  gap: var(--space-20);
+  padding-top: var(--space-8);
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-8);
+}

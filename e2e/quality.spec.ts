@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { chooseMode, openChanges, pressTool, shows } from './editor';
 import {
   chooseFile,
   openApp,
@@ -22,7 +23,6 @@ const STRICTEST = { 'color-contrast-enhanced': { enabled: true }, 'identical-lin
 const chooseFirstNote = async (page: Page) => {
   await reachEditor(page);
   await page.getByRole('application').press('ArrowRight');
-  await page.getByRole('tab', { name: 'Symbols' }).click();
 };
 
 const screens: Record<string, (page: Page) => Promise<unknown>> = {
@@ -108,7 +108,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   },
   'renaming a song': async (page) => {
     await screens.songs(page);
-    await withSong(page, 'northbound', 'Rename');
+    await withSong(page, 'northbound', 'Edit details');
   },
   'no songs': async (page) => {
     await page.goto('/?engine=ok');
@@ -152,22 +152,41 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   repeats: async (page) => {
     await screens.editor(page);
     if (test.info().project.name === 'phone') return;
-    await page.getByRole('tab', { name: 'Repeats' }).click();
     await page.getByRole('button', { name: 'End repeat' }).click();
     await page.getByRole('button', { name: 'Adjust backing track' }).waitFor();
   },
   'adding a note': async (page) => {
     await screens.editor(page);
     if (test.info().project.name === 'phone') return;
-    await page.getByRole('button', { name: 'Add note' }).first().click();
+    await chooseMode(page, 'Note');
     await page.getByRole('button', { name: 'Done' }).waitFor();
   },
   'resetting the score': async (page) => {
     await screens.editor(page);
     if (test.info().project.name === 'phone') return;
     await page.getByRole('application').press('Delete');
+    await openChanges(page);
     await page.getByRole('button', { name: 'Reset score' }).click();
     await page.getByRole('dialog').waitFor();
+  },
+  changes: async (page) => {
+    await screens.editor(page);
+    if (test.info().project.name === 'phone') return;
+    await page.getByRole('application').press('Delete');
+    await openChanges(page);
+  },
+  'jumps and a slur': async (page) => {
+    await screens.editor(page);
+    if (test.info().project.name === 'phone') return;
+    await pressTool(page, 'Slur');
+    await shows(page, 'Slur ends on');
+    await pressTool(page, 'D.C., back to the beginning');
+  },
+  'all shortcuts': async (page) => {
+    await screens.practice(page);
+    const button = page.getByRole('button', { name: 'All shortcuts' });
+    // A touch screen has no keys.
+    if (await button.isVisible()) await button.click();
   },
   'note in a triplet': async (page) => {
     await openApp(page);
@@ -177,13 +196,13 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await toArrange(page);
     await page.locator('.vf-note').first().waitFor();
     await page.getByRole('application').press('ArrowRight');
-    await page.getByRole('button', { name: 'Remove triplet' }).waitFor();
+    await shows(page, 'Remove triplet');
   },
   editor: async (page) => {
     if (test.info().project.name !== 'phone') return chooseFirstNote(page);
     await reachReady(page);
     await toArrange(page);
-    await page.getByText('Editing needs a bigger screen').waitFor();
+    await page.getByText('Arranging needs a bigger screen').waitFor();
   },
 };
 
@@ -250,7 +269,7 @@ test('moves focus to each new page, and never behind the playback bar', async ({
   test.skip(isMobile, 'Phones have no keyboard');
   await reachEditor(page);
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  await expect(page).toHaveTitle('Edit northbound · ffortissimo');
+  await expect(page).toHaveTitle('Arrange northbound · ffortissimo');
   await page.setViewportSize({ width: 1280, height: 600 });
   for (let i = 0; i < 45; i++) {
     await page.keyboard.press('Tab');
@@ -286,11 +305,7 @@ test('text is never smaller than 15 pixels, and fits at every width', async ({ p
       expect(Math.min(...(await sizes())), `${width} pixels wide`).toBeGreaterThanOrEqual(15);
       // Nothing that a person can press or read is cut off.
       const cut = await page.evaluate(() =>
-        [
-          ...document.querySelectorAll<HTMLElement>(
-            'a, button, label, [data-testid=editor-options], nav span[aria-hidden]',
-          ),
-        ]
+        [...document.querySelectorAll<HTMLElement>('a, button, label, nav span[aria-hidden]')]
           .filter((e) => e.offsetWidth > 0 && e.scrollWidth > e.clientWidth + 1)
           .map((e) => e.outerHTML.slice(0, 100)),
       );

@@ -103,7 +103,7 @@ export async function reachSheetReady(page: Page, name = 'ode-to-joy.musicxml') 
 export async function reachEditor(page: Page) {
   await reachReady(page);
   await toArrange(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit northbound' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Arrange northbound' })).toBeVisible();
   await page.locator('.vf-note').first().waitFor();
 }
 

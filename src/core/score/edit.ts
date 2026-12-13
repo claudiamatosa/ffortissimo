@@ -1,4 +1,4 @@
-import { measureAt, totalLength } from './bars';
+import { barLength, barStart, measureAt, meterAt, totalLength } from './bars';
 import { EDIT_VALUES, endOf, isNote } from './items';
 import type {
   Alter,
@@ -164,6 +164,38 @@ export function removeTuplet(score: Score, tuplet: Tuplet): Edit {
   };
 }
 
+/** Lengths that a triplet can share out, as each part is half as long when it is drawn. */
+const SHARED: ReadonlySet<number> = new Set([3840, 1920, 960, 480]);
+
+export function canStartTriplet(score: Score, item: ScoreItem) {
+  if (!SHARED.has(item.length) || isFixed(score, item)) return false;
+  const measure = measureAt(score, item.start);
+  return endOf(item) <= barStart(score, measure) + barLength(meterAt(score, measure));
+}
+
+/** Shares the time of a note or rest between three: itself, then two rests to write notes over. */
+export function startTriplet(score: Score, item: ScoreItem): Edit {
+  if (!canStartTriplet(score, item)) return unchanged(score, item);
+  const { start } = item;
+  const length = item.length / 3;
+  const others = (items: ScoreItem[] = []) => items.filter((i) => i.start !== start);
+  const first = { ...item, length };
+  const rests = [...others(score.rests), ...[1, 2].map((i) => ({ start: start + i * length, length }))];
+  const notes = others(score.notes) as WrittenNote[];
+  if (isNote(first)) notes.push(first);
+  else rests.push(first);
+  const tuplet = { start, end: endOf(item), actual: 3, normal: 2 };
+  return {
+    ...unchanged(score, item),
+    score: {
+      ...score,
+      notes: tidy(notes, new Map()),
+      rests: sorted(rests),
+      tuplets: [...(score.tuplets ?? []), tuplet].sort((a, b) => a.start - b.start),
+    },
+  };
+}
+
 export const setLength = (score: Score, item: ScoreItem, length: number) =>
   isFixed(score, item) ? unchanged(score, item) : place(score, { ...item, length }, item);
 
@@ -186,8 +218,9 @@ export function toggleMark(score: Score, item: ScoreItem, mark: Mark): Edit {
   return change(score, item, { marks: next.length ? next : undefined });
 }
 
-export const setFinger = (score: Score, note: WrittenNote, finger: Finger) =>
-  change(score, note, { finger: note.finger === finger ? undefined : finger });
+/** Without a finger, the note shows none. */
+export const setFinger = (score: Score, note: WrittenNote, finger: Finger | undefined) =>
+  change(score, note, { finger });
 
 export const setLoudness = (score: Score, note: WrittenNote, loudness: Loudness) =>
   change(score, note, { loudness: note.loudness === loudness ? undefined : loudness });
@@ -225,6 +258,30 @@ export function moveSpanEnd(score: Score, note: WrittenNote, span: Span, by: 1 |
   const now = score.notes.findIndex((n) => n.start === note.spans?.[span]);
   const next = score.notes[now + by];
   return next && next.start > note.start ? endSpanAt(score, note, span, next.start) : unchanged(score, note);
+}
+
+/** Starts a symbol on the note nearest to `start`, at least one note before the symbol ends. */
+export function startSpanAt(score: Score, note: WrittenNote, span: Span, start: number): Edit {
+  const end = note.spans?.[span];
+  const before = end === undefined ? [] : score.notes.filter((n) => n.start < end);
+  if (!before.length) return unchanged(score, note);
+  const next = before.reduce((a, b) => (Math.abs(b.start - start) < Math.abs(a.start - start) ? b : a));
+  if (next.start === note.start) return unchanged(score, note);
+  const { [span]: _, ...left } = note.spans!;
+  const { spans: _all, ...bare } = note;
+  const taken = { ...next.spans };
+  if (span === 'crescendo') delete taken.diminuendo;
+  if (span === 'diminuendo') delete taken.crescendo;
+  const notes = score.notes.map((n) => {
+    if (n.start === note.start) return Object.keys(left).length ? { ...bare, spans: left } : bare;
+    return n.start === next.start ? { ...n, spans: { ...taken, [span]: end } } : n;
+  });
+  return { ...unchanged(score, next), score: { ...score, notes } };
+}
+
+export function moveSpanStart(score: Score, note: WrittenNote, span: Span, by: 1 | -1): Edit {
+  const next = score.notes[score.notes.findIndex((n) => n.start === note.start) + by];
+  return next && next.start < note.spans![span]! ? startSpanAt(score, note, span, next.start) : unchanged(score, note);
 }
 
 export const measureOf = (score: Score, { start }: ScoreItem) => measureAt(score, start);

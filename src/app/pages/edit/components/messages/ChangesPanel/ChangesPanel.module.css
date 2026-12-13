@@ -1,0 +1,39 @@
+.none {
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+}
+
+.changes .button {
+  min-height: 40px;
+  padding: 0 var(--space-10);
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.changes .sheet {
+  right: auto;
+  left: 0;
+  width: 360px;
+  padding: var(--space-14) var(--space-16) var(--space-16);
+  border-radius: 0 var(--radius-10) var(--radius-10) var(--radius-10);
+}
+
+.sheet p {
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+}
+
+.sheet footer {
+  display: grid;
+  gap: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (pointer: coarse) {
+  .changes .button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

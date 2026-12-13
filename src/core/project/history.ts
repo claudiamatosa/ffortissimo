@@ -1,3 +1,4 @@
+import { describeChange, type ScoreChange } from '@/core/score/describe';
 import type { Score } from '@/core/score/types';
 
 interface ScoreVersion extends Pick<Score, 'notes' | 'rests' | 'signs' | 'tuplets'> {
@@ -21,6 +22,25 @@ export function applyHistory(generated: Score, history?: ScoreHistory): Score {
   if (!history?.present) return generated;
   const { notes, rests, signs, tuplets } = history.present;
   return { ...generated, notes, rests, signs, tuplets };
+}
+
+/** What each change did, latest last. `earlier` counts those that are too long ago to be listed. */
+export interface ChangeList {
+  changes: ScoreChange[];
+  earlier: number;
+}
+
+export function listChanges(generated: Score, history = NO_HISTORY): ChangeList {
+  const { past, present } = history;
+  if (!present) return { changes: [], earlier: 0 };
+  // Back to the generated score, or as far as the history goes.
+  const versions = [...past.slice(past.lastIndexOf(null) + 1), present] as ScoreVersion[];
+  const before: (Score | ScoreVersion)[] = past.includes(null) ? [generated, ...versions] : versions;
+  const changes = before.slice(1).map((version, i) => {
+    const { changes: _, ...parts } = version as ScoreVersion;
+    return describeChange(before[i], { ...generated, ...parts });
+  });
+  return { changes, earlier: present.changes - changes.length };
 }
 
 const step = (history: ScoreHistory, present: ScoreVersion | null): ScoreHistory => ({

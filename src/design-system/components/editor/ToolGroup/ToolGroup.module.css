@@ -1,34 +1,40 @@
 .toolGroup {
-  grid-column: 1 / -1;
-}
-
-.half {
-  grid-column: auto;
+  min-width: 0;
 }
 
 .toolGroup legend {
   padding: 0 0 2px;
+  font: var(--type-label-small);
+  color: var(--text-on-dark-heading);
 }
 
 .tools {
   display: grid;
-  gap: var(--space-4);
+  gap: 2px;
 }
 
 .columns2 {
+  grid-column: span 2;
+}
+
+.columns2 .tools {
   grid-template-columns: repeat(2, 1fr);
 }
 
 .columns3 {
+  grid-column: span 3;
+}
+
+.columns3 .tools {
   grid-template-columns: repeat(3, 1fr);
 }
 
-.columns4 {
-  grid-template-columns: repeat(4, 1fr);
+.columns5 {
+  grid-column: 1 / -1;
 }
 
-.columns6 {
-  grid-template-columns: repeat(6, 1fr);
+.columns5 .tools {
+  grid-template-columns: repeat(5, 1fr);
 }
 
 .tools > button {
@@ -37,11 +43,11 @@
 
 /* Bigger tools for fingers leave room for fewer in a row. */
 @media (pointer: coarse) {
-  .half {
+  .toolGroup {
     grid-column: 1 / -1;
   }
 
-  .columns6 {
+  .toolGroup .tools {
     grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   }
 }

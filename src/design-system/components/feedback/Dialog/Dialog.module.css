@@ -10,6 +10,10 @@
   color: var(--text-secondary);
 }
 
+.wide {
+  width: min(900px, calc(100vw - 32px));
+}
+
 .dialog::backdrop {
   background: var(--surface-shade);
   opacity: 0.6;
@@ -19,6 +23,29 @@
   display: grid;
   gap: var(--space-8);
   padding: var(--space-28) var(--space-36);
+}
+
+.content {
+  position: relative;
+}
+
+.close {
+  position: absolute;
+  top: var(--space-20);
+  right: var(--space-20);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: none;
+  color: var(--text-primary);
+}
+
+.close:hover {
+  background: var(--surface-selected);
 }
 
 .content h2 {

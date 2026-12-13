@@ -241,7 +241,7 @@ test('changes the volume and the violin tone without stopping, and remembers the
   await isKept();
   if (isMobile) return;
   await toArrange(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit northbound' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Arrange northbound' })).toBeVisible();
   await isKept();
 });
 

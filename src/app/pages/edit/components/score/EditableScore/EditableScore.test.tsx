@@ -21,7 +21,7 @@ test('says which note the arrow keys have reached', () => {
   const spoken = container.querySelector('[aria-live]')!;
   expect(spoken).toBeEmptyDOMElement();
   key('ArrowRight');
-  expect(spoken).toHaveTextContent(/G4.*Measure 1 · Beat 1/);
+  expect(spoken).toHaveTextContent(/G4.*Measure 1, beat 1/);
   key('Escape');
   expect(spoken).toBeEmptyDOMElement();
 });
@@ -40,4 +40,21 @@ test('leaves the browser’s own shortcuts alone', () => {
   key('ArrowRight');
   key('ArrowUp', { metaKey: true });
   expect(changed()).toBeUndefined();
+});
+
+test('chooses lengths with digits, and fingers with Shift', () => {
+  const { key, changed } = setUp();
+  key('1', { code: 'Digit1' });
+  expect(changed()).toBeUndefined();
+  key('ArrowRight');
+  key('2', { code: 'Digit2' });
+  expect(changed()!.notes[0].length).toBe(1920);
+  // Shift changes what the key types.
+  key('"', { code: 'Digit2', shiftKey: true });
+  expect(changed()!.notes[0].finger).toBe(2);
+  const before = changed();
+  key('9', { code: 'Digit9' });
+  key('%', { code: 'Digit5', shiftKey: true });
+  key('2', { code: 'Digit2', altKey: true });
+  expect(changed()).toBe(before);
 });

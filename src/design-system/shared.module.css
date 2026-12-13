@@ -22,28 +22,10 @@
     gap: var(--space-8);
   }
 
-  .panel {
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-7);
-    background: var(--surface-paper);
-  }
-
-  /* Groups of editor tools, side by side where two halves fit. */
+  /* Groups of editor tools, five to a row. */
   .toolGroups {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-8) var(--space-4);
-  }
-
-  /* A panel of controls in the column beside a score. */
-  .controls {
-    display: grid;
-    justify-items: start;
-    gap: 11px;
-    padding: var(--space-16);
-  }
-
-  .controls strong {
-    color: var(--text-primary);
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--space-14) 2px;
   }
 }

@@ -16,19 +16,25 @@ export function useItemText() {
   const t = useT();
   const { score } = useOpenProject();
 
+  /** The name without the octave. */
+  const letter = (midi: number, alter?: Alter) => {
+    const spelling = spell(midi, score.key.fifths, alter);
+    return `${t(`note.${NATURALS[spelling.letter]}` as MessageId)}${SIGNS[spelling.alter]}`;
+  };
   const pitch = (midi: number, alter?: Alter) => {
     const spelling = spell(midi, score.key.fifths, alter);
-    return `${t(`note.${NATURALS[spelling.letter]}` as MessageId)}${SIGNS[spelling.alter]}${spelling.octave}`;
+    return `${letter(midi, alter)}${spelling.octave}`;
   };
   /** In a tuplet, a note is named by how it is drawn: a triplet eighth is an eighth note. */
-  const length = (item: ScoreItem) => {
-    const kind = isNote(item) ? 'length' : 'restLength';
+  const named = (item: ScoreItem, kind: 'length' | 'restLength' | 'value') => {
     const tuplet = tupletAt(score, item.start);
     const drawn = tuplet ? Math.round((item.length * tuplet.actual) / tuplet.normal) : item.length;
     return VALUES.some(([value]) => value === drawn)
       ? t(`${kind}.${drawn}` as MessageId)
       : t(`${kind}.other`, { beats: item.length / TICKS_PER_QUARTER });
   };
+  const length = (item: ScoreItem) => named(item, isNote(item) ? 'length' : 'restLength');
+  const measure = (position: number) => measureAt(score, position) + 1;
   /** Counted from 1. Inside a tuplet, the beat the note falls in. */
   const beat = (position: number) => {
     const measure = measureAt(score, position);
@@ -37,7 +43,7 @@ export function useItemText() {
   };
   const tupletName = (actual: number) => t('tuplet.name', { actual: String(actual) });
   const place = (position: number) => {
-    const where = { measure: measureAt(score, position) + 1, beat: beat(position) };
+    const where = { measure: measure(position), beat: beat(position) };
     const tuplet = tupletAt(score, position);
     return tuplet ? t('panel.placeInTuplet', { ...where, name: tupletName(tuplet.actual) }) : t('panel.place', where);
   };
@@ -47,9 +53,19 @@ export function useItemText() {
       ? t('announce.note', { pitch: pitch(item.midi, item.alter), ...details })
       : t('announce.rest', details);
   };
+  /** The measures from one position to another. */
+  const measures = (from: number, to: number) =>
+    measure(from) === measure(to)
+      ? t('panel.measure', { measure: measure(from) })
+      : t('panel.measures', { from: measure(from), to: measure(to) });
   return {
+    letter,
     pitch,
     length,
+    /** Without "note" or "rest". */
+    shortLength: (item: ScoreItem) => named(item, 'value'),
+    measure,
+    measures,
     place,
     describe,
     tupletName,

@@ -10,7 +10,7 @@ export const Default: StoryObj = {
   render: () => (
     <ProjectContext value={{} as ProjectStore}>
       <div style={{ display: 'grid', justifyItems: 'end', height: 300 }}>
-        <SongMenu song={savedSong()} onRename={() => {}} />
+        <SongMenu song={savedSong()} onEdit={() => {}} />
       </div>
     </ProjectContext>
   ),

@@ -18,7 +18,7 @@ const show = (draft: Partial<Draft>) =>
 
 test('names the pitch and place of a new note', () => {
   show({});
-  expect(screen.getByRole('status')).toHaveTextContent('B4, Measure 1 · Beat 2');
+  expect(screen.getByRole('status')).toHaveTextContent('B4, Measure 1, beat 2');
 });
 
 test('keeps rests on the middle line, wherever the pointer is', () => {

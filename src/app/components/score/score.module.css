@@ -1,25 +1,5 @@
 /* What the reader, the preview and the editor share. */
 
-.viewport {
-  position: relative;
-  height: max(420px, calc(100vh - 404px));
-  overflow: auto;
-  padding: var(--space-16);
-  background: var(--background-app);
-}
-
-.viewport > * {
-  max-width: 760px;
-  margin: auto;
-}
-
-@media (max-width: 700px) {
-  .viewport {
-    height: 420px;
-    padding: var(--space-10);
-  }
-}
-
 .view {
   min-height: 120px;
   /* A centred sheet is as wide as this, so part of the empty side is outside. */

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { sampleOpen, withTriplet } from '@/test/projects';
 import { layOut } from './layOut';
+import { startOf, WIDTH } from './staff';
 
 const { score } = sampleOpen();
 
@@ -31,12 +32,28 @@ test('starts where the music does, and ends when it ends', () => {
   expect(layOut({ ...score, notes: [] }, 3)).toEqual([]);
 });
 
-test('gives busy music fewer measures in a line', () => {
-  const busy = {
-    ...score,
-    notes: Array.from({ length: 64 }, (_, i) => ({ start: i * 240, length: 240, midi: 69 })),
-  };
-  expect(layOut(busy, 1)[0].notes).toHaveLength(16);
+/** The least distance between notes in the picture, where they would not touch. */
+const CLEAR = 12;
+const distances = (line: ReturnType<typeof layOut>[number], fifths: number) =>
+  line.notes.slice(1).map(({ x }, i) => (x - line.notes[i].x) * (WIDTH - startOf(fifths)));
+
+test.each([
+  ['sixteenths', 240, 69],
+  ['sixteenths with signs', 240, 70],
+  ['eighths', 480, 69],
+  ['dotted eighths', 720, 69],
+])('keeps %s apart, with fewer measures in a line', (_, length, midi) => {
+  const notes = Array.from({ length: (8 * 3840) / length }, (_, i) => ({ start: i * length, length, midi }));
+  const lines = layOut({ ...score, notes }, 4);
+  for (const line of lines) expect(Math.min(...distances(line, score.key.fifths))).toBeGreaterThan(CLEAR);
+  expect(lines[0].bars.length).toBeLessThan(4);
+});
+
+test('keeps notes in order where one measure has more than fit', () => {
+  const notes = Array.from({ length: 64 }, (_, i) => ({ start: i * 60, length: 60, midi: 69 }));
+  const [line] = layOut({ ...score, notes, measures: 1 }, 1);
+  expect(Math.min(...distances(line, score.key.fifths))).toBeGreaterThan(0);
+  expect(line.notes.at(-1)!.x).toBeLessThan(1);
 });
 
 test('shows only the signs that the key does not have already', () => {
@@ -62,7 +79,7 @@ test('leaves room for every note, also where a short one comes before a long one
     { start: 1920, length: 1920, midi: 76 },
   ];
   const [{ notes: drawn }] = layOut({ ...score, notes, measures: 4 }, 1);
-  expect(drawn[2].x - drawn[1].x).toBeGreaterThan(0.05);
-  expect(drawn[0].x).toBe(0);
-  expect(drawn[2].x).toBeLessThan(0.25);
+  const [first, second] = distances({ notes: drawn, bars: [] }, score.key.fifths);
+  expect(second).toBeGreaterThan(CLEAR);
+  expect(first).toBeGreaterThan(second);
 });

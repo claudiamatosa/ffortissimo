@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { remove, setLength } from '@/core/score/edit';
+import { remove, setLength, setPitch } from '@/core/score/edit';
 import { sampleOpen } from '@/test/projects';
-import { applyHistory, changeCount, record, redo, reset, type ScoreHistory, undo } from './history';
+import { applyHistory, changeCount, listChanges, record, redo, reset, type ScoreHistory, undo } from './history';
 
 const generated = sampleOpen().score;
 const one = remove(generated, generated.notes[0]).score;
@@ -59,4 +59,28 @@ test('remembers tuplets', () => {
   const triplet = { ...score, tuplets: [{ start: 0, end: 960, actual: 3, normal: 2 }] };
   expect(applyHistory(score, record(undefined, triplet)).tuplets).toEqual(triplet.tuplets);
   expect(applyHistory(triplet, record(undefined, score)).tuplets).toBeUndefined();
+});
+
+test('lists what each change did, since the score was generated', () => {
+  expect(listChanges(generated, undefined)).toEqual({ changes: [], earlier: 0 });
+  const edited = record(record(undefined, one), setPitch(one, one.notes[0], { midi: 76, alter: 0 }).score);
+  expect(listChanges(generated, edited)).toMatchObject({
+    changes: [{ kind: 'deleted' }, { kind: 'pitch' }],
+    earlier: 0,
+  });
+  expect(listChanges(generated, undo(edited)).changes).toHaveLength(1);
+  expect(listChanges(generated, reset(edited)).changes).toEqual([]);
+  expect(listChanges(generated, record(reset(edited), one)).changes).toHaveLength(1);
+});
+
+test('counts changes that are too long ago to list', () => {
+  let history: ScoreHistory | undefined;
+  let score = generated;
+  for (let i = 0; i < 130; i++) {
+    score = setPitch(score, score.notes[0], { midi: i % 2 ? 67 : 69, alter: 0 }).score;
+    history = record(history, score);
+  }
+  const { changes, earlier } = listChanges(generated, history);
+  expect(changes.length + earlier).toBe(130);
+  expect(changes.every(({ kind }) => kind === 'pitch')).toBe(true);
 });

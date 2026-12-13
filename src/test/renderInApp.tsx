@@ -19,7 +19,7 @@ export function renderInApp(ui: ReactNode, { path = '/', ...state }: { path?: st
     openFile: vi.fn<ProjectStore['openFile']>(),
     openSong: vi.fn<ProjectStore['openSong']>(),
     readSongs: vi.fn<ProjectStore['readSongs']>(),
-    renameSong: vi.fn<ProjectStore['renameSong']>(),
+    editSong: vi.fn<ProjectStore['editSong']>(),
     deleteSong: vi.fn<ProjectStore['deleteSong']>(),
     changeSettings: vi.fn<ProjectStore['changeSettings']>(),
     changeScore: vi.fn<ProjectStore['changeScore']>(),

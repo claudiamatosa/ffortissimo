@@ -5,9 +5,10 @@ import type { Speed } from '@/core/engine/hardware';
 import type { FailureReason, LogEntry, Progress, Step } from '@/core/engine/types';
 import type { Performance } from '@/core/score/performance';
 import type { Score } from '@/core/score/types';
+import type { ChangeList } from './history';
 import type { SavedSong } from './library';
 import type { Source } from './sources';
-import type { PracticeSettings, Project } from './types';
+import type { PracticeSettings, Project, SongDetails } from './types';
 
 export interface Job {
   source: Source;
@@ -44,6 +45,8 @@ export interface OpenProject {
   leavesRecording: boolean;
   /** Changes since the score was generated. */
   changes: number;
+  /** What each of them did. Worked out only when it is shown. */
+  listChanges: () => ChangeList;
   canUndo: boolean;
   canRedo: boolean;
 }
@@ -67,7 +70,7 @@ export interface ProjectStore {
   openFile: (file: File) => Promise<void>;
   openSong: (id: string) => Promise<void>;
   readSongs: () => Promise<void>;
-  renameSong: (id: string, title: string) => Promise<void>;
+  editSong: (id: string, details: SongDetails) => Promise<void>;
   deleteSong: (id: string) => Promise<void>;
   changeSettings: (settings: Partial<PracticeSettings>) => void;
   changeScore: (score: Score) => void;

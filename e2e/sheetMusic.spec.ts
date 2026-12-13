@@ -1,4 +1,4 @@
-import { changes, panel, score } from './editor';
+import { changes, score, shows } from './editor';
 import {
   chooseFile,
   close,
@@ -51,7 +51,7 @@ test('edits a song from sheet music', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Beginner' })).toHaveCount(0);
   await score(page).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(panel(page)).toContainText('F♯5');
+  await shows(page, 'F♯5');
   await page.keyboard.press('ArrowUp');
   await expect(changes(page)).toHaveText('1 change');
   await page.keyboard.press('ControlOrMeta+z');

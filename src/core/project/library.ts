@@ -7,7 +7,7 @@ import { withOwnAccompaniment } from './accompaniment';
 import { outdated, withCopy } from './copy';
 import { applyHistory, changeCount } from './history';
 import { inTicks } from './inTicks';
-import type { Copy, Project, Recordings } from './types';
+import type { Copy, Project, Recordings, SongDetails } from './types';
 
 export interface SavedSong {
   id: string;
@@ -41,7 +41,7 @@ export interface Library {
   list: () => Promise<SavedSong[]>;
   open: (id: string) => Promise<Project | undefined>;
   save: (project: Project) => Promise<void>;
-  rename: (id: string, title: string) => Promise<void>;
+  edit: (id: string, details: SongDetails) => Promise<void>;
   /** Notes that a file was saved of a song that isn't open. */
   copied: (id: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -218,10 +218,10 @@ export function browserLibrary(): Library {
         void navigator.storage?.persist?.().catch(() => {});
       }),
 
-    rename: (id, title) =>
+    edit: (id, { title, composer }) =>
       transact('readwrite', async (details) => {
         const song = await result<Details | undefined>(details.get(id));
-        if (song) await result(details.put(outdated({ ...song, title })));
+        if (song) await result(details.put(outdated({ ...song, title, composer })));
       }),
 
     copied: (id) =>

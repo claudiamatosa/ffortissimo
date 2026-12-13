@@ -6,9 +6,9 @@ import { BiggerScreenNotice } from './BiggerScreenNotice';
 
 test('offers what a phone can still do', async () => {
   const { user, store, path } = renderInApp(<BiggerScreenNotice />, { open: sampleOpen() });
-  expect(screen.getByRole('heading', { name: 'Editing needs a bigger screen' })).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Save file' }));
+  expect(screen.getByRole('heading', { name: 'Arranging needs a bigger screen' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Save to this phone' }));
   expect(store.saveFile).toHaveBeenCalledOnce();
-  await user.click(screen.getByRole('link', { name: 'Practice' }));
+  await user.click(screen.getByRole('link', { name: 'Back to Practice' }));
   expect(path()).toBe('/songs/winter/practice');
 });

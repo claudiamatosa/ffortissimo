@@ -1,33 +1,53 @@
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import { cx } from '@/shared/cx';
 import styles from './SidePanel.module.css';
 
 interface SidePanelProps {
   title: string;
+  /** In place of the title while it is open, such as what is selected. Has an h2. */
+  heading?: ReactNode;
+  /** Which side of the music it is on, as it collapses towards the edge of the window. */
+  side?: 'left' | 'right';
   /** What the button does, such as "Collapse Playing help". */
   collapse: string;
   expand: string;
   /** Starts as a tab, where there is little room. */
   startsCollapsed?: boolean;
+  /** For a page that decides which of two panels is open. Otherwise the panel keeps this itself. */
+  open?: boolean;
+  onOpen?: (open: boolean) => void;
   children: ReactNode;
 }
 
 /** A panel beside the music. It scrolls by itself, and collapses to a tab to leave room. */
-export function SidePanel({ title, collapse, expand, startsCollapsed = false, children }: SidePanelProps) {
-  const id = useId();
-  const [collapsed, setCollapsed] = useState(startsCollapsed);
+export function SidePanel({
+  title,
+  heading,
+  side = 'right',
+  collapse,
+  expand,
+  startsCollapsed = false,
+  open,
+  onOpen,
+  children,
+}: SidePanelProps) {
+  const [isCollapsed, setCollapsed] = useState(startsCollapsed);
+  const collapsed = open === undefined ? isCollapsed : !open;
   return (
-    <aside className={cx(styles.panel, collapsed && styles.collapsed)} aria-labelledby={id}>
+    <aside className={cx(styles.panel, collapsed && styles.collapsed)} aria-label={title}>
       <header>
-        <h2 id={id}>{title}</h2>
+        {heading && !collapsed ? heading : <h2>{title}</h2>}
         <button
           type="button"
           aria-label={collapsed ? expand : collapse}
           aria-expanded={!collapsed}
-          onClick={() => setCollapsed(!collapsed)}
+          onClick={() => {
+            setCollapsed(!collapsed);
+            onOpen?.(collapsed);
+          }}
         >
-          <Icon name={collapsed ? 'left' : 'right'} />
+          <Icon name={collapsed === (side === 'right') ? 'left' : 'right'} />
         </button>
       </header>
       {!collapsed && <div className={styles.content}>{children}</div>}

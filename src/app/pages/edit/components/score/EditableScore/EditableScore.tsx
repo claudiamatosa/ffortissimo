@@ -16,6 +16,7 @@ import { type DrawnItem, useDrawnScore } from '@/app/components/score/ScoreView/
 import scoreStyles from '@/app/components/score/score.module.css';
 import { ScoreDraft } from '@/app/pages/edit/components/score/ScoreDraft/ScoreDraft';
 import { SpanHandle } from '@/app/pages/edit/components/score/SpanHandle/SpanHandle';
+import { LENGTHS } from '@/app/pages/edit/lengths';
 import { useItemText } from '@/app/pages/edit/useItemText';
 import { MIDDLE_LINE, type ScoreEditor, stepFor } from '@/app/pages/edit/useScoreEditor';
 import { useOpenProject } from '@/core/project/projectStore';
@@ -23,7 +24,7 @@ import { beatAt } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import type { Section } from '@/core/score/section';
 import { shiftPitch, staffPlace } from '@/core/score/spelling';
-import type { Span } from '@/core/score/types';
+import type { Finger, Span } from '@/core/score/types';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
@@ -176,10 +177,25 @@ export function EditableScore({ editor, zoom, playing, beatMarker = true, marked
     setDrag(undefined);
   };
 
+  /** 1 to 5 choose a length, in the order of the tools. With Shift, 0 to 4 choose a finger. */
+  const pressDigit = (event: KeyboardEvent) => {
+    // By the key, as Shift changes what it types.
+    const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1];
+    if (digit === undefined || event.altKey) return false;
+    const length = LENGTHS[Number(digit) - 1]?.[0];
+    if (event.shiftKey) {
+      if (!note || Number(digit) > 4) return false;
+      editor.setFinger(Number(digit) as Finger);
+    } else if (length && !editor.tuplet) editor.setLength(length);
+    else return false;
+    return true;
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
     const sideways = { ArrowLeft: -1, ArrowRight: 1 }[event.key] as 1 | -1 | undefined;
     const upwards = { ArrowUp: 1, ArrowDown: -1 }[event.key];
     if (event.metaKey || event.ctrlKey) return;
+    if (pressDigit(event)) return event.preventDefault();
     if (draft) {
       if (sideways) editor.moveDraft({ start: draft.start + sideways * stepFor(draft) });
       else if (upwards) editor.moveDraft({ place: draft.place + upwards });
@@ -203,6 +219,19 @@ export function EditableScore({ editor, zoom, playing, beatMarker = true, marked
     score.notes
       .filter((n) => n.start >= from && n.start <= to)
       .every((n) => staffPlace(n.midi, score.key.fifths, n.alter) < MIDDLE_LINE);
+
+  const spanHeight = (span: Span, { top, bottom }: { top: number; bottom: number }) =>
+    span === 'slur' && !isBelow(note!.start, note!.spans![span]!) ? top - 8 : bottom + 10;
+  /** Finds the place where an end of a symbol was let go. */
+  const dropSpan = (
+    { x, top, bottom }: { x: number; top: number; bottom: number },
+    by: Point,
+    move: (start: number) => void,
+  ) => {
+    const point = { x: x + by.x, y: (top + bottom) / 2 + by.y };
+    const measure = measureAt(drawn, point);
+    if (measure) move(positionAt(measure, anchors, point.x, 1));
+  };
 
   const selected = anchors.find((a) => a.start === selectedStart);
   const spans = Object.entries(note?.spans ?? {}) as [Span, number][];
@@ -253,15 +282,18 @@ export function EditableScore({ editor, zoom, playing, beatMarker = true, marked
               <SpanHandle
                 key={span}
                 x={last.x}
-                y={span === 'slur' && !isBelow(note!.start, end) ? last.top - 8 : last.bottom + 10}
-                onDrop={(by) => {
-                  const point = { x: last.x + by.x, y: (last.top + last.bottom) / 2 + by.y };
-                  const measure = measureAt(drawn, point);
-                  if (measure) editor.endSpanAt(span, positionAt(measure, anchors, point.x, 1));
-                }}
+                y={spanHeight(span, last)}
+                onDrop={(by) => dropSpan(last, by, (start) => editor.endSpanAt(span, start))}
               />
             );
           })}
+        {!drag && note && editor.span && selected && (
+          <SpanHandle
+            x={selected.x}
+            y={spanHeight(editor.span, selected)}
+            onDrop={(by) => dropSpan(selected, by, (start) => editor.startSpanAt(editor.span!, start))}
+          />
+        )}
       </div>
       <p className={shared.visuallyHidden} aria-live="polite">
         {item && text.describe(item)}

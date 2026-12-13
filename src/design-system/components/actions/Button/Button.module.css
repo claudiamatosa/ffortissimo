@@ -43,6 +43,18 @@
   background: var(--action-primary);
 }
 
+.outlinedOnDark {
+  min-height: 34px;
+  padding-block: 0;
+  border-color: var(--border-on-dark-strong);
+  background: none;
+  color: var(--text-on-dark);
+}
+
+.outlinedOnDark:hover {
+  background: var(--action-primary);
+}
+
 .onBar {
   border-color: transparent;
   background: var(--surface-bar-control);
@@ -54,6 +66,7 @@
 }
 
 .onDark:focus-visible,
+.outlinedOnDark:focus-visible,
 .onBar:focus-visible,
 .quiet:focus-visible {
   outline-color: var(--focus-ring-on-dark);

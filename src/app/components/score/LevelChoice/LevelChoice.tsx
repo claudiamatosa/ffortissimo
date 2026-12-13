@@ -7,7 +7,7 @@ import { useT } from '@/i18n/useT';
 import styles from './LevelChoice.module.css';
 
 /** How hard the score is, above the music. Songs from sheet music have one level, as written. */
-export function LevelChoice() {
+export function LevelChoice({ onChange }: { onChange?: () => void }) {
   const t = useT();
   const { changeSettings } = useProjectStore();
   const { project, fromSheet } = useOpenProject();
@@ -34,6 +34,7 @@ export function LevelChoice() {
           value={difficulty}
           onChange={(next) => {
             changeSettings({ difficulty: next });
+            onChange?.();
             close();
           }}
         />

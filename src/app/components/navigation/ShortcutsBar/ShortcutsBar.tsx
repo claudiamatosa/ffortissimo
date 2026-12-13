@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
+import { AllShortcuts } from '@/app/components/navigation/AllShortcuts/AllShortcuts';
 import { useShortcutSetting } from '@/app/hooks/useShortcuts';
 import { useT } from '@/i18n/useT';
 import styles from './ShortcutsBar.module.css';
@@ -12,6 +13,7 @@ export interface Shortcut {
 export function ShortcutsBar({ shortcuts, children }: { shortcuts: Shortcut[]; children?: ReactNode }) {
   const t = useT();
   const [on] = useShortcutSetting();
+  const [showing, setShowing] = useState(false);
   return (
     <footer className={styles.bar}>
       {on && (
@@ -27,6 +29,10 @@ export function ShortcutsBar({ shortcuts, children }: { shortcuts: Shortcut[]; c
         </dl>
       )}
       <div className={styles.about}>{children}</div>
+      <button type="button" className={styles.all} onClick={() => setShowing(true)}>
+        {t('shortcuts.all')}
+      </button>
+      {showing && <AllShortcuts onClose={() => setShowing(false)} />}
     </footer>
   );
 }

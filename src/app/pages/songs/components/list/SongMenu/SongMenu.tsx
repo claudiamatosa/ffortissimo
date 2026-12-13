@@ -14,12 +14,12 @@ import styles from './SongMenu.module.css';
 
 interface SongMenuProps {
   song: SavedSong;
-  onRename: () => void;
+  onEdit: () => void;
   buttonRef?: Ref<HTMLButtonElement>;
 }
 
 /** Everything that can be done with a song in the list. */
-export function SongMenu({ song, onRename, buttonRef }: SongMenuProps) {
+export function SongMenu({ song, onEdit, buttonRef }: SongMenuProps) {
   const t = useT();
   const copyText = useCopyText();
   const { deleteSong, saveCopy } = useProjectStore();
@@ -42,8 +42,8 @@ export function SongMenu({ song, onRename, buttonRef }: SongMenuProps) {
               </ButtonLink>
             ))}
             <hr />
-            <button type="button" onClick={onRename}>
-              {t('songs.rename')}
+            <button type="button" onClick={onEdit}>
+              {t('songs.edit')}
             </button>
             <button
               type="button"

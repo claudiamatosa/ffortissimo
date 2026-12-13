@@ -1,0 +1,9 @@
+/* Two words, in the room of two tools. */
+.wide {
+  display: grid;
+  grid-column: span 2;
+}
+
+.wide > button {
+  width: 100%;
+}

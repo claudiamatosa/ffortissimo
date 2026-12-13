@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ScorePaper } from '@/app/components/score/ScorePaper/ScorePaper';
+import { ScoreSheet } from '@/app/components/score/ScoreSheet/ScoreSheet';
 import { toMusicXml } from '@/core/score/musicxml';
 import { ScoreView } from './ScoreView';
 
@@ -19,8 +19,8 @@ const musicXml = toMusicXml(
 
 export const FollowingANote: StoryObj = {
   render: () => (
-    <ScorePaper title="Example" part="Violin solo" details={['Example', 'mm. 1–2']}>
+    <ScoreSheet label="Score" title="Example">
       <ScoreView musicXml={musicXml} label="Example score" position={9 * 240} />
-    </ScorePaper>
+    </ScoreSheet>
   ),
 };

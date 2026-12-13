@@ -13,7 +13,6 @@ function Demo({ small }: { small?: boolean }) {
     duration: 198,
     speed: 1,
     toggle: () => setPlaying(!playing),
-    playFrom: () => {},
     seek,
   };
   return <PlaybackBar playback={playback} place="Measure 19 of 79 · Beat 3" small={small} />;

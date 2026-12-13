@@ -8,7 +8,6 @@ export interface Playback {
   /** 1 is the speed of the song. Positions are in the seconds of the song at that speed. */
   speed: number;
   toggle: () => void;
-  playFrom: (seconds: number) => void;
   seek: (seconds: number) => void;
 }
 
@@ -89,12 +88,6 @@ export function usePlayback(
         setPosition(current.position);
       } else void current.play();
       setPlaying(!playing);
-    },
-    playFrom: (seconds) => {
-      player.current!.seek(seconds);
-      setPosition(seconds);
-      if (!playing) void player.current!.play();
-      setPlaying(true);
     },
     seek: (seconds) => {
       player.current!.seek(seconds);

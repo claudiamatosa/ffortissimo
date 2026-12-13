@@ -10,7 +10,6 @@ const playback = {
   speed: 1,
   toggle: vi.fn(),
   seek: vi.fn(),
-  playFrom: vi.fn(),
 };
 
 test('plays and moves through the score', async () => {
@@ -40,4 +39,10 @@ test('is only the button and the position on the full screen', () => {
   expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
   expect(screen.getByRole('slider', { name: 'Position' })).toBeInTheDocument();
   expect(screen.getByRole('region', { name: 'Playback' })).toHaveTextContent('');
+});
+
+test('says what Play starts from, when something is chosen', () => {
+  renderInApp(<PlaybackBar playback={playback} place="Measure 2 of 79" from="From this note" />);
+  expect(screen.getByRole('region')).toHaveTextContent('From this noteMeasure 2 of 79');
+  expect(screen.queryByTestId('playback-time')).not.toBeInTheDocument();
 });

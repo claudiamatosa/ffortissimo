@@ -46,20 +46,30 @@ test('opens the song for practice with its play button', async () => {
   expect(path()).toBe('/songs/ode/practice');
 });
 
-test('renames with the keyboard alone', async () => {
+test('edits the name with the keyboard alone', async () => {
   const { user, store } = show();
   await user.click(menu());
-  await user.click(screen.getByRole('button', { name: 'Rename' }));
+  await user.click(screen.getByRole('button', { name: 'Edit details' }));
   await user.keyboard('  Slow version {Enter}');
-  expect(store.renameSong).toHaveBeenCalledWith('ode', 'Slow version');
+  expect(store.editSong).toHaveBeenCalledWith('ode', { title: 'Slow version', composer: 'L. van Beethoven' });
   expect(menu()).toHaveFocus();
 });
 
 test.each(['{Escape}', '{Backspace}{Enter}', '{Enter}'])('keeps the name after %s', async (keys) => {
   const { user, store } = show();
   await user.click(menu());
-  await user.click(screen.getByRole('button', { name: 'Rename' }));
+  await user.click(screen.getByRole('button', { name: 'Edit details' }));
   await user.keyboard(keys);
-  expect(store.renameSong).not.toHaveBeenCalled();
+  expect(store.editSong).not.toHaveBeenCalled();
   expect(screen.getByRole('link', { name: 'Ode to Joy' })).toBeInTheDocument();
+});
+
+test('edits who the song is by', async () => {
+  const { user, store } = show();
+  await user.click(menu());
+  await user.click(screen.getByRole('button', { name: 'Edit details' }));
+  const by = screen.getByRole('textbox', { name: 'By' });
+  await user.clear(by);
+  await user.type(by, 'Beethoven{Enter}');
+  expect(store.editSong).toHaveBeenCalledWith('ode', { title: 'Ode to Joy', composer: 'Beethoven' });
 });

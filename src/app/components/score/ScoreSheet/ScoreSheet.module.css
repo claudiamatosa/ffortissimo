@@ -1,0 +1,90 @@
+/* A sheet of music that scrolls under its heading. */
+.sheet {
+  container-type: inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius-4);
+  background: var(--surface-paper);
+  box-shadow: 0 6px 20px rgb(2 27 32 / 30%);
+}
+
+/* The name of the song stays in the middle, whatever is beside it. */
+.sheet > header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 64px;
+  padding: var(--space-10) var(--space-24) 0;
+}
+
+.sheet > header > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+}
+
+.sheet > header > div:last-child {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.sheet h2 {
+  font: var(--type-heading-score);
+  text-align: center;
+}
+
+.viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-28) var(--space-24);
+}
+
+.viewport:focus-visible {
+  outline-offset: -2px;
+}
+
+.full {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Without room for the name between them. It is at the top of the page too. */
+@container (max-width: 640px) {
+  .sheet > header {
+    grid-template-columns: 1fr auto;
+    padding-inline: var(--space-12);
+  }
+
+  .sheet h2 {
+    display: none;
+  }
+}
+
+/* The level is under More, and the name is already at the top. */
+@media (max-width: 700px) {
+  .sheet > header {
+    display: none;
+  }
+
+  .viewport {
+    padding: var(--space-28) var(--space-10) var(--space-16);
+  }
+}
+
+@media (max-height: 480px) {
+  .sheet > header {
+    display: none;
+  }
+
+  .viewport {
+    padding-block: var(--space-16);
+  }
+}

@@ -14,19 +14,35 @@ type EditorToolProps = Face & {
   disabled?: boolean;
   /** Draws a border, for buttons that stand apart from a toolbar. */
   outlined?: boolean;
+  /** For a tool that opens more choices. */
+  expanded?: boolean;
+  /** What it is on, as named in Figma. */
+  surface?: 'paper' | 'dark';
   onClick: () => void;
   ref?: Ref<HTMLButtonElement>;
 };
 
-export function EditorTool({ icon, text, label, selected, disabled, outlined, onClick, ref }: EditorToolProps) {
+export function EditorTool({
+  icon,
+  text,
+  label,
+  selected,
+  disabled,
+  outlined,
+  expanded,
+  surface = 'paper',
+  onClick,
+  ref,
+}: EditorToolProps) {
   return (
     <button
       ref={ref}
       type="button"
-      className={cx(styles.editorTool, outlined && styles.outlined)}
+      className={cx(styles.editorTool, outlined && styles.outlined, surface === 'dark' && styles.dark)}
       aria-label={label}
       title={label}
       aria-pressed={selected}
+      aria-expanded={expanded}
       disabled={disabled}
       onClick={onClick}
     >

@@ -1,12 +1,14 @@
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { Button } from '@/design-system/components/actions/Button/Button';
+import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import shared from '@/design-system/shared.module.css';
 import { cx } from '@/shared/cx';
 import styles from './Dialog.module.css';
 
 interface DialogProps {
   title: string;
-  children: ReactNode;
+  /** Why it asks. Leave it out for one that only shows something. */
+  children?: ReactNode;
   /** What confirming and cancelling do, such as "Delete song" and "Keep song". */
   confirm?: string;
   cancel?: string;
@@ -16,6 +18,8 @@ interface DialogProps {
   onCancel: () => void;
   /** In place of the two buttons, where one of them is something else, such as a file button. */
   actions?: ReactNode;
+  /** Shows a cross with this name in place of the buttons at the end, for a dialog that asks nothing. */
+  close?: string;
   /** Below the text, such as a list to choose from. */
   details?: ReactNode;
 }
@@ -31,6 +35,7 @@ export function Dialog({
   onCancel,
   actions,
   details,
+  close,
 }: DialogProps) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -39,9 +44,9 @@ export function Dialog({
     // biome-ignore lint/a11y/useKeyWithClickEvents: clicking outside is a shortcut; the keyboard has Escape and the button.
     <dialog
       ref={dialog}
-      className={styles.dialog}
+      className={cx(styles.dialog, close && styles.wide)}
       aria-labelledby={`${id}-title`}
-      aria-describedby={`${id}-text`}
+      aria-describedby={children ? `${id}-text` : undefined}
       onCancel={onCancel}
       onClick={(event) => {
         if (event.target === dialog.current) onCancel();
@@ -49,18 +54,25 @@ export function Dialog({
     >
       <div className={styles.content}>
         <h2 id={`${id}-title`}>{title}</h2>
-        <p id={`${id}-text`}>{children}</p>
+        {close && (
+          <button type="button" className={styles.close} aria-label={close} onClick={onCancel}>
+            <Icon name="close" />
+          </button>
+        )}
+        {children && <p id={`${id}-text`}>{children}</p>}
         {details}
-        <div className={cx(shared.actions, styles.actions)}>
-          {actions ?? (
-            <>
-              <Button onClick={onCancel}>{cancel}</Button>
-              <Button appearance={danger ? 'danger' : 'primary'} onClick={onConfirm}>
-                {confirm}
-              </Button>
-            </>
-          )}
-        </div>
+        {!close && (
+          <div className={cx(shared.actions, styles.actions)}>
+            {actions ?? (
+              <>
+                <Button onClick={onCancel}>{cancel}</Button>
+                <Button appearance={danger ? 'danger' : 'primary'} onClick={onConfirm}>
+                  {confirm}
+                </Button>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </dialog>
   );

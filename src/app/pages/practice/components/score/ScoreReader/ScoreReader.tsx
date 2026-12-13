@@ -1,15 +1,14 @@
 import { type KeyboardEvent, useState } from 'react';
 import { LevelChoice } from '@/app/components/score/LevelChoice/LevelChoice';
+import { ScoreSheet } from '@/app/components/score/ScoreSheet/ScoreSheet';
 import { ScoreView } from '@/app/components/score/ScoreView/ScoreView';
 import { useOpenProject } from '@/core/project/projectStore';
 import { beatAt } from '@/core/score/bars';
 import type { Section } from '@/core/score/section';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
-import { cx } from '@/shared/cx';
 import { formatTime } from '@/shared/format';
 import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
-import styles from './ScoreReader.module.css';
 
 interface ScoreReaderProps {
   /** The written place playback is at, in ticks. */
@@ -89,28 +88,21 @@ export function ScoreReader({
     />
   );
   return (
-    <section className={cx(styles.reader, full && styles.full)} aria-label={t('score.full')}>
-      {!full && (
-        <header>
-          <LevelChoice />
-          <h2 translate="no">{title}</h2>
-          <p>{t('score.length', { measures: score.measures, time: formatTime(performance.duration) })}</p>
-        </header>
-      )}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: the arrow keys choose notes, as pressing them does. */}
-      <section
-        className={styles.viewport}
-        data-score-viewport
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard needs to reach an area that scrolls.
-        tabIndex={0}
-        aria-label={t('practice.scroll')}
+    <>
+      <ScoreSheet
+        full={full}
+        label={t('score.full')}
+        title={title}
+        start={<LevelChoice />}
+        end={t('score.length', { measures: score.measures, time: formatTime(performance.duration) })}
+        scroll={t('practice.scroll')}
         onKeyDown={onKeyDown}
       >
         {music}
-      </section>
+      </ScoreSheet>
       <p className={shared.visuallyHidden} aria-live="polite">
         {isAtChosen && place}
       </p>
-    </section>
+    </>
   );
 }

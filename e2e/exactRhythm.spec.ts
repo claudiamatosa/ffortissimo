@@ -1,4 +1,4 @@
-import { button, changes, panel, score } from './editor';
+import { changes, openPanel, panel, pressDetail, score, shows, tool } from './editor';
 import {
   chooseFile,
   close,
@@ -49,24 +49,27 @@ test('keeps a triplet whole while editing, and removes it when asked', async ({ 
   await page.locator('.vf-note').first().waitFor();
   await score(page).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(panel(page)).toContainText('Measure 1 · Beat 1 · In a triplet');
-  await expect(panel(page)).toContainText('This note is part of a triplet, so its length stays as written.');
-  await expect(button(page, 'Quarter note')).toBeDisabled();
+  await shows(page, 'Measure 1, beat 1, in a triplet');
+  await shows(page, 'This note is part of a triplet, so its length stays as written.');
   await expect(panel(page).getByRole('button', { name: 'Later' })).toBeDisabled();
+  await openPanel(page, 'Add');
+  await expect(tool(page, 'Quarter note')).toBeDisabled();
+  await score(page).focus();
   await page.keyboard.press('ArrowUp');
   await expect(changes(page)).toHaveText('1 change');
-  await expect(panel(page)).toContainText('In a triplet');
+  await shows(page, 'in a triplet');
 
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
-  await expect(panel(page)).toContainText('With 1 grace note');
+  await shows(page, 'With 1 grace note');
   await page.keyboard.press('ArrowLeft');
-  await expect(panel(page)).toContainText('In a triplet');
+  await shows(page, 'in a triplet');
 
-  await panel(page).getByRole('button', { name: 'Remove triplet' }).click();
+  await pressDetail(page, 'Remove triplet');
   await expect(changes(page)).toHaveText('2 changes');
   await expect(page.getByText(/shortened|removed/)).toBeVisible();
-  await expect(panel(page)).not.toContainText('In a triplet');
-  await expect(button(page, 'Eighth note')).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel(page)).not.toContainText('in a triplet');
+  await openPanel(page, 'Add');
+  await expect(tool(page, 'Eighth note')).toHaveAttribute('aria-pressed', 'true');
 
   await saved(page);
   await page.reload();

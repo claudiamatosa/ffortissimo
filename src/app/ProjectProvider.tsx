@@ -18,6 +18,7 @@ import { WORTH_RETRYING } from '@/core/project/failures';
 import {
   applyHistory,
   changeCount,
+  listChanges,
   NO_HISTORY,
   record,
   redo,
@@ -307,9 +308,9 @@ export function ProjectProvider({
     openFile,
     openSong,
     readSongs,
-    renameSong: async (id, title) => {
-      if (project?.id === id) setProject(title === project.title ? project : outdated({ ...project, title }));
-      await library.rename(id, title).catch(console.error);
+    editSong: async (id, { title, composer }) => {
+      if (project?.id === id) setProject(outdated({ ...project, title, composer }));
+      await library.edit(id, { title, composer }).catch(console.error);
       await readSongs();
     },
     deleteSong: async (id) => {
@@ -385,6 +386,7 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
   );
   return (
     project &&
+    generated &&
     written &&
     sheet &&
     tracks && {
@@ -394,6 +396,7 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
       tracks,
       fromSheet: Boolean(project.sheet),
       changes: changeCount(history),
+      listChanges: () => listChanges(generated, history),
       canUndo: Boolean(history?.past.length),
       canRedo: Boolean(history?.future.length),
     }

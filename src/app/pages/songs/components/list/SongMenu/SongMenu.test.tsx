@@ -5,7 +5,7 @@ import { savedSong } from '@/test/songs';
 import { SongMenu } from './SongMenu';
 
 const open = async () => {
-  const view = renderInApp(<SongMenu song={savedSong({ changes: 2 })} onRename={vi.fn()} />);
+  const view = renderInApp(<SongMenu song={savedSong({ changes: 2 })} onEdit={vi.fn()} />);
   const choose = async (name: string) => {
     await view.user.click(screen.getByRole('button', { name: 'More for Ode to Joy' }));
     await view.user.click(screen.getByRole('button', { name }));

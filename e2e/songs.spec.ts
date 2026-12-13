@@ -138,9 +138,9 @@ test('renames a song, also in the name of the file', async ({ page }) => {
   await reachReady(page);
   await saved(page);
   await toSongs(page);
-  await withSong(page, 'northbound', 'Rename');
+  await withSong(page, 'northbound', 'Edit details');
   await page.getByLabel('Song name').fill('Slow version');
-  await page.getByRole('button', { name: 'Save name' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await songRows(page).getByRole('link', { name: 'Slow version' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Slow version' })).toBeVisible();
   expect((await download(page, SAVE_FILE)).name).toBe('slow-version.ffortissimo');
@@ -166,7 +166,7 @@ test('opens, renames and deletes earlier songs', async ({ page }) => {
   await expect(songs).toHaveCount(2);
   await expect(songs.first()).toContainText('tone');
 
-  await withSong(page, 'northbound', 'Rename');
+  await withSong(page, 'northbound', 'Edit details');
   await page.getByLabel('Song name').fill('Slow version');
   await page.keyboard.press('Enter');
   await songs.getByRole('link', { name: 'Slow version' }).click();
@@ -299,13 +299,13 @@ test('keeps the name when renaming is cancelled or left empty', async ({ page })
     () => page.keyboard.press('Escape'),
     () => page.getByRole('button', { name: 'Cancel' }).click(),
   ]) {
-    await withSong(page, 'northbound', 'Rename');
+    await withSong(page, 'northbound', 'Edit details');
     await expect(name).toBeFocused();
     await name.fill('Another');
     await cancel();
     await expect(menu).toBeFocused();
   }
-  await withSong(page, 'northbound', 'Rename');
+  await withSong(page, 'northbound', 'Edit details');
   await name.fill('   ');
   await page.keyboard.press('Enter');
   await expect(songRows(page).getByRole('link', { name: 'northbound' })).toBeVisible();
@@ -388,8 +388,27 @@ test('goes straight to a mode from the menu for a song', async ({ page }) => {
   await reachReady(page);
   await toSongs(page);
   await withSong(page, 'northbound', 'Arrange');
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit northbound' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Arrange northbound' })).toBeVisible();
   await toSongs(page);
   await withSong(page, 'northbound', 'Practice');
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+});
+
+test('changes who a song is by, and finds it by that', async ({ page, isMobile }) => {
+  await reachReady(page);
+  await saved(page);
+  await toSongs(page);
+  await withSong(page, 'northbound', 'Edit details');
+  await page.getByLabel('By', { exact: true }).fill('Noor Haddad');
+  await page.keyboard.press('Enter');
+  const find = () => page.getByRole('searchbox', { name: 'Find a song' }).fill('haddad');
+  await find();
+  await expect(songRows(page)).toHaveCount(1);
+  await page.reload();
+  // Phones have no room for it in the list.
+  if (!isMobile) await expect(songRows(page)).toContainText('Noor Haddad');
+  await find();
+  await expect(songRows(page)).toHaveCount(1);
+  await withSong(page, 'northbound', 'Edit details');
+  await expect(page.getByLabel('By', { exact: true })).toHaveValue('Noor Haddad');
 });

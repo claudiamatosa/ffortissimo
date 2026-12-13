@@ -4,7 +4,7 @@ import { ToolGroup } from './ToolGroup';
 
 test('names the tools it holds', () => {
   render(
-    <ToolGroup label="Pauses" columns={3} half>
+    <ToolGroup label="Pauses" columns={3}>
       <button type="button">Hold</button>
     </ToolGroup>,
   );

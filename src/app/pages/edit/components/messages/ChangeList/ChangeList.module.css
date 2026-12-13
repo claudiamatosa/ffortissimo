@@ -1,0 +1,31 @@
+.list {
+  margin: var(--space-8) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: 40px;
+}
+
+.list li button {
+  min-height: 32px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: none;
+  font: var(--type-label-action);
+  color: var(--text-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (pointer: coarse) {
+  .list li button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
