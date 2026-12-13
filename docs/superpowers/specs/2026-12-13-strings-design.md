@@ -16,7 +16,7 @@ For each note, the first of these that applies:
 4. **First position,** on the highest string that is below the note.
 5. **The E string in a higher position,** above B5. The hand stays where it is for as long as the notes fit, so that it moves as little as possible.
 
-Rules 3 and 4 never need the fourth finger. It appears only where it is written or chosen.
+With rules 3 and 4, the fourth finger is used only where there is no open string instead: for B5, and for notes just below an open string that are written as flats, such as E flat on the A string.
 
 The finger follows from the string and the spelling of the note: one line or space above the open string is the first finger, two is the second. F and F♯ on the D string are both the second finger, low and high.
 
