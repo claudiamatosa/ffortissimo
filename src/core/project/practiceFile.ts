@@ -9,9 +9,9 @@ import { inTicks } from './inTicks';
 import { type Details, readDetails } from './readDetails';
 import type { Project, Recordings } from './types';
 
-/** What saved songs are called. The app had another name at first, and its files still open. */
-export const FILE_ENDING = '.counterpoint';
-export const ACCEPTED_FILES = `${FILE_ENDING},.counterpart`;
+/** What saved songs are called. The app had two other names before, and those files still open. */
+export const FILE_ENDING = '.ffortissimo';
+export const ACCEPTED_FILES = `${FILE_ENDING},.counterpoint,.counterpart`;
 
 /**
  * Version 2 added changes to the score. Version 3 added songs from sheet music, which can lack recordings. Version 4

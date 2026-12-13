@@ -20,7 +20,7 @@ import { ProjectProvider } from './ProjectProvider';
 
 vi.mock('@/core/audio/decode', async (original) => ({ ...(await original()), decodeSong: vi.fn() }));
 vi.mock('@/core/project/practiceFile', () => ({
-  FILE_ENDING: '.counterpoint',
+  FILE_ENDING: '.ffortissimo',
   openPracticeFile: vi.fn(),
   savePracticeFile: vi.fn(() => new Blob()),
 }));
@@ -235,7 +235,7 @@ test('saves the open song to the computer', async () => {
   expect(download).not.toHaveBeenCalled();
   await act(() => store().openSong('winter'));
   await act(async () => store().saveFile());
-  expect(download).toHaveBeenCalledWith('winter-song.counterpoint', expect.any(Blob));
+  expect(download).toHaveBeenCalledWith('winter-song.ffortissimo', expect.any(Blob));
   expect(savePracticeFile).toHaveBeenLastCalledWith(store().open!.project, undefined);
 });
 

@@ -12,14 +12,12 @@
   }
 
   .eyebrow {
-    font: var(--type-eyebrow-section);
-    letter-spacing: var(--tracking-eyebrow-section);
-    text-transform: uppercase;
-    color: var(--accent-brass-text);
+    font: var(--type-label-small);
+    color: var(--text-link);
   }
 
   .caption {
-    font: var(--type-caption-small);
+    font: var(--type-body-compact);
     color: var(--text-secondary);
   }
 
@@ -28,8 +26,8 @@
     place-items: center;
     min-width: 38px;
     min-height: 38px;
-    border-radius: var(--radius-3);
-    background: var(--surface-difficulty-badge);
+    border-radius: var(--radius-7);
+    background: var(--surface-selected);
     color: var(--action-primary);
   }
 
@@ -54,8 +52,8 @@
 
   .panel {
     border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-3);
-    background: var(--surface-card);
+    border-radius: var(--radius-7);
+    background: var(--surface-paper);
   }
 
   .practiceColumns {

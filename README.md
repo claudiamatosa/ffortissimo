@@ -1,8 +1,8 @@
-# Counterpoint
+# ffortissimo
 
 Turns a sung song into a violin part and a backing track from a sound file. Everything runs in the browser, so songs are never uploaded and it's fully private.
 
-Songs, changes and practice settings save by themselves in the browser, under the "Your songs" page. In addition, they can be saved to the user's computer as a `.counterpoint` file. A few seconds after a song is saved, the recordings are compressed as Opus, to about a tenth of the size of WAV. Songs stay WAV in Safari, where the encoder weakens the bass.
+Songs, changes and practice settings save by themselves in the browser, under the "Your songs" page. In addition, they can be saved to the user's computer as an `.ffortissimo` file. A few seconds after a song is saved, the recordings are compressed as Opus, to about a tenth of the size of WAV. Songs stay WAV in Safari, where the encoder weakens the bass.
 
 This is an experiment and the score transcription isn't perfect, but hopefully the manual edit mode should help a bit with that.
 
@@ -56,7 +56,7 @@ Committing runs Biome on the staged files. If it stops a commit, `npm run format
 - `engine` separates the voice (HTDemucs), finds its notes (Basic Pitch) and the beats (Beat This!), in a worker.
 - `score` turns notes into melody, rhythm and notation. `edit.ts` has every change the editor can make, and keeps measures full.
 - `audio` decodes, plays and renders sound.
-- `project` describes the open song and its undo history, saves songs in IndexedDB (`library.ts`), and reads and writes `.counterpoint` files.
+- `project` describes the open song and its undo history, saves songs in IndexedDB (`library.ts`), and reads and writes `.ffortissimo` files. Files from before the app was renamed, `.counterpoint` and `.counterpart`, still open.
 
 `src/design-system`, `src/i18n` and `src/shared` hold the design kit, text and small helpers.
 
@@ -83,7 +83,7 @@ Firefox and Safari are tested as well, without holding back a deployment.
 ## Security
 
 - The page can only load and contact files from the same site. `vite.config.ts` adds that policy when building.
-- `.counterpoint` files can come from anyone, so `readDetails.ts` checks every value before using it.
+- Saved files can come from anyone, so `readDetails.ts` checks every value before using it.
 - The models are fixed to exact versions, and checked against their fingerprints after downloading. Workers download them, and only from a fixed list.
 
 ## Licence
@@ -107,18 +107,18 @@ Everything runs in the browser, so each library had to work without a server. Ve
 | [homr-web](https://github.com/claudiamatosa/homr-web)                                             | Reading PDFs and photos of sheet music           | A port of homr that runs in the browser, with no upload                   |
 | [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org)                                        | Drawing the score                                | Reads MusicXML, so the preview and the exported file have the same source |
 | [jsPDF](https://github.com/parallax/jsPDF) and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) | PDF export                                       | Vector output, so printed scores are sharp at any size                    |
-| [fflate](https://github.com/101arrowz/fflate)                                                     | `.counterpoint` files                            | A small zip library, with a filter for checking sizes before unpacking    |
+| [fflate](https://github.com/101arrowz/fflate)                                                     | `.ffortissimo` files                             | A small zip library, with a filter for checking sizes before unpacking    |
 
 Playback, mixing and WAV export use the Web Audio API and code in `src/core/audio`, without a library. At another speed, the violin and the clicks are made again, and recordings are stretched a few seconds ahead (`stretch.ts`, `stretchedSource.ts`), so the pitch stays the same. Recordings are compressed with the WebCodecs API (`opus.ts`) and kept in Ogg files (`ogg.ts`). Each one is decoded and compared with the original before the WAV is removed.
 
 ### Interface
 
-| Library                                                                     | Used for                   | Reason                                                          |
-| --------------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------- |
-| [React](https://react.dev) and [TypeScript](https://www.typescriptlang.org) | Components and types       | Work well with Storybook and a Figma design kit                 |
-| [React Router](https://reactrouter.com)                                     | Pages                      | Hash addresses, which work on GitHub Pages                      |
-| [React Intl](https://formatjs.github.io)                                    | Text, numbers and dates    | Standard ICU messages, with plurals                             |
-| [Fontsource](https://fontsource.org)                                        | Inter and Playfair Display | Fonts are published with the app, so no other site is contacted |
+| Library                                                                     | Used for                | Reason                                                          |
+| --------------------------------------------------------------------------- | ----------------------- | --------------------------------------------------------------- |
+| [React](https://react.dev) and [TypeScript](https://www.typescriptlang.org) | Components and types    | Work well with Storybook and a Figma design kit                 |
+| [React Router](https://reactrouter.com)                                     | Pages                   | Hash addresses, which work on GitHub Pages                      |
+| [React Intl](https://formatjs.github.io)                                    | Text, numbers and dates | Standard ICU messages, with plurals                             |
+| [Fontsource](https://fontsource.org)                                        | Besley, Cabin and Kalam | Fonts are published with the app, so no other site is contacted |
 
 Styles are plain CSS with variables from Figma. State is in React context, and songs are in IndexedDB, so there is no state or database library.
 

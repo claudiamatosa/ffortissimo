@@ -1,6 +1,6 @@
 .sectionMark {
   position: absolute;
-  background: var(--surface-option-selected);
+  background: var(--surface-selected);
   mix-blend-mode: multiply;
   pointer-events: none;
 }

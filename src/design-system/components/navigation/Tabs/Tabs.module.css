@@ -3,28 +3,28 @@
   gap: var(--space-4);
   width: 100%;
   padding: var(--space-4);
-  border-radius: var(--radius-3);
-  background: var(--surface-segmented-control);
+  border-radius: var(--radius-7);
+  background: var(--surface-selected);
 }
 
 .tabs button {
   flex: 1;
   padding: var(--space-4) var(--space-6);
   border: 1px solid transparent;
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-7);
   background: none;
   font: var(--type-label-action);
-  color: var(--text-instructions);
+  color: var(--text-secondary);
 }
 
 .tabs button:hover {
-  background: var(--surface-option-selected);
+  background: var(--surface-selected);
 }
 
 .tabs button[aria-selected='true'] {
-  border-color: var(--border-segment-selected);
-  background: var(--surface-card);
-  color: var(--action-secondary-text);
+  border-color: var(--border-subtle);
+  background: var(--surface-paper);
+  color: var(--text-link);
 }
 
 .panel {

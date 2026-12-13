@@ -2,11 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import shared from '@/design-system/shared.module.css';
 import tokens from './figma-tokens.json';
 
-const slug = (name: string) =>
-  name
-    .replace('Concert Hall / ', '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-');
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 export default { title: 'Design system/Tokens', parameters: { width: 1100 } } satisfies Meta;
 
@@ -33,9 +29,9 @@ export const Colours: StoryObj = {
 export const Typography: StoryObj = {
   render: () => (
     <div style={{ display: 'grid', gap: 20 }}>
-      {tokens.text.map(({ n }) => (
-        <p key={n} style={{ font: `var(--type-${slug(n)})`, letterSpacing: `var(--tracking-${slug(n)})` }}>
-          {n.replace('Concert Hall / ', '')}
+      {tokens.text.map(({ name }) => (
+        <p key={name} style={{ font: `var(--type-${slug(name)})` }}>
+          {name}
         </p>
       ))}
     </div>

@@ -1,5 +1,6 @@
-import '@fontsource-variable/inter';
-import '@fontsource-variable/playfair-display';
+import '@fontsource-variable/besley';
+import '@fontsource-variable/cabin';
+import '@fontsource/kalam/latin-700.css';
 import type { Preview } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
 import english from '../src/i18n/en.json';

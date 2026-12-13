@@ -15,7 +15,7 @@ test('shows the name, the score and the playback bar, and nothing else', async (
   expect(screen.getByRole('banner')).toHaveTextContent('Winter Song');
   expect(screen.getByRole('main')).toHaveTextContent('ScorePlayback bar');
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
-  expect(document.title).toBe('Practice Winter Song · Counterpoint');
+  expect(document.title).toBe('Practice Winter Song · ffortissimo');
   await user.click(screen.getByRole('button', { name: 'Close full screen' }));
   expect(onClose).toHaveBeenCalledOnce();
 });

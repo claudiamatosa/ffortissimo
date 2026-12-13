@@ -205,7 +205,7 @@ test('moves focus to each new page, and never behind the playback bar', async ({
   test.skip(isMobile, 'Phones have no keyboard');
   await reachEditor(page);
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  await expect(page).toHaveTitle('Edit northbound · Counterpoint');
+  await expect(page).toHaveTitle('Edit northbound · ffortissimo');
   await page.setViewportSize({ width: 1280, height: 600 });
   for (let i = 0; i < 45; i++) {
     await page.keyboard.press('Tab');
@@ -222,7 +222,7 @@ test('moves focus to each new page, and never behind the playback bar', async ({
   }
 });
 
-test('text is 2 pixels larger from 1200 pixels wide, and still fits', async ({ page, isMobile }) => {
+test('text is never smaller than 15 pixels, and fits at every width', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Phones are never that wide');
   const sizes = () =>
     page.evaluate(() =>
@@ -233,12 +233,10 @@ test('text is 2 pixels larger from 1200 pixels wide, and still fits', async ({ p
       ].map((e) => Number.parseFloat(getComputedStyle(e).fontSize)),
     );
   for (const open of [reachReview, reachEditor, reachPractice]) {
-    await page.setViewportSize({ width: 1199, height: 960 });
     await open(page);
-    const before = await sizes();
-    for (const width of [1200, 1440, 2560]) {
+    for (const width of [1199, 1200, 1440, 2560]) {
       await page.setViewportSize({ width, height: 960 });
-      await expect.poll(sizes, { message: `${width} pixels wide` }).toEqual(before.map((size) => size + 2));
+      expect(Math.min(...(await sizes())), `${width} pixels wide`).toBeGreaterThanOrEqual(15);
       // Nothing that a person can press or read is cut off.
       const cut = await page.evaluate(() =>
         [

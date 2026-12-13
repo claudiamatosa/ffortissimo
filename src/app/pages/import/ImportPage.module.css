@@ -16,17 +16,15 @@
 }
 
 .recent > h2 {
-  font-size: calc(1.1875rem + var(--text-larger));
+  font-size: 1.1875rem;
 }
 
 .source > header h2 {
-  font-size: calc(1.1875rem + var(--text-larger));
+  font-size: 1.1875rem;
 }
 
 .source > header .badge {
   font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .recent {

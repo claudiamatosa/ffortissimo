@@ -65,10 +65,10 @@ test('refuses saved files that were tampered with, and keeps working', async ({ 
   ]) {
     await openApp(page);
     await openSaved(page, withDetails(change));
-    await expect(page.getByRole('alert')).toContainText('isn’t a Counterpoint file');
+    await expect(page.getByRole('alert')).toContainText('isn’t an ffortissimo file');
   }
   await openSaved(page, withDetails({ version: 99 }));
-  await expect(page.getByRole('alert')).toContainText('newer version of Counterpoint');
+  await expect(page.getByRole('alert')).toContainText('newer version of ffortissimo');
   await openSaved(page, withDetails({}));
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
 });

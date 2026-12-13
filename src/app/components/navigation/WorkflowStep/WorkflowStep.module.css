@@ -5,30 +5,28 @@
   width: 100%;
   padding: 9px;
   border: 0;
-  border-left: 2px solid transparent;
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-7);
   background: none;
   font:
-    500 calc(0.8125rem + var(--text-larger)) / 1.4 'Inter Variable',
+    500 0.9375rem / 1.4 'Cabin Variable',
     sans-serif;
   color: inherit;
   text-decoration: none;
 }
 
 .step:not(.disabled, .current):hover {
-  background: var(--nav-hover-background);
+  background: var(--background-app);
 }
 
 .current {
-  border-left-color: var(--accent-brass-rule);
-  background: var(--nav-selected-background);
-  color: var(--text-on-action);
+  background: var(--surface-dark-control);
+  color: var(--text-on-dark);
   font-weight: 600;
   cursor: default;
 }
 
 .disabled {
-  color: var(--text-disabled);
+  color: var(--text-on-dark-disabled);
   cursor: not-allowed;
 }
 
@@ -38,20 +36,20 @@
   place-items: center;
   width: 25px;
   height: 25px;
-  border-radius: var(--radius-3);
-  font-size: calc(0.625rem + var(--text-larger));
+  border-radius: var(--radius-7);
+  font-size: 0.9375rem;
   font-weight: 700;
-  background: var(--nav-step-background);
+  background: var(--background-app);
 }
 
 .disabled .number {
   background: none;
-  box-shadow: inset 0 0 0 1px var(--nav-step-background);
+  box-shadow: inset 0 0 0 1px var(--background-app);
 }
 
 .current .number {
-  background: var(--nav-step-active-background);
-  color: var(--nav-step-active-text);
+  background: var(--action-play);
+  color: var(--text-on-gold);
 }
 
 @media (max-width: 700px) {

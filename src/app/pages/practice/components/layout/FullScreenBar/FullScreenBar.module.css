@@ -6,16 +6,15 @@
   gap: var(--space-12);
   padding: var(--space-8) var(--space-16);
   border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-card);
+  background: var(--surface-paper);
 }
 
 .name {
   overflow: hidden;
   font: var(--type-heading-panel);
-  letter-spacing: var(--tracking-heading-panel);
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-panel-heading);
+  color: var(--text-primary);
 }
 
 .name:focus {

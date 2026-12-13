@@ -3,11 +3,11 @@
   justify-items: center;
   gap: var(--space-14);
   padding: var(--space-18) var(--space-20);
-  border: 1px solid var(--border-upload);
-  border-radius: var(--radius-3);
-  background: var(--surface-upload);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-7);
+  background: var(--surface-paper);
   text-align: center;
-  color: var(--text-instructions);
+  color: var(--text-secondary);
 }
 
 .zone img {
@@ -16,14 +16,14 @@
 }
 
 .zone h3 {
-  font-size: calc(1.5rem + var(--text-larger));
-  color: var(--text-upload-heading);
+  font-size: 1.5rem;
+  color: var(--text-primary);
 }
 
 .dragOver {
   outline: 2px dashed var(--action-primary);
   outline-offset: -2px;
-  background: var(--surface-upload-active);
+  background: var(--surface-selected);
 }
 
 .wrongFile {

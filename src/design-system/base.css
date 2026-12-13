@@ -9,7 +9,7 @@
 
   body {
     margin: 0;
-    background: var(--background-canvas);
+    background: var(--surface-selected);
     color: var(--text-primary);
     font: var(--type-body-default);
   }
@@ -49,7 +49,7 @@
   }
 
   a {
-    color: var(--action-secondary-text);
+    color: var(--text-link);
   }
 
   strong {
@@ -63,9 +63,8 @@
 
   h2,
   h3 {
-    font: var(--type-heading-panel);
-    letter-spacing: var(--tracking-heading-panel);
-    color: var(--text-panel-heading);
+    font: var(--type-heading-item);
+    color: var(--text-primary);
     overflow-wrap: anywhere;
   }
 

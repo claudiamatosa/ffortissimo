@@ -5,6 +5,6 @@ import { useT } from '@/i18n/useT';
 export function useWindowTitle(page: string) {
   const t = useT();
   useEffect(() => {
-    document.title = t('app.pageTitle', { page, app: 'Counterpoint' });
+    document.title = t('app.pageTitle', { page, app: 'ffortissimo' });
   }, [page, t]);
 }

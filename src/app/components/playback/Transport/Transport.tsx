@@ -29,6 +29,7 @@ export function Transport({ playback, place, doing }: TransportProps) {
         <span data-testid="measure">{place}</span>
       </p>
       <Slider
+        surface="bar"
         className={styles.slider}
         label={t('practice.position')}
         valueText={formatTime(position / speed)}

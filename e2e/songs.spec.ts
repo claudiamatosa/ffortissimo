@@ -136,7 +136,7 @@ test('renames a song from its review page', async ({ page }) => {
   await page.getByRole('button', { name: 'Save name' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Slow version' })).toBeVisible();
   await saved(page);
-  expect((await download(page, SAVE_FILE)).name).toBe('slow-version.counterpoint');
+  expect((await download(page, SAVE_FILE)).name).toBe('slow-version.ffortissimo');
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Slow version' })).toBeVisible();
 });
@@ -319,7 +319,7 @@ test.describe('with a song that could not be saved', { tag: '@chrome' }, () => {
     await expect(alert).toContainText('Songs can’t be kept in this browser');
     const started = page.waitForEvent('download');
     await alert.getByRole('button', { name: 'Save to computer' }).click();
-    expect((await started).suggestedFilename()).toBe('northbound.counterpoint');
+    expect((await started).suggestedFilename()).toBe('northbound.ffortissimo');
 
     await page.getByRole('link', { name: 'New score' }).click();
     const questions: string[] = [];
@@ -353,10 +353,10 @@ test('shows as many songs as the window has room for, and the rest behind a butt
   await page.setViewportSize({ width: 1180, height: 600 });
   await expect(songs).toHaveCount(2);
   expect((await all.boundingBox())!.y).toBeGreaterThan((await songs.last().boundingBox())!.y);
-  await page.setViewportSize({ width: 1180, height: 1070 });
+  await page.setViewportSize({ width: 1180, height: 1160 });
   await expect.poll(() => songs.count()).toBeGreaterThan(2);
   await expect(all).toBeInViewport({ ratio: 1 });
-  await page.setViewportSize({ width: 1180, height: 1600 });
+  await page.setViewportSize({ width: 1180, height: 1800 });
   await expect(songs).toHaveCount(5);
   await expect(all).toHaveCount(0);
   await expect(songs.last()).toBeInViewport({ ratio: 1 });

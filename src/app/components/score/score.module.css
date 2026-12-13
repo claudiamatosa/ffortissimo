@@ -5,7 +5,7 @@
   height: max(420px, calc(100vh - 404px));
   overflow: auto;
   padding: var(--space-16);
-  background: var(--surface-segmented-control);
+  background: var(--background-app);
 }
 
 .viewport > * {
@@ -46,9 +46,9 @@
   position: absolute;
   translate: -50% calc(-100% - 12px);
   padding: 2px 6px;
-  border-radius: var(--radius-3);
-  background: var(--surface-sidebar);
+  border-radius: var(--radius-7);
+  background: var(--surface-panel);
   font: var(--type-label-action);
-  color: var(--text-on-action);
+  color: var(--text-on-dark);
   pointer-events: none;
 }

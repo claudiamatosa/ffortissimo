@@ -3,7 +3,7 @@
   align-items: center;
   gap: var(--space-12);
   padding: var(--space-10) var(--space-12);
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-7);
 }
 
 .step strong {
@@ -11,7 +11,7 @@
 }
 
 .step .icon {
-  color: var(--border-radio);
+  color: var(--border-strong);
 }
 
 .done strong,
@@ -25,7 +25,7 @@
 }
 
 .current {
-  background: var(--surface-option-selected);
+  background: var(--surface-selected);
 }
 
 .current .icon {
@@ -41,7 +41,7 @@
 
 .step small {
   display: block;
-  font: var(--type-caption-small);
+  font: var(--type-body-compact);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }

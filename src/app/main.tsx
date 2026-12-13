@@ -1,5 +1,6 @@
-import '@fontsource-variable/inter';
-import '@fontsource-variable/playfair-display';
+import '@fontsource-variable/besley';
+import '@fontsource-variable/cabin';
+import '@fontsource/kalam/latin-700.css';
 // Base styles come first, so components can override them.
 import '@/design-system/tokens/tokens.css';
 import '@/design-system/base.css';

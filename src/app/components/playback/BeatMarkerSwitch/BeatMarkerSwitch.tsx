@@ -12,7 +12,6 @@ export function BeatMarkerSwitch() {
       title={t('beatMarker.title')}
       hint={t('beatMarker.hint')}
       on={beatMarker}
-      state={t(beatMarker ? 'switch.on' : 'switch.off')}
       onChange={(on) => changeSettings({ beatMarker: on })}
     />
   );

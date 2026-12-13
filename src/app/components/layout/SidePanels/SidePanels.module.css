@@ -2,5 +2,5 @@
   display: grid;
   gap: var(--space-14);
   font: var(--type-body-compact);
-  color: var(--text-instructions);
+  color: var(--text-secondary);
 }

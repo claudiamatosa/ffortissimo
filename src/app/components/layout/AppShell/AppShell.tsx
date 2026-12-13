@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { Logo } from '@/app/components/navigation/Logo/Logo';
 import { NewScoreLink } from '@/app/components/navigation/NewScoreLink/NewScoreLink';
 import { SongsLink } from '@/app/components/navigation/SongsLink/SongsLink';
 import { WorkflowNav } from '@/app/components/navigation/WorkflowNav/WorkflowNav';
@@ -60,11 +61,8 @@ export function AppShell({
         {t('app.skip')}
       </a>
       <aside className={styles.sidebar}>
-        <p className={styles.wordmark} translate="no">
-          <span>
-            <Icon name="signal" />
-          </span>
-          Counterpoint
+        <p>
+          <Logo />
         </p>
         <SongsLink />
         <p className={styles.sidebarHeading}>{t('workflow.heading')}</p>

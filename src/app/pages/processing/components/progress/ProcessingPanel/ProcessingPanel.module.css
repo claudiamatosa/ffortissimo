@@ -16,7 +16,7 @@
 }
 
 .processing h2 {
-  font-size: calc(1.5rem + var(--text-larger));
+  font-size: 1.5rem;
 }
 
 .overall {
@@ -30,7 +30,7 @@
 }
 
 .overall strong {
-  color: var(--action-secondary-text);
+  color: var(--text-link);
 }
 
 .steps {

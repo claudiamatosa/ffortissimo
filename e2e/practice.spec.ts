@@ -55,6 +55,8 @@ test('starts from a note that is pressed, or chosen with the arrow keys', async 
   await reachPractice(page);
   const note = page.locator('.vf-note').nth(5);
   await note.waitFor();
+  // On a phone, the music starts below the first screen.
+  await page.getByRole('region', { name: /^Score, scrollable/ }).evaluate((score) => score.scrollIntoView());
   const { x, y, width } = (await note.boundingBox())!;
   const press = { x: x + width / 2, y: y + 5 };
   if (isMobile) await page.touchscreen.tap(press.x, press.y);

@@ -6,23 +6,23 @@
   height: 36px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-7);
   background: none;
-  color: var(--action-secondary-text);
+  color: var(--text-link);
 }
 
 .outlined {
-  border-color: var(--border-control);
-  background: var(--surface-card);
+  border-color: var(--border-strong);
+  background: var(--surface-paper);
 }
 
 .editorTool:hover {
-  background: var(--action-secondary-hover);
+  background: var(--surface-selected);
 }
 
 .editorTool[aria-pressed='true'] {
   border-color: var(--action-primary);
-  background: var(--surface-option-selected);
+  background: var(--surface-selected);
 }
 
 .editorTool:disabled {

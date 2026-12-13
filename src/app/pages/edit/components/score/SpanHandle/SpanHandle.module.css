@@ -13,5 +13,5 @@
   inset: 10px;
   border: 1.5px solid var(--score-current-note);
   border-radius: 50%;
-  background: var(--surface-score-paper);
+  background: var(--surface-paper);
 }

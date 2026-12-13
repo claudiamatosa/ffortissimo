@@ -10,7 +10,7 @@
   gap: var(--space-8);
   margin: 0;
   font: var(--type-body-compact);
-  color: var(--text-instructions);
+  color: var(--text-secondary);
 }
 
 .name {

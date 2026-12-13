@@ -2,10 +2,10 @@
   display: grid;
   gap: 5px;
   padding: 13px 15px;
-  border-radius: var(--radius-3);
-  background: var(--surface-segmented-control);
+  border-radius: var(--radius-7);
+  background: var(--surface-selected);
   font: var(--type-body-compact);
-  color: var(--text-instructions);
+  color: var(--text-secondary);
 }
 
 .infoNote > :is(a, button) {
@@ -15,9 +15,9 @@
 
 .infoNote :is(h2, h3) {
   font:
-    700 calc(0.75rem + var(--text-larger)) / 1.4 'Inter Variable',
+    700 0.9375rem / 1.4 'Cabin Variable',
     sans-serif;
-  color: var(--text-practice-emphasis);
+  color: var(--text-primary);
 }
 
 .items {

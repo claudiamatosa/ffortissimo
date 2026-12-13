@@ -1,12 +1,12 @@
 .badge {
   flex: none;
   padding: var(--space-4) var(--space-8);
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-7);
   font:
-    600 calc(0.625rem + var(--text-larger)) / 1.5 'Inter Variable',
+    600 0.9375rem / 1.5 'Cabin Variable',
     sans-serif;
-  background: var(--surface-source-badge);
-  color: var(--text-badge);
+  background: var(--surface-selected);
+  color: var(--text-link);
   white-space: nowrap;
 }
 

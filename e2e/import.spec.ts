@@ -66,7 +66,7 @@ test('explains when a song cannot be read', { tag: '@chrome' }, async ({ page })
 test('explains when a saved file cannot be opened', async ({ page }) => {
   await openApp(page);
   await page.getByLabel('Open saved project').setInputFiles(fixture('broken.counterpoint'));
-  await expect(page.getByRole('alert')).toContainText('isn’t a Counterpoint file');
+  await expect(page.getByRole('alert')).toContainText('isn’t an ffortissimo file');
 });
 
 test('makes a score without contacting any other site', async ({ page, baseURL }) => {

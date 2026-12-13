@@ -2,9 +2,9 @@
   display: grid;
   gap: var(--space-10);
   padding: 13px var(--space-12);
-  border-radius: var(--radius-3);
-  background: var(--surface-audio-player);
-  color: var(--audio-timestamps);
+  border-radius: var(--radius-7);
+  background: var(--surface-bar);
+  color: var(--text-on-dark);
 }
 
 .player :focus-visible {
@@ -16,17 +16,12 @@
   display: flex;
   justify-content: space-between;
   font:
-    500 calc(0.5625rem + var(--text-larger)) / 1.5 'Inter Variable',
+    500 0.9375rem / 1.5 'Cabin Variable',
     sans-serif;
 }
 
-.header {
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .header strong {
-  color: var(--audio-title);
+  color: var(--text-on-dark);
 }
 
 .wave {
@@ -40,11 +35,11 @@
 }
 
 .wave rect {
-  fill: var(--audio-waveform-unplayed);
+  fill: var(--surface-bar-control);
 }
 
 .wave rect[data-played] {
-  fill: var(--audio-waveform-elapsed);
+  fill: var(--progress-played);
 }
 
 .wave input {
@@ -62,7 +57,7 @@
   appearance: none;
   width: 2px;
   height: 80px;
-  background: var(--audio-waveform-playhead);
+  background: var(--action-play-edge);
 }
 
 .wave input::-moz-range-thumb {
@@ -70,7 +65,7 @@
   height: 80px;
   border: 0;
   border-radius: 0;
-  background: var(--audio-waveform-playhead);
+  background: var(--action-play-edge);
 }
 
 .controls {
@@ -78,7 +73,7 @@
   align-items: center;
   gap: var(--space-8);
   font:
-    600 calc(0.6875rem + var(--text-larger)) / 1.5 'Inter Variable',
+    600 0.9375rem / 1.5 'Cabin Variable',
     sans-serif;
-  color: var(--audio-time-readout);
+  color: var(--text-on-dark);
 }

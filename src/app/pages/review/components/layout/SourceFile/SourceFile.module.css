@@ -1,11 +1,11 @@
 .sourceFile strong {
   display: block;
-  color: var(--text-control-value);
+  color: var(--text-primary);
 }
 
 .sourceFile p span {
-  font: var(--type-caption-small);
-  color: var(--text-instructions);
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
 }
 
 .sourceFile {
@@ -13,8 +13,8 @@
   align-items: center;
   gap: var(--space-8);
   padding: var(--space-8) var(--space-10);
-  border-radius: var(--radius-3);
-  background: var(--surface-search-result);
+  border-radius: var(--radius-7);
+  background: var(--surface-selected);
   color: var(--action-primary);
 }
 

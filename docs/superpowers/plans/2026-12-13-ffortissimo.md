@@ -1,0 +1,36 @@
+# Building the ffortissimo redesign
+
+**Goal:** the app looks and works as drawn in the [ffortissimo Figma file](https://www.figma.com/design/akprPhozdIgSmzZnQ7P0GP), and keeps every feature it has today. The checklist on the "Screens" page says which screen has each feature.
+
+**Where:** the branch `redesign/ffortissimo`. Nothing reaches `main`, which deploys, until the whole redesign is approved. After each step, all five checks pass and the app works.
+
+## Rules from the design
+
+- Colours come from the Figma variables only. Text has a contrast of 7:1.
+- Gold is for playing, repeating and what is switched on. Raspberry is for the bar.
+- No coloured edge on the side of a notice, a card or a menu item.
+- A control that opens becomes part of the sheet it opens: same surface, same width, no gap.
+- A pencil is shown as a dot in its colour.
+- The full screen has only the play button and the place in the song.
+- Every version of a saved file still opens.
+
+## Steps
+
+1. [x] **Design system.** Tokens, fonts, name, logo, buttons, switch, slider, play button and file ending. Existing layouts stay.
+2. [ ] **Shell and Your songs** (A1 to A9, tablet and phone). The top bar replaces the side menu. Recent songs, search, filters, sorting by heading, the menu for a song, and the shortcuts bar. Songs keep when they were last opened and at which measure. `A` adds music, `/` finds a song. Shortcuts made of one letter can be switched off (WCAG 2.1.4).
+3. [ ] **Practice** (C1 to C4, C6 to C10). The bar with Speed, Repeat and Sound, Playing help, Export, undo and redo, and the small full-screen bar. Review goes away: the excerpt becomes "Ready" (B6), and the downloads move to Export.
+4. [ ] **Add music** (B1 to B8). Same steps and messages as today, in the new layout.
+5. [ ] **Keep songs safe** (A10, D1 to D3). "Only in this browser" beside "Save a copy", and the reminder. Songs keep when a copy was last saved, and whether they changed since.
+6. [ ] **Arrange** (E1, E2, E4 to E10). The Add and Selected note panels replace the toolbar and palettes.
+7. [ ] **Strings.** The string of every note, chosen automatically and changed by hand, with the fingerboard in Playing help. Needs a spec: how strings and positions are chosen.
+8. [ ] **Pencil** (C5, E3, F3). Marks drawn on the score, kept with the song and on the PDF. Needs a spec: how marks stay with the notes when the layout changes.
+9. [ ] **Compose** (F1 to F4). Needs a spec: recording with a microphone, other endings, and more than one part.
+
+Steps 2 to 6 only rearrange what the app already does, apart from the small additions listed. Steps 7 to 9 are new features, and each one gets a spec first.
+
+## When to ask for the reminder
+
+- After the first change to a song that has no copy, once for each song. "Not now" hides it for that song. The status in the bar stays.
+- On Your songs, when songs without a copy have been there for a week. "Not now" hides it for another month.
+
+A website can't see whether a file still exists, so the app only says when a copy was saved.

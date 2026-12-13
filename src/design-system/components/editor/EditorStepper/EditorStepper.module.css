@@ -7,7 +7,7 @@
 
 .editorStepper p {
   flex: 1;
-  font: var(--type-caption-small);
+  font: var(--type-body-compact);
 }
 
 .editorStepper strong {

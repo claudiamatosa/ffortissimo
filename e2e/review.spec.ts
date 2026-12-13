@@ -65,7 +65,7 @@ test('saves a song to the computer and reopens it with the same settings', async
   await page.getByRole('radio', { name: 'Metronome only' }).check({ force: true });
   await page.getByRole('slider', { name: 'Position' }).fill('6');
   const saved = await download(page, SAVE_FILE);
-  expect(saved.name).toBe('northbound.counterpoint');
+  expect(saved.name).toBe('northbound.ffortissimo');
 
   await openApp(page, 'unsupported');
   await page.getByLabel('Open saved project').setInputFiles({

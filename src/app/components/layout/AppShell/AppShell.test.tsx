@@ -56,7 +56,7 @@ test('never translates the name of a song', () => {
 
 test('names the window after the page', () => {
   renderInApp(<AppShell {...props}>Content</AppShell>);
-  expect(document.title).toBe('Winter Song · Counterpoint');
+  expect(document.title).toBe('Winter Song · ffortissimo');
 });
 
 test('lets the keyboard skip the menu', async () => {

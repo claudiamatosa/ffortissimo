@@ -1,0 +1,28 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  /* Everything below is a part of this, so the logo can be any size. */
+  font:
+    600 1.8rem / 1 'Besley Variable',
+    serif;
+  color: var(--text-on-dark);
+}
+
+.letters {
+  flex: none;
+  width: 1em;
+  height: 1.5em;
+  color: var(--action-play-edge);
+}
+
+.letters svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The curve of the last f is over the o, and the letters stand on the same line as in the drawing. */
+.rest {
+  margin-left: -0.08em;
+  translate: 0 -0.2em;
+}

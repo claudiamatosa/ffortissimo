@@ -16,8 +16,8 @@ main:has(.transport) {
   gap: 13px;
   margin-top: auto;
   padding: 17px var(--space-36);
-  border-top: 1px solid var(--border-subtle);
-  background: var(--surface-card);
+  background: var(--surface-bar);
+  color: var(--text-on-dark);
 }
 
 .transport p {
@@ -26,21 +26,16 @@ main:has(.transport) {
 
 .transport p strong {
   display: block;
-  font-size: calc(0.8125rem + var(--text-larger));
-  color: var(--text-practice-emphasis);
+  font: var(--type-heading-item);
 }
 
 .transport p span {
-  font:
-    500 calc(0.6875rem + var(--text-larger)) / 1.4 'Inter Variable',
-    sans-serif;
-  color: var(--text-playback-position);
+  font: var(--type-body-compact);
 }
 
 .time {
   font: var(--type-label-action);
   font-variant-numeric: tabular-nums;
-  color: var(--action-secondary-text);
 }
 
 @media (max-width: 1000px) {
@@ -56,8 +51,8 @@ main:has(.transport) {
 
   .transport {
     flex-wrap: wrap;
-    gap: var(--space-8) 13px;
-    padding-block: var(--space-10);
+    gap: var(--space-4) 13px;
+    padding-block: var(--space-8);
   }
 
   .transport p {

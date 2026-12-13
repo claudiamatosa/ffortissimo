@@ -10,15 +10,27 @@ interface SliderProps {
   step: number;
   value: number;
   onChange: (value: number) => void;
+  /** What it is on, as named in Figma. */
+  surface?: 'paper' | 'bar';
   className?: string;
 }
 
 /** A value to drag along a line, with the part before it filled in. The arrow keys change it by one step. */
-export function Slider({ label, valueText, min, max, step, value, onChange, className }: SliderProps) {
+export function Slider({
+  label,
+  valueText,
+  min,
+  max,
+  step,
+  value,
+  onChange,
+  surface = 'paper',
+  className,
+}: SliderProps) {
   return (
     <input
       type="range"
-      className={cx(styles.slider, className)}
+      className={cx(styles.slider, surface === 'bar' && styles.bar, className)}
       aria-label={label}
       aria-valuetext={valueText}
       min={min}

@@ -12,5 +12,5 @@
 }
 
 .biggerScreen h2 {
-  font-size: calc(1.375rem + var(--text-larger));
+  font-size: 1.375rem;
 }

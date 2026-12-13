@@ -4,7 +4,7 @@
   justify-content: space-between;
   gap: var(--space-12);
   padding: var(--space-8) var(--space-16);
-  background: var(--surface-practice-entry);
+  background: var(--surface-selected);
   font: var(--type-body-compact);
 }
 

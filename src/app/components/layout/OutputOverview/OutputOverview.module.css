@@ -1,5 +1,5 @@
 .overview > header h2 {
-  font-size: calc(1.1875rem + var(--text-larger));
+  font-size: 1.1875rem;
 }
 
 .overview {
@@ -11,7 +11,7 @@
   display: grid;
   gap: 9px;
   padding: 17px;
-  font-size: calc(0.8125rem + var(--text-larger));
+  font-size: 0.9375rem;
   color: var(--text-secondary);
 }
 
@@ -19,5 +19,5 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font: var(--type-eyebrow-section);
+  font: var(--type-label-small);
 }

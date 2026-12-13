@@ -2,13 +2,13 @@
   display: grid;
   gap: var(--space-8);
   padding: var(--space-12) var(--space-14);
-  border-radius: var(--radius-3);
-  background: var(--surface-search-result);
+  border-radius: var(--radius-7);
+  background: var(--surface-selected);
 }
 
 .activity h3 {
   font: var(--type-label-action);
-  color: var(--text-control-value);
+  color: var(--text-primary);
 }
 
 .activity ol {

@@ -18,20 +18,20 @@
 .difficulty p strong,
 .scoreEntry p strong {
   display: block;
-  color: var(--text-control-value);
+  color: var(--text-primary);
 }
 
 .difficulty p span,
 .scoreEntry p span {
-  font: var(--type-caption-small);
-  color: var(--text-instructions);
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
 }
 
 .scoreEntry {
   padding: 7px var(--space-10);
-  border: 1px solid var(--border-practice-entry);
-  border-radius: var(--radius-3);
-  background: var(--surface-practice-entry);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-7);
+  background: var(--surface-selected);
 }
 
 /* Editing needs a bigger screen. The workflow still has the step, which explains. */

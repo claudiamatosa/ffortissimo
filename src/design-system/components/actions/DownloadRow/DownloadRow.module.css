@@ -4,19 +4,19 @@
   justify-content: space-between;
   padding: var(--space-6) var(--space-10);
   border: 0;
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-7);
   font: var(--type-label-action);
-  background: var(--surface-secondary-action);
-  color: var(--action-secondary-text);
+  background: var(--surface-selected);
+  color: var(--text-link);
 }
 
 .downloadRow:hover {
-  background: var(--surface-option-selected);
+  background: var(--surface-selected);
 }
 
 .primary {
   background: var(--action-primary);
-  color: var(--text-on-action);
+  color: var(--text-on-dark);
 }
 
 .primary:hover {

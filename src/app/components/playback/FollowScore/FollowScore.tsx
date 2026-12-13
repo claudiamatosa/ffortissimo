@@ -15,7 +15,6 @@ export function FollowScore() {
       title={t('followScore.title')}
       hint={t('followScore.hint')}
       on={on}
-      state={t(on ? 'switch.on' : 'switch.off')}
       onChange={(followScore) => changeSettings({ followScore })}
     />
   );

@@ -2,9 +2,9 @@
   display: grid;
   gap: var(--space-10);
   padding: var(--space-14);
-  border: 1px solid var(--border-practice-entry);
-  border-radius: var(--radius-3);
-  background: var(--surface-practice-entry);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-7);
+  background: var(--surface-selected);
 }
 
 .row {
@@ -20,12 +20,12 @@
 
 .scoreExports strong {
   display: block;
-  color: var(--text-control-value);
+  color: var(--text-primary);
 }
 
 .scoreExports p span {
-  font: var(--type-caption-small);
-  color: var(--text-instructions);
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
 }
 
 .error {

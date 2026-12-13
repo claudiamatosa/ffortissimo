@@ -11,5 +11,5 @@
 }
 
 .heading {
-  font-size: calc(0.625rem + var(--text-larger));
+  font-size: 0.9375rem;
 }
