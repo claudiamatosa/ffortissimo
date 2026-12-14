@@ -6,7 +6,8 @@ import { barStart, measureAt } from '@/core/score/bars';
 import { scoreFrom } from '@/core/score/edit';
 import { endOf } from '@/core/score/items';
 import { TICKS_PER_QUARTER } from '@/core/score/ticks';
-import type { WrittenNote } from '@/core/score/types';
+import type { Violin, WrittenNote } from '@/core/score/types';
+import { openViolin, withViolin } from '@/core/score/violins';
 import { useT } from '@/i18n/useT';
 
 /** One ending as it is shown in the list. */
@@ -27,6 +28,9 @@ export function useEndings(editor: ScoreEditor) {
   const { score, endings } = useOpenProject();
   const nameOf = ({ id, name }: { id: number; name?: string }) => name ?? t('endings.name', { number: id });
 
+  /** An ending with two violins becomes two ideas, as an idea is one tune. */
+  const ofViolin = (name: string, violin?: Violin) => (violin ? t('endings.ofViolin', { name, violin }) : name);
+
   const change = (by: KeptChange, text: string) => {
     const isDone = changeKept(by);
     editor.stopAdding();
@@ -35,7 +39,9 @@ export function useEndings(editor: ScoreEditor) {
     return isDone;
   };
   const list = endings?.list.map((ending): ListedEnding => {
-    const { notes } = ending.kept?.score ?? scoreFrom(score, endings.measure);
+    const music = withViolin(ending.kept?.score ?? scoreFrom(score, endings.measure), openViolin(score));
+    // The open violin can still be empty where the other one isn't.
+    const notes = music.notes.length ? music.notes : (music.other?.notes ?? []);
     const ticks = notes.length ? endOf(notes.at(-1)!) : 0;
     const seconds = (ticks * 60) / (TICKS_PER_QUARTER * score.bpm);
     return { id: ending.id, name: nameOf(ending), notes, seconds, isChosen: ending.id === endings.chosen };
@@ -52,7 +58,7 @@ export function useEndings(editor: ScoreEditor) {
     measure: endings?.measure,
     /** Not before it is known where, and there is something to keep. */
     tryAnother:
-      from === undefined || !score.notes.length || (chosen && !chosen.notes.length)
+      from === undefined || !(score.notes.length || score.other?.notes.length) || (chosen && !chosen.notes.length)
         ? undefined
         : () => {
             const number = Math.max(1, ...(endings?.list.map((e) => e.id) ?? [])) + 1;
@@ -65,8 +71,16 @@ export function useEndings(editor: ScoreEditor) {
       changeKept(renameEnding(id, isNumber ? '' : name));
     },
     remove: ({ name }: ListedEnding) => change(deleteEnding, t('endings.deleted', { name })),
-    makeIdea: ({ name }: ListedEnding) => change(endingToIdea(name), t('endings.madeIdea', { name })),
-    keep: ({ name }: ListedEnding) => change(keepEnding(nameOf), t('endings.kept', { name })),
+    makeIdea: ({ name }: ListedEnding) =>
+      change(
+        endingToIdea((violin) => ofViolin(name, violin)),
+        t('endings.madeIdea', { name }),
+      ),
+    keep: ({ name }: ListedEnding) =>
+      change(
+        keepEnding((ending, violin) => ofViolin(nameOf(ending), violin)),
+        t('endings.kept', { name }),
+      ),
   };
 }
 

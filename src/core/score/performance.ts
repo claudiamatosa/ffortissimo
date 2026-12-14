@@ -4,6 +4,7 @@ import { playOrder } from './playOrder';
 import { secondsAt, tickAt } from './rhythm';
 import { SIXTEENTH, TICKS_PER_QUARTER } from './ticks';
 import type { BeatGrid, Score, WrittenNote } from './types';
+import { withViolin } from './violins';
 
 /** A note as it sounds, in seconds. */
 export interface TimedNote {
@@ -26,7 +27,10 @@ export interface Cut {
 
 /** A score in the order and time it is played, ready for the violin, the clicks and the recordings. */
 export interface Performance {
+  /** Of the open violin. */
   notes: TimedNote[];
+  /** Of the violin beside it, in a score with two. */
+  other?: TimedNote[];
   clicks: Click[];
   cuts: Cut[];
   duration: number;
@@ -44,6 +48,8 @@ interface Part extends Cut {
   /** Written positions. A pause stays where it is. */
   start: number;
   end: number;
+  /** After a pause without silence, so a note that goes on in it is not played again. */
+  goesOn?: boolean;
 }
 
 interface Pause {
@@ -63,34 +69,12 @@ export function perform(score: Score, grid: BeatGrid, duration: number, followSc
       ? arrange(score, grid, duration)
       : { parts: [whole(grid, duration)], pauses: [], length: duration };
 
-  const notes: TimedNote[] = [];
   const clicks: Click[] = [];
-  const sounding = withGraces(soundingNotes(score.notes));
   // A score in the recording's own beat keeps the recording's clicks, as it always had. Others click per bar.
   const [first] = score.meters;
   const clicksFromGrid = score.meters.length === 1 && first.beatType === 4 && first.beats === grid.beatsPerBar;
-  for (const [i, part] of parts.entries()) {
-    // After a jump, the note before is another one, so grace notes there take their time from their own note.
-    const isJump = parts[i - 1]?.end !== part.start;
+  for (const part of parts) {
     const time = (position: number) => part.at + secondsAt(grid, position) - part.from;
-    for (const note of sounding) {
-      const end = endOf(note);
-      if (end <= part.start || note.start >= part.end) continue;
-      const held = end === part.end ? (pauses.find((p) => p.at === end)?.hold ?? 0) : 0;
-      let from = Math.max(note.start, part.start);
-      if (isJump && note.start === part.start && note.graces) {
-        const each = Math.min(note.graces[0].length, note.length / 3 / note.graces.length);
-        for (const grace of note.graces) {
-          notes.push({ start: time(from), end: time(from + each), midi: grace.midi });
-          from += each;
-        }
-      }
-      notes.push({
-        start: time(from),
-        end: time(Math.min(end, part.end)) + held,
-        midi: note.midi,
-      });
-    }
     if (clicksFromGrid)
       grid.beats.forEach((second, beat) => {
         if (second >= part.from && second < part.to)
@@ -100,7 +84,8 @@ export function perform(score: Score, grid: BeatGrid, duration: number, followSc
   }
 
   return {
-    notes,
+    notes: play(score.notes, parts, pauses, grid),
+    ...(score.other && { other: play(score.other.notes, parts, pauses, grid) }),
     clicks,
     cuts: parts.map(({ from, to, at }) => ({ from, to, at })),
     duration: length,
@@ -117,6 +102,38 @@ export function perform(score: Score, grid: BeatGrid, duration: number, followSc
   };
 }
 
+/** One line of notes as it sounds. */
+function play(written: WrittenNote[], parts: Part[], pauses: Pause[], grid: BeatGrid) {
+  const notes: TimedNote[] = [];
+  const sounding = withGraces(soundingNotes(written));
+  for (const [i, part] of parts.entries()) {
+    // After a jump, the note before is another one, so grace notes there take their time from their own note.
+    const isJump = parts[i - 1]?.end !== part.start;
+    const time = (position: number) => part.at + secondsAt(grid, position) - part.from;
+    for (const note of sounding) {
+      const end = Math.min(endOf(note), part.end);
+      if (end <= part.start || note.start >= part.end) continue;
+      const held = end === part.end ? (pauses.find((p) => p.at === end)?.hold ?? 0) : 0;
+      const until = time(end) + held;
+      // The other violin held its note, and this one is longer.
+      if (part.goesOn && note.start < part.start) {
+        notes.at(-1)!.end = until;
+        continue;
+      }
+      let from = Math.max(note.start, part.start);
+      if (isJump && note.start === part.start && note.graces) {
+        const each = Math.min(note.graces[0].length, note.length / 3 / note.graces.length);
+        for (const grace of note.graces) {
+          notes.push({ start: time(from), end: time(from + each), midi: grace.midi });
+          from += each;
+        }
+      }
+      notes.push({ start: time(from), end: until, midi: note.midi });
+    }
+  }
+  return notes;
+}
+
 const whole = (grid: BeatGrid, duration: number): Part => ({
   from: 0,
   to: duration,
@@ -125,24 +142,31 @@ const whole = (grid: BeatGrid, duration: number): Part => ({
   end: Infinity,
 });
 
-function pausesOf(score: Score) {
-  return itemsOf(score).flatMap((item) => {
+/** In both violins, as they would drift apart otherwise. Two at one time are one, as long as the longer. */
+function pausesOf(score: Score): Pause[] {
+  const beside = score.other ? itemsOf(withViolin(score, score.other.violin)) : [];
+  const pauses = new Map<number, Pause>();
+  for (const item of [...itemsOf(score), ...beside]) {
     const hold = item.marks?.includes('hold') ? Math.min(LONGEST_HOLD, item.length) : 0;
     const silence = item.marks?.includes('break') ? BREAK : 0;
-    return hold || silence ? [{ at: endOf(item), hold, silence }] : [];
-  });
+    const at = endOf(item);
+    const now = pauses.get(at);
+    if (hold || silence)
+      pauses.set(at, { at, hold: Math.max(hold, now?.hold ?? 0), silence: Math.max(silence, now?.silence ?? 0) });
+  }
+  return [...pauses.values()].sort((a, b) => a.at - b.at);
 }
 
 /** Lays stretches of the recording end to end, cutting at every jump and pause. */
 function arrange(score: Score, grid: BeatGrid, duration: number) {
   const beat = 60 / grid.bpm / TICKS_PER_QUARTER;
-  const pauses: Pause[] = pausesOf(score).map((p) => ({ at: p.at, hold: p.hold * beat, silence: p.silence * beat }));
+  const pauses = pausesOf(score).map((p) => ({ at: p.at, hold: p.hold * beat, silence: p.silence * beat }));
   const order = playOrder(score);
   const parts: Part[] = [];
   let length = 0;
-  const add = (start: number, end: number, from: number, to: number) => {
+  const add = (start: number, end: number, from: number, to: number, goesOn = false) => {
     if (to <= from) return;
-    parts.push({ start, end, from, to, at: length });
+    parts.push({ start, end, from, to, at: length, ...(goesOn && { goesOn }) });
     length += to - from;
   };
 
@@ -153,11 +177,13 @@ function arrange(score: Score, grid: BeatGrid, duration: number) {
     while (order[last + 1] === order[last] + 1) last++;
     const end = barStart(score, order[last] + 1);
     let start = barStart(score, order[i]);
+    let goesOn = false;
     for (const pause of [...pauses.filter((p) => p.at > start && p.at <= end), undefined]) {
       const stop = pause?.at ?? end;
-      add(start, stop, Math.max(0, secondsAt(grid, start)), Math.min(duration, secondsAt(grid, stop)));
+      add(start, stop, Math.max(0, secondsAt(grid, start)), Math.min(duration, secondsAt(grid, stop)), goesOn);
       if (pause) length += pause.hold + pause.silence;
       start = stop;
+      goesOn = pause?.silence === 0;
     }
     i = last + 1;
   }

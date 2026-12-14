@@ -1,3 +1,5 @@
+import type { OfViolin } from './violins';
+
 /** A place on the drawn music, in pixels. */
 export interface Spot {
   x: number;
@@ -15,13 +17,14 @@ export type TimedPoint = [at: number, height: number, right: number];
 export type Offset = [right: number, down: number];
 
 /** Something written with the pencil. */
-export type PencilMark = { id: number; colour: PencilColour } & (
-  | /** Stretches with the notes it is over, such as a circle. */ { kind: 'over'; lines: TimedPoint[][] }
-  /** Keeps its shape beside one note, such as writing below the staff. */
-  | { kind: 'beside'; at: number; lines: Offset[][] }
-  /** Typed. `by` is where the words begin, at the height of their middle. */
-  | { kind: 'words'; at: number; by: Offset; text: string }
-);
+export type PencilMark = { id: number; colour: PencilColour } & OfViolin &
+  (
+    | /** Stretches with the notes it is over, such as a circle. */ { kind: 'over'; lines: TimedPoint[][] }
+    /** Keeps its shape beside one note, such as writing below the staff. */
+    | { kind: 'beside'; at: number; lines: Offset[][] }
+    /** Typed. `by` is where the words begin, at the height of their middle. */
+    | { kind: 'words'; at: number; by: Offset; text: string }
+  );
 
 /** One line of music as it was drawn, in pixels. */
 export interface StaffRow {

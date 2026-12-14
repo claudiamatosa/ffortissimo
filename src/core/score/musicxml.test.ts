@@ -1,7 +1,8 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { type Help, toMusicXml } from './musicxml';
 import { SIXTEENTH as S } from './ticks';
 import type { Score } from './types';
+import { withViolin } from './violins';
 
 const score = (notes: Score['notes'], extra: Partial<Score> = {}): Score => ({
   notes,
@@ -247,3 +248,48 @@ test('writes grace notes before their note', () => {
 });
 
 // The round trip is tested with the reader, in readMusicXml.test.ts.
+
+describe('two violins', () => {
+  const low = { start: 0, length: 8 * S, midi: 60 };
+  const duet = score([{ start: 0, length: 16 * S, midi: 72, marks: ['down-bow'] }], {
+    measures: 2,
+    signs: { 0: ['segno', 'repeat-end'], 1: ['fine'] },
+    other: { violin: 2, notes: [low], tuplets: [] },
+  });
+  const read = (s: Score) =>
+    new DOMParser().parseFromString(toMusicXml(s, 'Duet', ['Violin 1', 'Violin 2']), 'text/xml');
+
+  test('are two parts with a bracket, each with its own notes', () => {
+    const doc = read(duet);
+    expect([...doc.querySelectorAll('part-name')].map((n) => n.textContent)).toEqual(['Violin 1', 'Violin 2']);
+    expect(doc.querySelector('part-list group-symbol')?.textContent).toBe('bracket');
+    const [first, second] = doc.querySelectorAll('part');
+    expect([first.id, second.id]).toEqual(['P1', 'P2']);
+    expect([first, second].map((p) => p.querySelector('octave')?.textContent)).toEqual(['5', '4']);
+    for (const part of [first, second]) {
+      expect(part.querySelectorAll('measure')).toHaveLength(2);
+      for (const bar of part.querySelectorAll('measure')) expect(durations(bar)).toBe(16 * S);
+      expect(part.querySelectorAll('repeat')).toHaveLength(1);
+    }
+  });
+
+  test('have the tempo and jumps once, above the first', () => {
+    const [first, second] = read(duet).querySelectorAll('part');
+    for (const sign of ['metronome', 'segno', 'words', 'sound']) {
+      expect(first.querySelector(sign)).not.toBeNull();
+      expect(second.querySelector(sign)).toBeNull();
+    }
+  });
+
+  test('are the same file whichever is open', () => {
+    const names: [string, string] = ['a', 'b'];
+    expect(toMusicXml(withViolin(duet, 2), 't', names)).toBe(toMusicXml(duet, 't', names));
+  });
+
+  test('one alone has the first name and no bracket', () => {
+    const { other: _, ...alone } = duet;
+    const doc = read(alone);
+    expect(doc.querySelectorAll('part-name')).toHaveLength(1);
+    expect(doc.querySelector('part-group')).toBeNull();
+  });
+});

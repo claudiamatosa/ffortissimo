@@ -4,6 +4,7 @@ import { spell } from './spelling';
 import { fingerings, type Place, STRINGS } from './strings';
 import { TICKS_PER_QUARTER } from './ticks';
 import type { Finger, Jump, Mark, MeasureSign, Score, ScoreItem, Tuplet, ViolinString, WrittenNote } from './types';
+import { withViolin } from './violins';
 
 /** Where each mark goes in MusicXML. Those that end a note go on its last piece. */
 const MARKS: Partial<Record<Mark, { group?: string; tag: string; atEnd?: boolean }>> = {
@@ -47,12 +48,27 @@ interface Line {
   onLast: string;
 }
 
-export function toMusicXml(
-  score: Score,
-  title: string,
-  part: string,
-  { fingers = true, strings = true, letters = false }: Help = {},
-) {
+/** `names` are of the first violin and the second. A score with one violin has the first of them. */
+export function toMusicXml(score: Score, title: string, names: string | [string, string], help: Help = {}) {
+  const [first, second] = Array.isArray(names) ? names : [names, names];
+  const parts = [{ name: first, measures: measuresXml(withViolin(score, 1), help, true) }];
+  if (score.other) parts.push({ name: second, measures: measuresXml(withViolin(score, 2), help, false) });
+  const list = parts
+    .map(({ name }, i) => `<score-part id="P${i + 1}"><part-name>${escapeXml(name)}</part-name></score-part>`)
+    .join('');
+  const group = '<part-group type="start" number="1"><group-symbol>bracket</group-symbol>';
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0">' +
+    `<work><work-title>${escapeXml(title)}</work-title></work><part-list>` +
+    (score.other
+      ? `${group}<group-barline>yes</group-barline></part-group>${list}<part-group type="stop" number="1"/>`
+      : list) +
+    `</part-list>${parts.map(({ measures }, i) => `<part id="P${i + 1}">${measures}</part>`).join('')}</score-partwise>`
+  );
+}
+
+/** The measures of the open violin. The tempo, and the signs above the music, are only over the `isTop` one. */
+function measuresXml(score: Score, { fingers = true, strings = true, letters = false }: Help, isTop: boolean) {
   const bars: string[][] = Array.from({ length: Math.max(1, score.measures) }, () => []);
   const lines = linesOf(score.notes);
   const places = fingers || strings ? fingerings(score) : new Map<number, Place>();
@@ -94,25 +110,21 @@ export function toMusicXml(
     `<attributes><divisions>${TICKS_PER_QUARTER}</divisions><key><fifths>${score.key.fifths}</fifths></key>` +
     `<time><beats>${score.meters[0].beats}</beats><beat-type>${score.meters[0].beatType}</beat-type></time>` +
     '<clef><sign>G</sign><line>2</line></clef></attributes>' +
-    '<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit>' +
-    `<per-minute>${Math.round(score.bpm)}</per-minute></metronome></direction-type></direction>`;
+    (isTop
+      ? '<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit>' +
+        `<per-minute>${Math.round(score.bpm)}</per-minute></metronome></direction-type></direction>`
+      : '');
 
-  return (
-    '<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0">' +
-    `<work><work-title>${escapeXml(title)}</work-title></work>` +
-    `<part-list><score-part id="P1"><part-name>${escapeXml(part)}</part-name></score-part></part-list><part id="P1">` +
-    bars
-      .map((notes, i) => {
-        const { before, after } = signsXml(score, i, i === bars.length - 1);
-        const meter = i > 0 && score.meters.find((m) => m.measure === i);
-        const time = meter
-          ? `<attributes><time><beats>${meter.beats}</beats><beat-type>${meter.beatType}</beat-type></time></attributes>`
-          : '';
-        return `<measure number="${i + 1}">${before.barline}${i === 0 ? attributes : time}${before.signs}${notes.join('')}${after}</measure>`;
-      })
-      .join('') +
-    '</part></score-partwise>'
-  );
+  return bars
+    .map((notes, i) => {
+      const { before, after } = signsXml(score, i, i === bars.length - 1, isTop);
+      const meter = i > 0 && score.meters.find((m) => m.measure === i);
+      const time = meter
+        ? `<attributes><time><beats>${meter.beats}</beats><beat-type>${meter.beatType}</beat-type></time></attributes>`
+        : '';
+      return `<measure number="${i + 1}">${before.barline}${i === 0 ? attributes : time}${before.signs}${notes.join('')}${after}</measure>`;
+    })
+    .join('');
 }
 
 /** Slurs and hairpins, by the start of the note each end belongs to. Overlapping ones need different numbers. */
@@ -151,7 +163,7 @@ function linesOf(notes: WrittenNote[]) {
 }
 
 /** Bar lines, endings, signs and jumps around one measure. */
-function signsXml({ signs = {} }: Score, measure: number, isLast: boolean) {
+function signsXml({ signs = {} }: Score, measure: number, isLast: boolean, isTop: boolean) {
   const has = (sign: MeasureSign, at = measure) => Boolean(signs[at]?.includes(sign));
   // Neighbouring measures with the same ending share one bracket.
   const endings = (['ending-1', 'ending-2'] as const).filter((e) => has(e));
@@ -186,7 +198,10 @@ function signsXml({ signs = {} }: Score, measure: number, isLast: boolean) {
     .filter(([jump]) => has(jump as Jump))
     .map(([, [words, sound]]) => direction('above', `<words font-style="italic">${words}</words>`, sound))
     .join('');
-  return { before: { barline: barline('left', left), signs: marks }, after: jumps + barline('right', right) };
+  return {
+    before: { barline: barline('left', left), signs: isTop ? marks : '' },
+    after: (isTop ? jumps : '') + barline('right', right),
+  };
 }
 
 const direction = (placement: 'above' | 'below', content: string, sound?: string) =>

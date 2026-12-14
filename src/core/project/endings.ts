@@ -2,9 +2,9 @@ import { withPiecesFrom } from '@/core/recording/pieces';
 import { barStart, measureAt, totalLength } from '@/core/score/bars';
 import { withScoreFrom } from '@/core/score/edit';
 import { moveMarks } from '@/core/score/marks';
-import type { Score } from '@/core/score/types';
+import type { Score, Violin } from '@/core/score/types';
 import { applyHistory, marksIn, recordPage, type ScoreHistory } from './history';
-import { type KeptChange, type KeptMusic, keepFrom, withIdeas } from './kept';
+import { type KeptChange, type KeptMusic, keepFrom, tunesOf, withIdeas } from './kept';
 
 export interface Ending {
   id: number;
@@ -54,7 +54,7 @@ export const tryAnother =
     const list = allKept(history, score, now);
     const chosen = Math.max(...list.map((e) => e.id)) + 1;
     const before = list.find((e) => e.id === now.chosen)!.kept!.score;
-    const { tuplets: _, ...page } = before;
+    const { tuplets: _, other: __, ...page } = before;
     const empty = { score: { ...page, notes: [], rests: [], signs: {} } };
     return write(history, score, measure, empty, { measure, chosen, list: [...list, { id: chosen }] });
   };
@@ -90,25 +90,31 @@ export const deleteEnding: KeptChange = (history, score) => {
   return choose(history, score, { ...now, list }, list[Math.max(0, at - 1)].id, list.length === 1);
 };
 
-/** Takes the ending in the score away as well, and keeps it as an idea. `name` is what it was called. */
+const ideasFrom = (kept: KeptMusic, nameOf: (violin?: Violin) => string) =>
+  tunesOf(kept).map(({ violin, tune }) => ({ name: nameOf(violin), kept: tune }));
+
+/**
+ * Takes the ending in the score away as well, and keeps it as an idea, or as one for each violin. `nameOf` says what
+ * it was called, and gets the violin where there are two.
+ */
 export const endingToIdea =
-  (name: string): KeptChange =>
+  (nameOf: (violin?: Violin) => string): KeptChange =>
   (history, score) => {
     const now = endingsIn(history);
     const after = now && deleteEnding(history, score);
     if (!after) return history;
-    const ideas = withIdeas(history, [{ name, kept: keepFrom(history, score, now.measure) }]);
+    const ideas = withIdeas(history, ideasFrom(keepFrom(history, score, now.measure), nameOf));
     return recordPage(after, applyHistory(score, after), { ideas, sameStep: true });
   };
 
 /** The ending in the score becomes the music of the song, and the others become ideas. */
 export const keepEnding =
-  (nameOf: (ending: Ending) => string): KeptChange =>
+  (nameOf: (ending: Ending, violin?: Violin) => string): KeptChange =>
   (history, score) => {
     const now = endingsIn(history);
     if (!now) return history;
     const others = now.list.flatMap((ending) =>
-      ending.kept?.score.notes.length ? [{ name: nameOf(ending), kept: ending.kept }] : [],
+      ending.kept ? ideasFrom(ending.kept, (violin) => nameOf(ending, violin)) : [],
     );
     return recordPage(history, score, { endings: undefined, ideas: withIdeas(history, others) });
   };

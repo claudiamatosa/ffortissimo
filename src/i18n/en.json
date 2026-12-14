@@ -113,6 +113,7 @@
   "endings.madeIdea": "{name} is in the other ideas.",
   "endings.makeIdea": "Make it an idea",
   "endings.name": "Ending {number, number}",
+  "endings.ofViolin": "{name}, Violin {violin, number}",
   "endings.rename.label": "Name of the ending",
   "endings.title": "Endings",
   "endings.tooLong": "The song would be too long with this ending.",

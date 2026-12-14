@@ -116,16 +116,29 @@ export interface Tuplet {
 
 export type Difficulty = 'Beginner' | 'Intermediate' | 'Expert';
 
-export interface Score {
+/** The first is above the second. */
+export type Violin = 1 | 2;
+
+/** What only one violin has. Everything else in a score is shared. */
+export interface ViolinLine {
   notes: WrittenNote[];
   rests?: WrittenRest[];
+  /** Sorted, and never two at one time. */
+  tuplets?: Tuplet[];
+}
+
+export interface Score extends ViolinLine {
   /** By measure, counted from 0. */
   signs?: Record<number, MeasureSign[]>;
   key: Key;
   /** Sorted, the first at measure 0. */
   meters: Meter[];
-  tuplets?: Tuplet[];
   /** Quarter notes a minute. */
   bpm: number;
   measures: number;
+  /**
+   * The violin that isn't open, in a score with two. The notes of the open one are in the score itself, so that what
+   * changes or reads one line of notes works on that one. See violins.ts.
+   */
+  other?: ViolinLine & { violin: Violin };
 }

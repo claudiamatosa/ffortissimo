@@ -1,13 +1,14 @@
 import { barFinder, barLength, barStart, measureAt, meterAt, totalLength } from '@/core/score/bars';
 import { TICKS_PER_QUARTER } from '@/core/score/ticks';
 import type { Score } from '@/core/score/types';
+import { isOf, type OfViolin } from '@/core/score/violins';
 import type { Take } from './take';
 
 /**
  * A stretch of a recording, and where in the score it is, in ticks. Measures that come, go or are recorded over only cut
  * and move these, so each version of a score has its own and the sound itself never changes.
  */
-export interface VoicePiece {
+export interface VoicePiece extends OfViolin {
   take: string;
   /** In the score. */
   at: number;
@@ -30,12 +31,16 @@ function between(piece: VoicePiece, from: number, to: number): VoicePiece[] {
   return end > start ? [{ ...piece, at: start, from: piece.from + start - piece.at, length: end - start }] : [];
 }
 
-/** Puts a recording in the place of what was recorded there before. */
+/** Puts a recording in the place of what was recorded there before, for the same violin. */
 export const withPiece = (pieces: VoicePiece[], piece: VoicePiece): VoicePiece[] =>
   [
     ...pieces
       .filter((p) => p.take !== piece.take)
-      .flatMap((p) => [...between(p, 0, piece.at), ...between(p, piece.at + piece.length, Infinity)]),
+      .flatMap((p) =>
+        isOf(p.violin ?? 1)(piece)
+          ? [...between(p, 0, piece.at), ...between(p, piece.at + piece.length, Infinity)]
+          : [p],
+      ),
     piece,
   ].sort((a, b) => a.at - b.at);
 
@@ -71,7 +76,7 @@ export function movePieces(
       if (to !== undefined) {
         const isNext = last?.take === piece.take && last.at + last.length === to && last.from + last.length === from;
         if (isNext) last.length += until - at;
-        else next.push({ take: piece.take, at: to, from, length: until - at });
+        else next.push({ ...piece, at: to, from, length: until - at });
       }
       at = until;
     }

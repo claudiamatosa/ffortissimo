@@ -1,6 +1,8 @@
 /** How loud each sound plays, in percent. The original and the backing are never heard together, so they share one. */
 export interface Volumes {
   violin: number;
+  /** The second violin, in a song with two. */
+  second: number;
   recording: number;
   metronome: number;
   /** What was recorded in a song that is written here. */
@@ -8,7 +10,7 @@ export interface Volumes {
 }
 
 /** The volumes before anyone changes them. */
-export const VOLUMES: Volumes = { violin: 100, recording: 70, metronome: 80, voice: 60 };
+export const VOLUMES: Volumes = { violin: 100, second: 100, recording: 70, metronome: 80, voice: 60 };
 
 /** The tone of the violin, in steps. 0 is natural. */
 export const WARMEST = -5;

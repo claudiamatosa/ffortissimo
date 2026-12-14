@@ -20,10 +20,13 @@ import type {
   Span,
   SungNote,
   Tuplet,
+  Violin,
+  ViolinLine,
   ViolinString,
   WrittenNote,
   WrittenRest,
 } from '@/core/score/types';
+import type { OfViolin } from '@/core/score/violins';
 import type { Endings } from './endings';
 import type { PencilHistory, ScoreHistory, Step } from './history';
 import type { Idea, KeptMusic } from './kept';
@@ -67,6 +70,7 @@ const MARKS: Mark[] = [
 const LOUDNESSES: Loudness[] = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
 const SPANS: Span[] = ['slur', 'crescendo', 'diminuendo'];
 const FINGERS: Finger[] = [0, 1, 2, 3, 4];
+const VIOLINS: Violin[] = [1, 2];
 const STRINGS: ViolinString[] = ['G', 'D', 'A', 'E'];
 const ALTERS: Alter[] = [-1, 0, 1];
 const ACCOMPANIMENTS: Accompaniment[] = [
@@ -139,6 +143,10 @@ export function readDetails(value: unknown): Details {
       ...(settings.hearNotes !== undefined && { hearNotes: settings.hearNotes === true }),
       ...(settings.voice !== undefined && { voice: settings.voice === true }),
       ...(settings.voiceLine !== undefined && { voiceLine: settings.voiceLine === true }),
+      ...(settings.violin !== undefined && { violin: oneOf(VIOLINS, settings.violin) }),
+      ...(settings.muted !== undefined && {
+        muted: list(settings.muted, VIOLINS.length, (violin) => oneOf(VIOLINS, violin)),
+      }),
       ...(settings.volumes !== undefined && { volumes: readVolumes(settings.volumes) }),
       ...(settings.tone !== undefined && { tone: whole(settings.tone, WARMEST, BRIGHTEST) }),
     },
@@ -164,21 +172,30 @@ export function readSheet(value: unknown): Score {
   const sheet = record(value);
   const measures = whole(sheet.measures, 1, MOST_MEASURES);
   const meters = readMeters(sheet.meters, measures);
-  const length = totalLength({ meters, measures });
-  const notes = list(sheet.notes, MOST_NOTES, (note) => readNote(note, length));
-  const rests =
-    sheet.rests === undefined ? undefined : list(sheet.rests, MOST_NOTES, (rest) => readPlace(rest, length));
-  checkSpacing([...notes, ...(rests ?? [])]);
-  const tuplets = sheet.tuplets === undefined ? undefined : readTuplets(sheet.tuplets, { meters, measures });
+  const bars = { meters, measures };
   return {
-    notes,
-    ...(rests && { rests }),
-    ...(tuplets && { tuplets }),
+    ...readLine(sheet, bars),
     ...(sheet.signs !== undefined && { signs: readSigns(sheet.signs) }),
     key: readKey(sheet.key),
     meters,
     bpm: number(sheet.bpm, 1, 6000),
     measures,
+    // The first one is always open in what is kept.
+    ...(sheet.other !== undefined && { other: { violin: 2 as const, ...readLine(sheet.other, bars) } }),
+  };
+}
+
+/** The notes of one violin, which have to fit the measures. */
+function readLine(value: unknown, bars: Pick<Score, 'meters' | 'measures'>): ViolinLine {
+  const line = record(value);
+  const length = totalLength(bars);
+  const notes = list(line.notes, MOST_NOTES, (note) => readNote(note, length));
+  const rests = line.rests === undefined ? undefined : list(line.rests, MOST_NOTES, (rest) => readPlace(rest, length));
+  checkSpacing([...notes, ...(rests ?? [])]);
+  return {
+    notes,
+    ...(rests && { rests }),
+    ...(line.tuplets !== undefined && { tuplets: readTuplets(line.tuplets, bars) }),
   };
 }
 
@@ -266,21 +283,18 @@ function readHistory(value: unknown, { isWritten, ...first }: Bars): ScoreHistor
   const history = record(value);
   const readVersion = (version: unknown) => {
     if (version === null) return null;
-    const { notes, rests, signs, tuplets, changes, ...page } = record(version);
+    const { notes, rests, signs, tuplets, changes, second, ...page } = record(version);
     const own = isWritten ? readPage(page) : {};
     const bars = { ...first, ...own };
     const length = totalLength(bars);
     longest = Math.max(longest, length);
-    const written = {
+    return {
       ...own,
-      notes: list(notes, MOST_NOTES, (note) => readNote(note, length)),
-      ...(tuplets !== undefined && { tuplets: readTuplets(tuplets, bars) }),
-      ...(rests !== undefined && { rests: list(rests, MOST_NOTES, (rest) => readPlace(rest, length)) }),
+      ...readLine({ notes, rests, tuplets }, bars),
+      ...(isWritten && second !== undefined && { second: readLine(second, bars) }),
       ...(signs !== undefined && { signs: readSigns(signs) }),
       changes: whole(changes, 0, 1e9),
     };
-    checkSpacing([...written.notes, ...(written.rests ?? [])]);
-    return written;
   };
   const versions = {
     past: list(history.past, MOST_STEPS, readVersion),
@@ -293,18 +307,22 @@ function readHistory(value: unknown, { isWritten, ...first }: Bars): ScoreHistor
   };
 }
 
-/** What only songs written here can change. */
-/** In order and one after another, so that working out the sound never takes longer than the song. */
+/** In order and one after another for each violin, so that working out the sound never takes longer than the song. */
 function readPieces(value: unknown, total: number): VoicePiece[] {
-  let end = 0;
+  const end = { 1: 0, 2: 0 };
   return list(value, MOST_PIECES, (item) => {
     const piece = record(item);
-    const at = whole(piece.at, end, total - 1);
+    const of = readViolin(piece.violin);
+    const violin = of.violin ?? 1;
+    const at = whole(piece.at, end[violin], total - 1);
     const length = whole(piece.length, 1, total - at);
-    end = at + length;
-    return { take: takeId(piece.take), at, from: whole(piece.from, 0, 1e9), length };
+    end[violin] = at + length;
+    return { take: takeId(piece.take), at, from: whole(piece.from, 0, 1e9), length, ...of };
   });
 }
+
+/** Only said for the second one. */
+const readViolin = (violin: unknown): OfViolin => (violin === undefined ? {} : { violin: oneOf([2 as const], violin) });
 
 const MOST_ENDINGS = 50;
 
@@ -358,6 +376,7 @@ function readKept(value: unknown): KeptMusic {
   };
 }
 
+/** What only songs written here can change. */
 function readPage(
   page: Record<string, unknown>,
 ): Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'> & { pieces?: VoicePiece[]; endings?: Endings; ideas?: Idea[] } {
@@ -423,7 +442,7 @@ function readPencil(value: unknown, length: number): PencilHistory {
 
 function readMark(value: unknown, length: number, firstId = 1): PencilMark {
   const mark = record(value);
-  const own = { id: whole(mark.id, firstId, 1e9), colour: oneOf(COLOURS, mark.colour) };
+  const own = { id: whole(mark.id, firstId, 1e9), colour: oneOf(COLOURS, mark.colour), ...readViolin(mark.violin) };
   const away = (distance: unknown) => number(distance, -FURTHEST, FURTHEST);
   const at = (position: unknown) => whole(position, 0, length);
   const readOffset = (offset: unknown): Offset => {

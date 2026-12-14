@@ -1,7 +1,7 @@
 import type { Volumes } from '@/core/audio/sound';
 import type { Stereo } from '@/core/audio/types';
 import type { Take } from '@/core/recording/take';
-import type { BeatGrid, Difficulty, Score, SungNote } from '@/core/score/types';
+import type { BeatGrid, Difficulty, Score, SungNote, Violin } from '@/core/score/types';
 import type { ScoreHistory } from './history';
 
 export type Accompaniment = 'none' | 'original' | 'original-metronome' | 'backing' | 'backing-metronome' | 'metronome';
@@ -25,6 +25,9 @@ export interface PracticeSettings {
   /** Whether recordings in a song that is written here are heard, and drawn over the music. They are, unless false. */
   voice?: boolean;
   voiceLine?: boolean;
+  /** In a song with two violins, the one that is open, and those that aren't heard. */
+  violin?: Violin;
+  muted?: Violin[];
   /** How loud each sound is, where that was changed. */
   volumes?: Partial<Volumes>;
   /** How warm (below 0) or bright (above 0) the violin sounds. 0 is the default. */

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { evenGrid } from '@/core/project/sheetSong';
 import { mixedMeters } from '@/test/projects';
 import { totalLength } from './bars';
@@ -183,4 +183,58 @@ test('grace notes after a pause are heard once', () => {
   ];
   const s = mixedMeters({ notes, meters: [{ measure: 0, beats: 4, beatType: 4 }], measures: 1 });
   expect(perform(s, even(s), 2, true).notes.filter((n) => n.midi === 64)).toHaveLength(1);
+});
+
+describe('two violins', () => {
+  const duet = (first: Partial<Score>, second: Score['notes'], more: Partial<Score> = {}) =>
+    score({ ...first, ...more, other: { violin: 2, notes: second } });
+  const low = (start: number, length: number, more = {}) => ({
+    start: start * S,
+    length: length * S,
+    midi: 50,
+    ...more,
+  });
+  const second = (p: Performance) => p.other!.map((n) => `${n.start}-${n.end}`).join(' ');
+
+  test('plays both in the same order, and one alone as before', () => {
+    const played = perform(duet({}, [low(0, 16)], { signs: { 0: ['repeat-end'] } }), grid, DURATION, true);
+    expect(second(played)).toBe('1-3 3-5');
+    expect(names(played).split(' ')).toHaveLength(8);
+    expect(perform(score(), grid, DURATION, true)).not.toHaveProperty('other');
+  });
+
+  test('a pause in either holds both, with one long note instead of two', () => {
+    const held = duet({}, [low(0, 8, { marks: ['hold'] }), low(8, 8)]);
+    expect(leavesRecording(held)).toBe(true);
+    const long = perform({ ...held, notes: [{ start: 0, length: 16 * S, midi: 60 }] }, grid, DURATION, true);
+    // A half note is a second long, and is held for another.
+    expect(second(long)).toBe('1-3 3-4');
+    expect(names(long)).toBe('0@1-4');
+  });
+
+  test('a break in one is silence in both', () => {
+    const broken = duet({ notes: [{ start: 0, length: 16 * S, midi: 60 }] }, [
+      low(0, 8, { marks: ['break'] }),
+      low(8, 8),
+    ]);
+    const played = perform(broken, grid, DURATION, true);
+    expect(second(played)).toBe('1-2 2.5-3.5');
+    expect(names(played)).toBe('0@1-2 0@2.5-3.5');
+  });
+
+  test('pauses at the same time in both are one, as long as the longer', () => {
+    const marks = ['hold' as const];
+    const both = duet({ notes: [{ start: 0, length: 8 * S, midi: 60, marks }] }, [low(4, 4, { marks }), low(8, 8)]);
+    const played = perform(both, grid, DURATION, true);
+    expect(names(played)).toBe('0@1-3');
+    expect(second(played)).toBe('1.5-3 3-4');
+  });
+
+  test('pauses at different times are in order', () => {
+    const marks = ['hold' as const];
+    const apart = duet({ notes: [{ start: 0, length: 16 * S, midi: 60, marks }] }, [low(0, 4, { marks }), low(4, 12)]);
+    const played = perform(apart, grid, DURATION, true);
+    expect(second(played)).toBe('1-2 2-4.5');
+    expect(names(played)).toBe('0@1-4.5');
+  });
 });

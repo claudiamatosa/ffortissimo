@@ -2,7 +2,8 @@ import { piecesFrom, type VoicePiece, withinScore } from '@/core/recording/piece
 import { barStart } from '@/core/score/bars';
 import { scoreFrom, scoreUntil } from '@/core/score/edit';
 import { moveMarks, type PencilMark } from '@/core/score/marks';
-import type { Score } from '@/core/score/types';
+import type { Score, Violin } from '@/core/score/types';
+import { forViolin, isOf, withViolin } from '@/core/score/violins';
 import { marksIn, type ScoreHistory } from './history';
 
 /** Music that is kept beside the score, with everything that belongs to it. Places count from its own beginning. */
@@ -23,6 +24,24 @@ export interface Idea {
 /** A change to the history of a song, as one step. `score` is the one that `history` gives. */
 export type KeptChange = (history: ScoreHistory | undefined, score: Score) => ScoreHistory | undefined;
 
+/** Only what belongs to one violin, as a tune that either can play. */
+export function tuneOf({ score, pieces, marks }: KeptMusic, violin: Violin): KeptMusic {
+  const only = <T extends VoicePiece | PencilMark>(all: T[] = []) =>
+    all.filter(isOf(violin)).map((item) => forViolin(item, 1));
+  const [own, written] = [only(pieces), only(marks)];
+  const { other: _, ...tune } = withViolin(score, violin);
+  return { score: tune, ...(own.length > 0 && { pieces: own }), ...(written.length > 0 && { marks: written }) };
+}
+
+/** The tunes in some music, for each violin that has notes. The violin is only given where there are two. */
+export function tunesOf(kept: KeptMusic): { violin?: Violin; tune: KeptMusic }[] {
+  const tunes = ([1, 2] as const)
+    .filter((violin) => violin === 1 || kept.score.other)
+    .map((violin) => ({ violin, tune: tuneOf(kept, violin) }))
+    .filter(({ tune }) => tune.score.notes.length > 0);
+  return tunes.length > 1 ? tunes : tunes.map(({ tune }) => ({ tune }));
+}
+
 /** What is there from a measure on, up to another one or to the end. */
 export function keepFrom(
   history: ScoreHistory | undefined,
@@ -37,7 +56,7 @@ export function keepFrom(
   const isHere = (place: number) => place >= at && (place < end || until >= score.measures);
   const marks = moveMarks(marksIn(history), (place) => (isHere(place) ? place - at : undefined));
   return {
-    score: kept,
+    score: withViolin(kept, 1),
     ...(pieces.length > 0 && { pieces }),
     // They get a number of their own once they are in the score.
     ...(marks.length > 0 && { marks: marks.map((mark) => ({ ...mark, id: 0 })) }),

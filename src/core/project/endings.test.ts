@@ -164,7 +164,13 @@ test('renames, deletes and keeps', () => {
   expect(pitches(kept)).toEqual([60, 62, 64, 65]);
   expect(endings(undo(kept)).list).toHaveLength(3);
   // Without endings there is nothing to do.
-  for (const change of [deleteEnding, keepEnding(nameOf), endingToIdea('x'), chooseEnding(1), renameEnding(1, 'x')])
+  for (const change of [
+    deleteEnding,
+    keepEnding(nameOf),
+    endingToIdea(() => 'x'),
+    chooseEnding(1),
+    renameEnding(1, 'x'),
+  ])
     expect(apply(kept, change)).toBe(kept);
 });
 
@@ -189,7 +195,10 @@ test('makes ideas of the endings that are not kept', () => {
   ]);
   expect(undo(kept).present!.ideas).toBeUndefined();
 
-  const moved = apply(second, endingToIdea('Ending 2'));
+  const moved = apply(
+    second,
+    endingToIdea(() => 'Ending 2'),
+  );
   expect(pitches(moved)).toEqual([60, 62, 64, 65]);
   expect(moved.present!.ideas).toMatchObject([{ name: 'Ending 2' }]);
   expect(moved.present!.ideas![0].kept.score.notes.map((n) => n.midi)).toEqual([70]);

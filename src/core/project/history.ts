@@ -1,14 +1,17 @@
 import { type VoicePiece, withinScore } from '@/core/recording/pieces';
 import { describeChange, type ScoreChange } from '@/core/score/describe';
 import type { PencilMark } from '@/core/score/marks';
-import type { Score } from '@/core/score/types';
+import type { Score, ViolinLine } from '@/core/score/types';
+import { lineOf, withViolin } from '@/core/score/violins';
 import type { Endings } from './endings';
 import type { Idea } from './kept';
 
-/** The last four only for songs that are written here, where they can change. */
+/** The notes are of the first violin, whichever was open. The last four only for songs that are written here, where they can change. */
 interface ScoreVersion
   extends Pick<Score, 'notes' | 'rests' | 'signs' | 'tuplets'>,
     Partial<Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'>> {
+  /** The second violin, in a song with two. */
+  second?: ViolinLine;
   /** What was recorded, and where it is in this version. */
   pieces?: VoicePiece[];
   /** Other endings that were tried. */
@@ -55,10 +58,21 @@ export const NO_HISTORY: ScoreHistory = { past: [], present: null, future: [] };
 
 export const changeCount = (history?: ScoreHistory) => history?.present?.changes ?? 0;
 
+/** With the first violin open. */
 export function applyHistory(generated: Score, history?: ScoreHistory): Score {
   if (!history?.present) return generated;
-  const { changes: _, pieces: _p, endings: _e, ideas: _i, notes, rests, signs, tuplets, ...page } = history.present;
-  return { ...generated, ...page, notes, rests, signs, tuplets };
+  const { changes: _, pieces: _p, endings: _e, ideas: _i, second, ...own } = history.present;
+  const { notes, rests, signs, tuplets, ...page } = own;
+  const { other: _o, ...first } = generated;
+  return {
+    ...first,
+    ...page,
+    notes,
+    rests,
+    signs,
+    tuplets,
+    ...(second && { other: { violin: 2, ...second } }),
+  };
 }
 
 /** What each change did, latest last. `earlier` counts those that are too long ago to be listed. */
@@ -99,7 +113,7 @@ export function recordPage(history = NO_HISTORY, score: Score, change: PageChang
   const { marks, pieces = history.present?.pieces, ideas = history.present?.ideas, sameStep } = change;
   // Leaving them out keeps them, and undefined takes them away.
   const endings = 'endings' in change ? change.endings : history.present?.endings;
-  const { notes, rests, signs, tuplets, measures, meters, key, bpm } = score;
+  const { notes, rests, signs, tuplets, measures, meters, key, bpm, other } = withViolin(score, 1);
   const changes = changeCount(history) + 1;
   const next = {
     notes,
@@ -110,6 +124,7 @@ export function recordPage(history = NO_HISTORY, score: Score, change: PageChang
     meters,
     key,
     bpm,
+    ...(other && { second: lineOf(other) }),
     ...(pieces && { pieces: withinScore(pieces, score) }),
     ...(endings && { endings }),
     ...(ideas && { ideas }),
@@ -144,7 +159,9 @@ export const takesIn = (history?: ScoreHistory) =>
 
 const isOnlyTempo = (a: ScoreVersion, b: ScoreVersion) =>
   a.bpm !== b.bpm &&
-  (['notes', 'rests', 'signs', 'tuplets', 'measures', 'meters', 'key'] as const).every((part) => a[part] === b[part]);
+  (['notes', 'rests', 'signs', 'tuplets', 'measures', 'meters', 'key'] as const).every((part) => a[part] === b[part]) &&
+  Boolean(a.second) === Boolean(b.second) &&
+  (['notes', 'rests', 'tuplets'] as const).every((part) => a.second?.[part] === b.second?.[part]);
 
 export const reset = (history = NO_HISTORY) => (history.present ? step(history, null) : history);
 

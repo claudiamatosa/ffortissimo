@@ -5,6 +5,7 @@ import { rateOf } from '@/core/audio/wav';
 import { pieceOf, type VoicePiece, withinScore, withPiece } from '@/core/recording/pieces';
 import type { Take } from '@/core/recording/take';
 import type { Score } from '@/core/score/types';
+import { forViolin, openViolin } from '@/core/score/violins';
 import { outdated } from './copy';
 import { applyHistory, recordPage, type ScoreHistory, takesIn } from './history';
 import type { KeptChange } from './kept';
@@ -21,11 +22,11 @@ export function withOwnTakes(song: Project): Project {
   return { ...song, takes, voices };
 }
 
-/** Writes a recording into a song. It takes the place of what was recorded in its measures. */
+/** Writes a recording into a song, for the open violin. It takes the place of what was recorded in its measures. */
 export function withTake(song: Project, score: Score, take: Take, sound?: ArrayBuffer): Project {
   const { difficulty } = song.settings;
   const history = song.edits?.[difficulty];
-  const pieces = withPiece(history?.present?.pieces ?? [], pieceOf(score, take));
+  const pieces = withPiece(history?.present?.pieces ?? [], forViolin(pieceOf(score, take), openViolin(score)));
   const next = recordPage(history, score, { pieces, sameStep: !sound });
   return outdated(
     withOwnTakes(

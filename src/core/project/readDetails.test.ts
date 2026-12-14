@@ -368,3 +368,47 @@ test('checks ideas', () => {
   for (const wrong of [[idea, idea], [{ id: 1 }], [long], [{ ...idea, id: 0 }], 'x'])
     expect(() => read(wrong)).toThrow();
 });
+
+test('checks a second violin as it does the first', () => {
+  const low = { start: 0, length: 960, midi: 60 };
+  const line = (over = {}) => ({ notes: [low], rests: [{ start: 960, length: 960 }], ...over });
+  const read = (second: unknown, over = {}) => readDetails(written({ second, ...over })).edits!.Beginner!.present!;
+  expect(read(line())).toMatchObject({ second: line() });
+  expect(read(line({ secret: 1 })).second).not.toHaveProperty('secret');
+  const total = totalLength({ ...EMPTY_SCORE, measures: page.measures });
+  for (const broken of [
+    null,
+    {},
+    line({ notes: [low, low] }),
+    line({ rests: [low] }),
+    line({ notes: [{ ...low, start: total }] }),
+    line({ tuplets: [{ start: 0, end: total, actual: 3, normal: 2 }] }),
+  ])
+    expect(() => read(broken)).toThrow();
+
+  const kept = (other: unknown) => [{ id: 1, kept: { score: { ...EMPTY_SCORE, other } } }];
+  expect(read(line(), { ideas: kept({ violin: 2, ...line() }) }).ideas![0].kept.score.other).toEqual({
+    violin: 2,
+    ...line(),
+  });
+  expect(() => read(line(), { ideas: kept(line({ notes: [low, low] })) })).toThrow();
+});
+
+test('checks which violin recordings and settings are for', () => {
+  const piece = { take: 'a', at: 0, from: 0, length: 960 };
+  const second = { ...piece, violin: 2 };
+  const read = (pieces: unknown) => readDetails(written({ pieces })).edits!.Beginner!.present!.pieces;
+  // Both can be recorded at one time, and neither twice.
+  expect(read([piece, second])).toEqual([piece, second]);
+  for (const pieces of [[second, second], [{ ...piece, violin: 3 }], [{ ...piece, violin: 1 }]])
+    expect(() => read(pieces)).toThrow();
+
+  const settings = (over: object) => readDetails({ ...details, settings: { ...details.settings, ...over } }).settings;
+  expect(settings({ violin: 2, muted: [1], volumes: { second: 40 } })).toMatchObject({
+    violin: 2,
+    muted: [1],
+    volumes: { second: 40 },
+  });
+  for (const over of [{ violin: 3 }, { muted: ['x'] }, { muted: [1, 2, 1] }, { volumes: { second: 101 } }])
+    expect(() => settings(over)).toThrow();
+});

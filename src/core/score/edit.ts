@@ -17,6 +17,7 @@ import type {
   WrittenNote,
   WrittenRest,
 } from './types';
+import { inBoth, lineOf, openViolin, withViolin } from './violins';
 
 /** A changed score. Bars always stay full, so one change can cost other notes some of their time. */
 export interface Edit {
@@ -378,6 +379,17 @@ function tidy(notes: WrittenNote[], moved: Map<number, number>) {
 
 /** Makes room in time at `from`, or takes away what is up to `until`. Bar lines have to be at both. */
 function shift(score: Score, from: number, until: number, by: number): Pick<Edit, 'removed' | 'shortened'> & Score {
+  const cost = { removed: 0, shortened: 0 };
+  const next = inBoth(score, (one) => {
+    const { removed, shortened, ...shifted } = shiftLine(one, from, until, by);
+    cost.removed += removed;
+    cost.shortened += shortened;
+    return shifted;
+  });
+  return { ...next, ...cost };
+}
+
+function shiftLine(score: Score, from: number, until: number, by: number): Pick<Edit, 'removed' | 'shortened'> & Score {
   let removed = 0;
   let shortened = 0;
   /** Where notes that slurs may point to have gone. */
@@ -470,28 +482,33 @@ export function removeMeasure(score: Score, measure: number): Edit {
 }
 
 /** Notes keep how they sound, and are written as the new key does. */
-export const setKey = (score: Score, key: Key): Score => ({
-  ...score,
-  key,
-  notes: score.notes.map(({ alter: _, ...note }) => ({
-    ...note,
-    ...(note.graces && { graces: note.graces.map(({ alter: __, ...grace }) => grace) }),
-  })),
-});
+export const setKey = (score: Score, key: Key): Score =>
+  inBoth(score, (one) => ({
+    ...one,
+    key,
+    notes: one.notes.map(({ alter: _, ...note }) => ({
+      ...note,
+      ...(note.graces && { graces: note.graces.map(({ alter: __, ...grace }) => grace) }),
+    })),
+  }));
 
 export const setTempo = (score: Score, bpm: number): Score => ({ ...score, bpm });
 
 type Signature = Pick<Meter, 'beats' | 'beatType'>;
 
 /** Not when a tuplet would go over a bar line, as it can only be written inside one measure. */
-export const canSetMeter = ({ tuplets = [] }: Score, meter: Signature) =>
-  tuplets.every((t) => Math.floor(t.start / barLength(meter)) === Math.floor((t.end - 1) / barLength(meter)));
+export const canSetMeter = ({ tuplets = [], other }: Score, meter: Signature) =>
+  [...tuplets, ...(other?.tuplets ?? [])].every(
+    (t) => Math.floor(t.start / barLength(meter)) === Math.floor((t.end - 1) / barLength(meter)),
+  );
 
 /**
  * The music from a measure on, as a score of its own. A note that is held over the bar line before it begins again, as
  * it has to make sense after another beginning.
  */
-export function scoreFrom(score: Score, measure: number): Score {
+export const scoreFrom = (score: Score, measure: number): Score => inBoth(score, (one) => lineFrom(one, measure));
+
+function lineFrom(score: Score, measure: number): Score {
   const at = barStart(score, measure);
   const { removed: _, shortened: __, ...rest } = shift(score, 0, at, -at);
   const held = score.notes.find((n) => n.start < at && endOf(n) > at);
@@ -536,13 +553,27 @@ export function scoreUntil(score: Score, measure: number): Score {
 export function fitMeter(score: Score, meter: Signature): Score {
   const isSame = (m: Signature) => m.beats === meter.beats && m.beatType === meter.beatType;
   if (score.meters.every(isSame)) return score;
-  let next = score;
-  while (!canSetMeter(next, meter)) next = removeTuplet(next, next.tuplets![0]).score;
-  return setMeter(next, meter);
+  return inBoth(score, (one) => {
+    let next = one;
+    while (!canSetMeter(next, meter)) next = removeTuplet(next, next.tuplets![0]).score;
+    return setMeter(next, meter);
+  });
 }
 
 /** Puts other music in the place of everything from a measure on, in the key and tempo of the score. */
-export function withScoreFrom(score: Score, measure: number, other: Score): Score {
+export function withScoreFrom(score: Score, measure: number, music: Score): Score {
+  const violin = openViolin(score);
+  const { other: after, ...open } = withViolin(music, violin);
+  const { other: before, ...own } = score;
+  const next = withLineFrom(own, measure, open);
+  if (!before) return next;
+  // Music from before there were two violins has nothing for the second one.
+  const empty = { notes: [], rests: undefined, tuplets: undefined };
+  const beside = withLineFrom({ ...own, ...empty, ...before }, measure, { ...open, ...empty, ...after });
+  return { ...next, other: { violin: before.violin, ...lineOf(beside) } };
+}
+
+function withLineFrom(score: Score, measure: number, other: Score): Score {
   const at = barStart(score, measure);
   const { removed: _, shortened: __, ...before } = shift(score, at, Math.max(at, totalLength(score)), 0);
   const { tonic, minor } = score.key;
