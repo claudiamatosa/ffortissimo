@@ -487,6 +487,78 @@ type Signature = Pick<Meter, 'beats' | 'beatType'>;
 export const canSetMeter = ({ tuplets = [] }: Score, meter: Signature) =>
   tuplets.every((t) => Math.floor(t.start / barLength(meter)) === Math.floor((t.end - 1) / barLength(meter)));
 
+/**
+ * The music from a measure on, as a score of its own. A note that is held over the bar line before it begins again, as
+ * it has to make sense after another beginning.
+ */
+export function scoreFrom(score: Score, measure: number): Score {
+  const at = barStart(score, measure);
+  const { removed: _, shortened: __, ...rest } = shift(score, 0, at, -at);
+  const held = score.notes.find((n) => n.start < at && endOf(n) > at);
+  const again = held && {
+    start: 0,
+    length: endOf(held) - at,
+    midi: held.midi,
+    ...(held.alter !== undefined && { alter: held.alter }),
+    ...(held.tied && { tied: true }),
+  };
+  return {
+    ...rest,
+    notes: again ? tidy([again, ...rest.notes], new Map()) : rest.notes,
+    measures: Math.max(1, score.measures - measure),
+    meters: [
+      { ...meterAt(score, measure), measure: 0 },
+      ...score.meters.filter((m) => m.measure > measure).map((m) => ({ ...m, measure: m.measure - measure })),
+    ],
+    ...(score.signs && {
+      signs: withoutUndefined(
+        signsIn(score)
+          .filter(([m]) => m >= measure)
+          .map(([m, signs]) => [m - measure, signs]),
+      ),
+    }),
+  };
+}
+
+/** Puts other music in the place of everything from a measure on, in the key and tempo of the score. */
+export function withScoreFrom(score: Score, measure: number, other: Score): Score {
+  const at = barStart(score, measure);
+  const { removed: _, shortened: __, ...before } = shift(score, at, Math.max(at, totalLength(score)), 0);
+  const { tonic, minor } = score.key;
+  const after = other.key.tonic === tonic && other.key.minor === minor ? other : setKey(other, score.key);
+  const later = <T extends ScoreItem>(item: T): T => ({ ...item, start: item.start + at });
+  const notes = after.notes.map((note) => ({
+    ...later(note),
+    ...(note.spans && {
+      spans: Object.fromEntries(Object.entries(note.spans).map(([span, end]) => [span, end! + at])),
+    }),
+  }));
+  const last = measure > 0 ? meterAt(score, measure - 1) : undefined;
+  const [first, ...meters] = after.meters;
+  const goesOn = last?.beats === first.beats && last.beatType === first.beatType;
+  const { tuplets: ___, ...rest } = before;
+  const tuplets = [
+    ...(before.tuplets ?? []),
+    ...(after.tuplets ?? []).map((t) => ({ ...t, start: t.start + at, end: t.end + at })),
+  ];
+  return {
+    ...rest,
+    notes: [...before.notes, ...notes],
+    rests: [...(before.rests ?? []), ...(after.rests ?? []).map(later)],
+    ...(tuplets.length > 0 && { tuplets }),
+    signs: withoutUndefined([
+      ...signsIn(score).flatMap(([m, signs]): [number, MeasureSign[]][] => (m < measure ? [[m, signs]] : [])),
+      ...signsIn(after).map(([m, signs]): [number, MeasureSign[]] => [m + measure, signs]),
+    ]),
+    measures: measure + after.measures,
+    meters: [
+      ...score.meters.filter((m) => m.measure < measure),
+      ...(goesOn ? [] : [{ ...first, measure }]),
+      ...meters.map((m) => ({ ...m, measure: m.measure + measure })),
+    ],
+  };
+}
+
 /** These are at the beginning of a measure, and the others at the end. */
 const AT_START: ReadonlySet<MeasureSign> = new Set<MeasureSign>([
   'repeat-start',

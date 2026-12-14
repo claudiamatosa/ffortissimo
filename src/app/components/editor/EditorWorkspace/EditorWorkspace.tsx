@@ -3,9 +3,12 @@ import { AddPanel } from '@/app/components/editor/AddPanel/AddPanel';
 import { ChangesPanel } from '@/app/components/editor/ChangesPanel/ChangesPanel';
 import { EditableScore } from '@/app/components/editor/EditableScore/EditableScore';
 import { EditorMessage } from '@/app/components/editor/EditorMessage/EditorMessage';
+import { IdeasPanel } from '@/app/components/editor/IdeasPanel/IdeasPanel';
 import { MicrophoneDialog } from '@/app/components/editor/MicrophoneDialog/MicrophoneDialog';
+import { type PanelTab, PanelTabs } from '@/app/components/editor/PanelTabs/PanelTabs';
 import { RecordingMessage } from '@/app/components/editor/RecordingMessage/RecordingMessage';
 import { SelectedPanel } from '@/app/components/editor/SelectedPanel/SelectedPanel';
+import { useEndings } from '@/app/components/editor/useEndings';
 import { usePanels } from '@/app/components/editor/usePanels';
 import { useRecording } from '@/app/components/editor/useRecording';
 import { useScoreEditor } from '@/app/components/editor/useScoreEditor';
@@ -23,7 +26,7 @@ import { usePencil } from '@/app/hooks/usePencil';
 import { useScorePlayback } from '@/app/hooks/useScorePlayback';
 import { useShortcuts } from '@/app/hooks/useShortcuts';
 import { useOpenProject } from '@/core/project/projectStore';
-import { measureAt } from '@/core/score/bars';
+import { barStart, measureAt } from '@/core/score/bars';
 import { RecordButton } from '@/design-system/components/actions/RecordButton/RecordButton';
 import { useT } from '@/i18n/useT';
 
@@ -46,6 +49,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
   const { project, score, written: isWritten } = useOpenProject();
   const panels = usePanels();
   const pencil = usePencil();
+  const [tab, setTab] = useState<PanelTab>('add');
   const [zoom, setZoom] = useState(1);
   const voice = useVoice(Boolean(composing));
   const { playback, written, place, repeat, marked, goTo } = useScorePlayback({ voice: voice.track });
@@ -71,10 +75,21 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
   const { isOn: isRecording } = recording;
   const record = isRecording ? recording.stop : recording.start;
 
+  const endings = useEndings(editor);
+  const tabs = <PanelTabs tab={tab} onChange={setTab} />;
+  const tryAnother = () => {
+    setTab('ideas');
+    if (!endings.tryAnother) return;
+    endings.tryAnother();
+    // The next thing is to write, and the button that was pressed can't be pressed again yet.
+    document.querySelector<HTMLElement>('[data-score-keys]')?.focus({ preventScroll: true });
+  };
+
   // The keys for notes are handled by the score. Space there adds a note while adding, and plays otherwise.
   useShortcuts({
     ...(!isRecording && { ' ': playback.toggle, p: pencil.toggle }),
     ...(composing && { r: record }),
+    ...(composing && !isRecording && { t: tryAnother }),
   });
 
   const recordingText = () => {
@@ -106,6 +121,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
                 { keys: t('shortcuts.stringKeys'), does: t('shortcuts.string') },
                 { keys: t('shortcuts.deleteKey'), does: t('shortcuts.delete') },
                 { keys: 'P', does: t('shortcuts.pencil') },
+                ...(composing ? [{ keys: 'T', does: t('shortcuts.ending') }] : []),
               ]),
       ]}
       bar={
@@ -131,7 +147,15 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
         </PlaybackBar>
       }
     >
-      <AddPanel editor={editor} panel={{ ...panels.add, inert: isRecording }} />
+      {composing && tab === 'ideas' ? (
+        <IdeasPanel
+          endings={{ ...endings, tryAnother: endings.tryAnother && tryAnother }}
+          panel={{ ...panels.add, inert: isRecording }}
+          heading={tabs}
+        />
+      ) : (
+        <AddPanel editor={editor} panel={{ ...panels.add, inert: isRecording }} heading={composing && tabs} />
+      )}
       <ScoreSheet
         label={label}
         title={project.title}
@@ -164,6 +188,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
           zoom={zoom}
           playing={playing ? written : recording.preview && recording.at}
           preview={recording.preview}
+          ending={endings.chosen && { at: barStart(score, endings.measure!), name: endings.chosen.name }}
           voice={project.settings.voiceLine === false ? undefined : voice.lines}
           beatMarker={project.settings.beatMarker}
           marked={marked}

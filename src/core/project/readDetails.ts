@@ -2,7 +2,7 @@ import { LONGEST_SAVED, MAX_SECONDS } from '@/core/audio/decode';
 import { BRIGHTEST, VOLUMES, type Volumes, WARMEST } from '@/core/audio/sound';
 import type { VoicePiece } from '@/core/recording/pieces';
 import type { Take } from '@/core/recording/take';
-import { barFinder, totalLength } from '@/core/score/bars';
+import { barFinder, barStart, totalLength } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import type { Offset, PencilColour, PencilMark, TimedPoint } from '@/core/score/marks';
 import { DIFFICULTIES, makeScore } from '@/core/score/score';
@@ -24,8 +24,9 @@ import type {
   WrittenNote,
   WrittenRest,
 } from '@/core/score/types';
+import type { Endings, KeptMusic } from './endings';
 import type { PencilHistory, ScoreHistory, Step } from './history';
-import { isShortEnough } from './longest';
+import { isShortEnough, isShortLength } from './longest';
 import type { Accompaniment, Project } from './types';
 
 export type Details = Omit<Project, 'id' | 'original' | 'backing'>;
@@ -303,9 +304,47 @@ function readPieces(value: unknown, total: number): VoicePiece[] {
   });
 }
 
+const MOST_ENDINGS = 50;
+
+/** Each could be put into the score, so each has to fit there. */
+function readEndings(value: unknown, page: Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'>): Endings {
+  const endings = record(value);
+  const measure = whole(endings.measure, 0, page.measures);
+  const chosen = whole(endings.chosen, 1, 1e9);
+  const found = list(endings.list, MOST_ENDINGS, (item) => {
+    const ending = record(item);
+    const id = whole(ending.id, 1, 1e9);
+    check((ending.kept === undefined) === (id === chosen), 'ending without music');
+    return {
+      id,
+      ...(ending.name !== undefined && { name: text(ending.name) }),
+      ...(ending.kept !== undefined && { kept: readKept(ending.kept, measure, page) }),
+    };
+  });
+  check(found.length > 1 && found.some((e) => e.id === chosen), 'endings');
+  check(new Set(found.map((e) => e.id)).size === found.length, 'two endings with one number');
+  return { measure, chosen, list: found };
+}
+
+function readKept(value: unknown, measure: number, page: Pick<Score, 'meters' | 'bpm'>): KeptMusic {
+  const kept = record(value);
+  const score = readSheet(kept.score);
+  check(measure + score.measures <= MOST_MEASURES, 'measures');
+  check(isShortLength(barStart(page, measure) + totalLength(score), page.bpm) && isShortEnough(score), 'length');
+  const length = totalLength(score);
+  return {
+    score,
+    ...(kept.pieces !== undefined && { pieces: readPieces(kept.pieces, length) }),
+    ...(kept.marks !== undefined && {
+      // They get a number of their own once they are in the score.
+      marks: list(kept.marks, MOST_MARKS, (mark) => readMark(mark, length, 0)),
+    }),
+  };
+}
+
 function readPage(
   page: Record<string, unknown>,
-): Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'> & { pieces?: VoicePiece[] } {
+): Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'> & { pieces?: VoicePiece[]; endings?: Endings } {
   const measures = whole(page.measures, 1, MOST_MEASURES);
   const own = {
     measures,
@@ -314,7 +353,11 @@ function readPage(
     bpm: number(page.bpm, 1, 6000),
   };
   check(isShortEnough(own), 'length');
-  return { ...own, ...(page.pieces !== undefined && { pieces: readPieces(page.pieces, totalLength(own)) }) };
+  return {
+    ...own,
+    ...(page.pieces !== undefined && { pieces: readPieces(page.pieces, totalLength(own)) }),
+    ...(page.endings !== undefined && { endings: readEndings(page.endings, own) }),
+  };
 }
 
 /** Also the name of a file, so nothing but letters, numbers and dashes. */
@@ -361,9 +404,9 @@ function readPencil(value: unknown, length: number): PencilHistory {
   };
 }
 
-function readMark(value: unknown, length: number): PencilMark {
+function readMark(value: unknown, length: number, firstId = 1): PencilMark {
   const mark = record(value);
-  const own = { id: whole(mark.id, 1, 1e9), colour: oneOf(COLOURS, mark.colour) };
+  const own = { id: whole(mark.id, firstId, 1e9), colour: oneOf(COLOURS, mark.colour) };
   const away = (distance: unknown) => number(distance, -FURTHEST, FURTHEST);
   const at = (position: unknown) => whole(position, 0, length);
   const readOffset = (offset: unknown): Offset => {

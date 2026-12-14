@@ -23,3 +23,11 @@ test('leaves out what would cut a triplet in two, and says so', async () => {
   expect(screen.getByRole('radio', { name: '4/4' })).toBeChecked();
   expect(screen.getByText('Not while a triplet would be cut in two by a bar line.')).toBeInTheDocument();
 });
+
+test('waits until there is one ending', async () => {
+  const endings = { measure: 2, chosen: 2, list: [{ id: 1 }, { id: 2 }] };
+  const { user } = renderInApp(<MeterMenu />, { open: { ...writtenOpen(), endings } });
+  await user.click(screen.getByRole('button', { name: 'Time signature, 4/4' }));
+  expect(screen.getAllByRole('radio')).toHaveLength(1);
+  expect(screen.getByText(/^Keep one ending first/)).toBeInTheDocument();
+});

@@ -84,3 +84,12 @@ test('says when the microphone is taken away', async () => {
   microphone.track.onended!();
   expect(onEnd).toHaveBeenCalled();
 });
+
+test('plays the measure before once, while it counts', async () => {
+  const { audio } = await open();
+  const before = vi.fn(() => new Float32Array(2 * RATE));
+  await Recorder.start({ measure: MEASURE, volume: 0.5, before, onSound: vi.fn(), onEnd: vi.fn() });
+  expect(before).toHaveBeenCalledWith(RATE);
+  expect(audio.sources).toMatchObject([{ loop: [0, 2] }, { at: audio.sources[0].at }]);
+  expect(audio.sources[1].loop).toBeUndefined();
+});

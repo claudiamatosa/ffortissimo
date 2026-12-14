@@ -1,0 +1,78 @@
+import type { ScoreEditor } from '@/app/components/editor/useScoreEditor';
+import {
+  chooseEnding,
+  deleteEnding,
+  type EndingChange,
+  keepEnding,
+  renameEnding,
+  tryAnother,
+} from '@/core/project/endings';
+import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
+import { barStart, measureAt } from '@/core/score/bars';
+import { scoreFrom } from '@/core/score/edit';
+import { endOf } from '@/core/score/items';
+import { TICKS_PER_QUARTER } from '@/core/score/ticks';
+import type { WrittenNote } from '@/core/score/types';
+import { useT } from '@/i18n/useT';
+
+/** One ending as it is shown in the list. */
+export interface ListedEnding {
+  id: number;
+  name: string;
+  /** Empty for one where nothing was written yet. Places count from its beginning. */
+  notes: WrittenNote[];
+  seconds: number;
+  /** It is in the score. */
+  isChosen: boolean;
+}
+
+/** The endings of the open song, and what can be done with them. */
+export function useEndings(editor: ScoreEditor) {
+  const t = useT();
+  const { changeEndings } = useProjectStore();
+  const { score, endings } = useOpenProject();
+  const nameOf = ({ id, name }: { id: number; name?: string }) => name ?? t('endings.name', { number: id });
+
+  const change = (by: EndingChange, text: string) => {
+    const isDone = changeEndings(by);
+    editor.stopAdding();
+    editor.select(undefined);
+    editor.say(isDone ? text : t('endings.tooLong'));
+    return isDone;
+  };
+  const list = endings?.list.map((ending): ListedEnding => {
+    const { notes } = ending.kept?.score ?? scoreFrom(score, endings.measure);
+    const ticks = notes.length ? endOf(notes.at(-1)!) : 0;
+    const seconds = (ticks * 60) / (TICKS_PER_QUARTER * score.bpm);
+    return { id: ending.id, name: nameOf(ending), notes, seconds, isChosen: ending.id === endings.chosen };
+  });
+  const chosen = list?.find((ending) => ending.isChosen);
+  const at = editor.item?.start ?? editor.draft?.start;
+  // After the first time, every ending begins where the first did.
+  const from = endings?.measure ?? (at === undefined ? undefined : measureAt(score, at));
+
+  return {
+    list: list ?? [],
+    chosen,
+    /** The measure they begin at, counted from 0. */
+    measure: endings?.measure,
+    /** Not before it is known where, and there is something to keep. */
+    tryAnother:
+      from === undefined || !score.notes.length || (chosen && !chosen.notes.length)
+        ? undefined
+        : () => {
+            const number = Math.max(1, ...(endings?.list.map((e) => e.id) ?? [])) + 1;
+            if (change(tryAnother(from), t('endings.tried', { name: nameOf({ id: number }), measure: from + 1 })))
+              editor.startAdding('note', barStart(score, from));
+          },
+    choose: ({ id, name }: ListedEnding) => change(chooseEnding(id), t('endings.chosen', { name })),
+    rename: ({ id }: ListedEnding, name: string) => {
+      const isNumber = name === t('endings.name', { number: id });
+      changeEndings(renameEnding(id, isNumber ? '' : name));
+    },
+    remove: ({ name }: ListedEnding) => change(deleteEnding, t('endings.deleted', { name })),
+    keep: ({ name }: ListedEnding) => change(keepEnding, t('endings.kept', { name })),
+  };
+}
+
+export type EndingList = ReturnType<typeof useEndings>;

@@ -8,6 +8,7 @@ import type { Take } from '@/core/recording/take';
 import type { PencilMark } from '@/core/score/marks';
 import type { Performance } from '@/core/score/performance';
 import type { Score } from '@/core/score/types';
+import type { EndingChange, Endings } from './endings';
 import type { ChangeList } from './history';
 import type { SavedSong } from './library';
 import type { Source } from './sources';
@@ -56,6 +57,8 @@ export interface OpenProject {
   /** Written with the pencil at this level. */
   /** What was recorded into this version of the score, in order. */
   pieces: VoicePiece[];
+  /** Other endings that were tried, in a song that is written here. */
+  endings?: Endings;
   marks: PencilMark[];
   canUndo: boolean;
   canRedo: boolean;
@@ -92,6 +95,8 @@ export interface ProjectStore {
    * the place of the last change.
    */
   addTake: (score: Score, take: Take, sound?: ArrayBuffer) => void;
+  /** Tries, chooses, renames or removes endings. Says whether the song is short enough for that. */
+  changeEndings: (change: EndingChange) => boolean;
   /** The sound of every recording in the open song, by name. Some may only be in the library. */
   readVoices: () => Promise<Record<string, ArrayBuffer>>;
   /** Deletes the sound of a recording, and keeps the notes. */

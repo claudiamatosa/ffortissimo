@@ -2,6 +2,7 @@ import { type VoicePiece, withinScore } from '@/core/recording/pieces';
 import { describeChange, type ScoreChange } from '@/core/score/describe';
 import type { PencilMark } from '@/core/score/marks';
 import type { Score } from '@/core/score/types';
+import type { Endings } from './endings';
 
 /** The last four only for songs that are written here, where they can change. */
 interface ScoreVersion
@@ -9,6 +10,8 @@ interface ScoreVersion
     Partial<Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'>> {
   /** What was recorded, and where it is in this version. */
   pieces?: VoicePiece[];
+  /** Other endings that were tried. */
+  endings?: Endings;
   /** How many changes led here from the generated score. */
   changes: number;
 }
@@ -25,6 +28,7 @@ export interface ScoreHistory {
 interface PageChange {
   marks?: PencilMark[];
   pieces?: VoicePiece[];
+  endings?: Endings;
   sameStep?: boolean;
 }
 
@@ -49,7 +53,7 @@ export const changeCount = (history?: ScoreHistory) => history?.present?.changes
 
 export function applyHistory(generated: Score, history?: ScoreHistory): Score {
   if (!history?.present) return generated;
-  const { changes: _, pieces: _p, notes, rests, signs, tuplets, ...page } = history.present;
+  const { changes: _, pieces: _p, endings: _e, notes, rests, signs, tuplets, ...page } = history.present;
   return { ...generated, ...page, notes, rests, signs, tuplets };
 }
 
@@ -87,11 +91,10 @@ export const record = (history = NO_HISTORY, { notes, rests, signs, tuplets }: S
  * `marks` are the pencil marks, if they moved with the measures, and `pieces` what was recorded, if that changed.
  * `sameStep` writes over the last change, such as the same recording in another rhythm.
  */
-export function recordPage(
-  history = NO_HISTORY,
-  score: Score,
-  { marks, pieces = history.present?.pieces, sameStep }: PageChange = {},
-): ScoreHistory {
+export function recordPage(history = NO_HISTORY, score: Score, change: PageChange = {}): ScoreHistory {
+  const { marks, pieces = history.present?.pieces, sameStep } = change;
+  // Leaving them out keeps them, and undefined takes them away.
+  const endings = 'endings' in change ? change.endings : history.present?.endings;
   const { notes, rests, signs, tuplets, measures, meters, key, bpm } = score;
   const changes = changeCount(history) + 1;
   const next = {
@@ -104,6 +107,7 @@ export function recordPage(
     key,
     bpm,
     ...(pieces && { pieces: withinScore(pieces, score) }),
+    ...(endings && { endings }),
     changes,
   };
   const { past, present, pencil } = history;
@@ -124,8 +128,10 @@ export function recordPage(
 /** Every recording that some version still has, so that undo and redo can bring it back. */
 export const takesIn = (history?: ScoreHistory) =>
   new Set(
-    [history?.present, ...(history?.past ?? []), ...(history?.future ?? [])].flatMap(
-      (version) => version?.pieces?.map((piece) => piece.take) ?? [],
+    [history?.present, ...(history?.past ?? []), ...(history?.future ?? [])].flatMap((version) =>
+      [version?.pieces, ...(version?.endings?.list.map((ending) => ending.kept?.pieces) ?? [])].flatMap(
+        (pieces) => pieces?.map((piece) => piece.take) ?? [],
+      ),
     ),
   );
 

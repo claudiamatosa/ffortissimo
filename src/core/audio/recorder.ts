@@ -22,6 +22,8 @@ interface RecorderOptions {
   measure: ClickedMeasure;
   /** How loud the clicks are, from 0 to 1. */
   volume: number;
+  /** The measure before, to play once while the clicks count. It ends with the first beat. */
+  before?: (sampleRate: number) => Float32Array;
   /** The next piece of sound. */
   onSound: (piece: Float32Array, sampleRate: number) => void;
   /** The microphone was taken away, such as by a call. */
@@ -62,7 +64,7 @@ export class Recorder {
   ) {}
 
   /** Asks for the microphone, where the browser hasn't done that before. */
-  static async start({ measure, volume, onSound, onEnd }: RecorderOptions): Promise<Recorder> {
+  static async start({ measure, volume, before, onSound, onEnd }: RecorderOptions): Promise<Recorder> {
     const stream = await openMicrophone();
     const context = new AudioContext();
     try {
@@ -82,6 +84,11 @@ export class Recorder {
       const gain = new GainNode(context, { gain: volume });
       clicks.connect(gain);
       gain.connect(context.destination);
+      const music = before?.(sampleRate);
+      const lead = music?.length
+        ? new AudioBuffer({ length: music.length, numberOfChannels: 1, sampleRate })
+        : undefined;
+      if (lead) lead.copyToChannel(music as Float32Array<ArrayBuffer>, 0);
       const from = context.currentTime + SOON;
       const recorder = new Recorder(context, stream, from + measure.seconds);
       capture.port.onmessage = ({ data }: MessageEvent<{ piece: Float32Array; at: number }>) => {
@@ -93,6 +100,11 @@ export class Recorder {
       for (const track of stream.getAudioTracks()) track.onended = onEnd;
       new MediaStreamAudioSourceNode(context, { mediaStream: stream }).connect(capture);
       clicks.start(from, 0);
+      if (lead) {
+        const source = new AudioBufferSourceNode(context, { buffer: lead });
+        source.connect(context.destination);
+        source.start(from, 0);
+      }
       return recorder;
     } catch {
       for (const track of stream.getTracks()) track.stop();

@@ -1,0 +1,12 @@
+.shape {
+  display: block;
+  width: 100%;
+}
+
+.shape path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

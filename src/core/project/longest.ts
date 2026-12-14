@@ -11,4 +11,8 @@ export const RING = 2;
  * tempo, so without this a file could ask for hours of it.
  */
 export const isShortEnough = (score: Pick<Score, 'meters' | 'measures' | 'bpm'>) =>
-  (totalLength(score) / TICKS_PER_QUARTER) * (60 / score.bpm) <= MAX_SECONDS - RING;
+  isShortLength(totalLength(score), score.bpm);
+
+/** The same for a length in ticks. */
+export const isShortLength = (ticks: number, bpm: number) =>
+  (ticks / TICKS_PER_QUARTER) * (60 / bpm) <= MAX_SECONDS - RING;

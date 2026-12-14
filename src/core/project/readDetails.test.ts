@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { totalLength } from '@/core/score/bars';
 import { sampleProject, sheetProject } from '@/test/projects';
-import { newSong } from './newSong';
+import { EMPTY_SCORE, newSong } from './newSong';
 import { readDetails } from './readDetails';
 
 const {
@@ -335,4 +335,27 @@ test('checks recordings in a written song', () => {
   // Over each other, or past the end.
   for (const pieces of [[piece, piece], [{ ...piece, length: 1e8 }], [{ ...piece, from: -1 }]])
     expect(() => readDetails(written({ pieces }))).toThrow();
+});
+
+test('checks other endings', () => {
+  const kept = (over = {}) => ({ score: { ...EMPTY_SCORE, measures: 2, ...over }, pieces: [], marks: [] });
+  const endings = (over: Record<string, unknown> = {}) => ({
+    measure: 1,
+    chosen: 2,
+    list: [{ id: 1, name: 'Slow', kept: kept() }, { id: 2 }],
+    ...over,
+  });
+  const read = (over?: Record<string, unknown>) => readDetails(written({ endings: endings(over) }));
+  expect(read()).toMatchObject({ edits: { Beginner: { present: { endings: endings() } } } });
+  for (const wrong of [
+    { measure: -1 },
+    { measure: 1e6 },
+    { chosen: 3 },
+    { list: [{ id: 2 }] },
+    { list: [{ id: 1 }, { id: 2 }] },
+    { list: [{ id: 1, kept: kept({ measures: 1e6 }) }, { id: 2 }] },
+    { list: [{ id: 1, kept: kept({ bpm: 1, measures: 3 }) }, { id: 2 }] },
+    { list: [{ id: 1, kept: kept() }, { id: 1, kept: kept() }, { id: 2 }] },
+  ])
+    expect(() => read(wrong), JSON.stringify(wrong)).toThrow();
 });

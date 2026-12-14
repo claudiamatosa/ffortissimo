@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LEAD, MicrophoneError, type MicrophoneProblem, Recorder } from '@/core/audio/recorder';
+import { renderViolin } from '@/core/audio/render';
 import { VOLUMES } from '@/core/audio/sound';
 import { encodeWav } from '@/core/audio/wav';
 import { isShortEnough } from '@/core/project/longest';
@@ -9,7 +10,7 @@ import { HEARD_PER_SECOND, PitchFinder } from '@/core/recording/pitch';
 import { hasOwnKey, type Take, type TakeStyle, writeTake } from '@/core/recording/take';
 import { barLength, barStart, clickLength, measureAt, meterAt, totalLength } from '@/core/score/bars';
 import { addMeasure } from '@/core/score/edit';
-import { endOf } from '@/core/score/items';
+import { endOf, soundingNotes } from '@/core/score/items';
 import { toMusicXml } from '@/core/score/musicxml';
 import { TICKS_PER_QUARTER } from '@/core/score/ticks';
 import type { Score, SungNote } from '@/core/score/types';
@@ -22,6 +23,7 @@ const WRITE_EVERY = 1;
 /** A first note can begin a little before the beat, in seconds. Anything earlier is breath or a click. */
 const EARLY = 0.2;
 const SHORTEST_NOTE = 0.09;
+const QUIET_BEFORE = 0.12;
 /** Set once someone has read where the sound goes. */
 const EXPLAINED = 'microphone-explained';
 
@@ -58,6 +60,23 @@ function clicksAt(score: Score, measure: number) {
     strong: i === 0,
   }));
   return { measure: { seconds: seconds(bar), clicks }, beat: seconds(beat) };
+}
+
+/** The violin in the measure before another one, where both are equally long. */
+function measureBefore(score: Score, measure: number, volume: number, rate: number) {
+  const length = barLength(meterAt(score, measure));
+  const end = barStart(score, measure);
+  if (!measure || barLength(meterAt(score, measure - 1)) !== length) return new Float32Array(0);
+  const seconds = (ticks: number) => (ticks * 60) / (TICKS_PER_QUARTER * score.bpm);
+  const notes = soundingNotes(score.notes).flatMap((note) => {
+    const from = Math.max(note.start, end - length);
+    const to = Math.min(endOf(note), end);
+    // Over before the first beat, so that the microphone doesn't hear it.
+    return to > from
+      ? [{ start: seconds(from - end + length), end: seconds(to - end + length) - QUIET_BEFORE, midi: note.midi }]
+      : [];
+  });
+  return renderViolin(notes, seconds(length), rate).map((v) => v * volume);
 }
 
 /** Whether the score is still as a recording left it. */
@@ -108,7 +127,7 @@ interface RecordingOptions {
 export function useRecording({ measure, onStart }: RecordingOptions) {
   const t = useT();
   const { addTake, deleteVoice } = useProjectStore();
-  const { project, score } = useOpenProject();
+  const { project, score, endings } = useOpenProject();
   const [phase, setPhase] = useState<Phase>('off');
   const [left, setLeft] = useState(0);
   /** Where in the score the recording is, in ticks. */
@@ -199,13 +218,18 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
     setWritten(undefined);
     setPhase('asking');
     const id = ++request.current;
-    const first = measure ?? nextMeasure(score);
+    // An ending that is still empty begins at its own measure, even when the one before it is empty too.
+    const isEmpty = endings && !score.notes.some((n) => n.start >= barStart(score, endings.measure));
+    const first = measure ?? (isEmpty ? endings.measure : nextMeasure(score));
     const clicks = clicksAt(score, first);
     const volume = (project.settings.volumes?.metronome ?? VOLUMES.metronome) / 100;
+    const violin = (project.settings.volumes?.violin ?? VOLUMES.violin) / 100;
     try {
       const recorder = await Recorder.start({
         measure: clicks.measure,
         volume,
+        // An ending follows on from what is before it.
+        ...(first === endings?.measure && { before: (rate) => measureBefore(score, first, violin, rate) }),
         onSound: (piece, sampleRate) => {
           const now = session.current;
           if (!now) return;

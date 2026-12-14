@@ -230,3 +230,23 @@ test('takes the voice along when a measure is added in the middle of it, and bac
   await user.click(screen.getAllByRole('button', { name: 'Undo' })[0]);
   expect(pieces()).toEqual([[0, 0, 2]]);
 });
+
+test('records an ending at its own measure', async () => {
+  const { user, record, press, written, song } = await compose();
+  await record([62, 64, 66, 67, 69, 67, 66, 64]);
+  await press('Stop recording');
+  act(() => screen.getByRole('application').focus());
+  for (let i = 0; i < 5; i++) await user.keyboard('{ArrowRight}');
+  await user.keyboard('t');
+  await record([74, 73]);
+  await press('Stop recording');
+  expect(written().slice(3)).toEqual([
+    [3, 67],
+    [4, 74],
+    [5, 73],
+  ]);
+  const { pieces, endings } = song()!.edits!.Beginner!.present!;
+  expect(pieces).toHaveLength(2);
+  expect(endings!.list[0].kept!.pieces).toHaveLength(1);
+  expect(song()!.takes).toHaveLength(2);
+});

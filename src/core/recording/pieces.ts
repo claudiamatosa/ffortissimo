@@ -39,6 +39,16 @@ export const withPiece = (pieces: VoicePiece[], piece: VoicePiece): VoicePiece[]
     piece,
   ].sort((a, b) => a.at - b.at);
 
+/** What was recorded from a place on, counted from there. */
+export const piecesFrom = (pieces: VoicePiece[], at: number) =>
+  pieces.flatMap((piece) => between(piece, at, Infinity)).map((piece) => ({ ...piece, at: piece.at - at }));
+
+/** Puts other recordings in the place of everything from a place on. */
+export const withPiecesFrom = (pieces: VoicePiece[], at: number, other: VoicePiece[]) => [
+  ...pieces.flatMap((piece) => between(piece, 0, at)),
+  ...other.map((piece) => ({ ...piece, at: piece.at + at })),
+];
+
 /** Only what is inside the score, as it can get shorter. */
 export const withinScore = (pieces: VoicePiece[], score: Pick<Score, 'meters' | 'measures'>) =>
   pieces.flatMap((piece) => between(piece, 0, totalLength(score)));

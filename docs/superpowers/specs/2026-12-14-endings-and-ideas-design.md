@@ -2,7 +2,7 @@
 
 **Goal:** hear and see what was sung together with the notes, try several endings without losing any, and keep tunes that have no place in the song yet.
 
-**Status:** approved on 2026-12-14. Step 1 is built. This is part 3 of Compose (`2026-12-14-compose-design.md`).
+**Status:** approved on 2026-12-14. Steps 1 and 2 are built. This is part 3 of Compose (`2026-12-14-compose-design.md`).
 
 **Not included:** a second violin, mute and solo, and "Into" and "Hear while you sing" (part 4), the voice in Practice, Arrange and audio exports, and songs that came from a recording or a file.
 
@@ -24,8 +24,9 @@ It is built in four steps, and each one is useful without the ones after it.
 - The new ending can be recorded or typed.
 - The panel lists the endings, with the length and the shape of the tune. Choosing one puts it in the score. **One is in the score at a time**, and that one is played, practised, printed and exported.
 - The measures before the endings are shared, so a correction there counts for all of them. Changes after that belong to the ending in the score.
-- **All endings start at the same measure.** To try endings somewhere else, "Keep this ending" finishes first: the chosen one becomes the normal music, and the others become ideas.
-- An ending can be renamed, deleted, or moved to the ideas.
+- **All endings start at the same measure.** To try endings somewhere else, "Keep this ending" finishes first: the chosen one becomes the normal music, and the others become ideas. Until step 3 is built, the others go, and undo brings them back.
+- The ending in the score can be renamed, deleted or kept. Moving one to the ideas comes with step 3.
+- The time signature can't be changed while there are several endings, as the bar lines of the others would move too. The menu says so.
 - When an ending is recorded, the measure before it is played with the clicks of the count, so that the new one can follow on from it.
 
 ## 3. Other ideas
@@ -61,14 +62,14 @@ Trying, choosing, keeping and deleting an ending, and putting an idea into the s
 - The line is worked out from the sound when a song is opened, with `pitch.ts`, so nothing more is saved. It is drawn over the score, as pencil marks are.
 - The delay that is taken off the notes of a recording is also taken off the sound, or the voice would be heard late.
 - Each version in the history has `pieces`: which stretch of which recording is where in the score (`pieces.ts`). Adding, removing and recording over measures only cut and move them, so undo works by itself.
-- An ending keeps the notes, rests, signs, tuplets, pencil marks and recordings from its first measure on. Each one is stored once, and versions in the history list which there are and which is chosen, as they do for pencil marks.
-- Joining the beginning and an ending goes through `edit.ts`. Slurs and ties across that place end there.
+- An ending keeps the notes, rests, signs, tuplets, pencil marks and recordings from its first measure on. Each version in the history has the list of endings, which they share in memory, so the same ending is not copied. In files it is, which compresses well.
+- Cutting the score and joining it goes through `edit.ts` (`scoreFrom`, `withScoreFrom`). Slurs across that place end there, and a note held over it begins again.
 - `readDetails.ts` checks every ending and idea with the same limits as the score. Their sounds count towards the limit for saved files.
 - The file version stays 7, because no app with version 7 has been published yet.
 
 ## Figma
 
-F1 to F4 show an earlier idea of these panels. The voice over the notes is on F10, and the Sound panel with the voice on F11. Still to draw: the Ideas tab without and with endings, recording an ending, and the menu for an ending and for an idea. The phone screen is updated. F1 to F4 stay marked as later, for part 4. Figma is done before the code of each step.
+F1 to F4 show an earlier idea of these panels. The voice over the notes is on F10, and the Sound panel with the voice on F11. Trying another ending is F12, and two endings F13. Still to draw: the ideas, and the menu for one. The phone screen is updated. F1 to F4 stay marked as later, for part 4. Figma is done before the code of each step.
 
 ## Tests
 

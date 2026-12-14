@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { LengthTools } from '@/app/components/editor/LengthTools/LengthTools';
 import { MeasureTools } from '@/app/components/editor/MeasureTools/MeasureTools';
 import { NoteTools } from '@/app/components/editor/NoteTools/NoteTools';
@@ -15,12 +16,19 @@ import { cx } from '@/shared/cx';
 import styles from './AddPanel.module.css';
 
 /** Everything that can be written: what pressing the score does, then lengths and symbols for what is selected. */
-export function AddPanel({ editor, panel }: { editor: ScoreEditor; panel?: PanelState }) {
+export function AddPanel({ editor, panel, heading }: { editor: ScoreEditor; panel?: PanelState; heading?: ReactNode }) {
   const t = useT();
   const { changeSettings } = useProjectStore();
   const { hearNotes = true } = useOpenProject().project.settings;
   return (
-    <SidePanel side="left" title={t('add.title')} collapse={t('add.collapse')} expand={t('add.expand')} {...panel}>
+    <SidePanel
+      side="left"
+      title={t('add.title')}
+      heading={heading}
+      collapse={t('add.collapse')}
+      expand={t('add.expand')}
+      {...panel}
+    >
       <Choice
         className={styles.mode}
         surface="dark"

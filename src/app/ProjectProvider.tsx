@@ -14,6 +14,7 @@ import {
   type Update,
 } from '@/core/engine/types';
 import { isCopied, outdated, withCopy } from '@/core/project/copy';
+import { moveEndings } from '@/core/project/endings';
 import { WORTH_RETRYING } from '@/core/project/failures';
 import {
   applyHistory,
@@ -379,11 +380,12 @@ export function ProjectProvider({
         // A longer one couldn't be opened again.
         if (!isShortEnough(score)) return history;
         const marks = marksIn(history);
-        const { pieces } = history.present ?? {};
+        const { pieces, endings } = history.present ?? {};
         const before = applyHistory(project.sheet!, history);
         return recordPage(history, score, {
           ...(moved && marks.length > 0 && { marks: moveMarks(marks, moved) }),
           ...(moved && pieces && { pieces: movePieces(pieces, before, moved) }),
+          ...(moved && endings && { endings: moveEndings(endings, before, score, moved) }),
         });
       }),
     addTake: (score, take, sound) => {
@@ -392,6 +394,14 @@ export function ProjectProvider({
       const { id } = project ?? {};
       setProject((p) => (p && p.id === id ? withTake(p, score, take, sound) : p));
       if (sound) void shrinkVoice(take.id, sound);
+    },
+    changeEndings: (change) => {
+      if (!project?.sheet || !open) return false;
+      const history = project.edits?.[project.settings.difficulty];
+      const after = change(history, open.score);
+      if (!after?.present || !isShortEnough({ ...open.score, ...after.present })) return false;
+      changeHistory(() => after);
+      return true;
     },
     readVoices: async () => {
       if (!project) return {};
@@ -485,6 +495,7 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
       listChanges: () => listChanges(generated, history),
       marks,
       pieces: version?.pieces ?? NO_PIECES,
+      endings: version?.endings,
       canUndo: canUndo(history),
       canRedo: canRedo(history),
     }

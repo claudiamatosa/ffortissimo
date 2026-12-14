@@ -1,0 +1,74 @@
+.card {
+  display: grid;
+  gap: var(--space-6);
+  width: 100%;
+  padding: var(--space-8) var(--space-12) var(--space-10);
+  border: 0;
+  border-radius: var(--radius-7);
+  background: var(--surface-dark-control);
+  font: var(--type-body-compact);
+  color: var(--text-on-dark);
+  text-align: left;
+}
+
+.card svg {
+  color: var(--text-on-dark-heading);
+}
+
+button.card:hover {
+  outline: 1px solid var(--border-on-dark-strong);
+}
+
+button.card:focus-visible {
+  outline: 2px solid var(--focus-ring-on-dark);
+}
+
+.chosen {
+  background: var(--surface-paper);
+  color: var(--text-primary);
+}
+
+.chosen svg {
+  color: var(--score-sung);
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-variant-numeric: tabular-nums;
+}
+
+.line strong {
+  overflow: hidden;
+  font: var(--type-label-action);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-14);
+}
+
+.actions button {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--type-label-action);
+  color: var(--text-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.actions button:hover {
+  text-decoration-thickness: 2px;
+}
+
+@media (pointer: coarse) {
+  .actions button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

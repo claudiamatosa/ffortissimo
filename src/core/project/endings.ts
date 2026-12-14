@@ -1,0 +1,143 @@
+import { piecesFrom, type VoicePiece, withPiecesFrom } from '@/core/recording/pieces';
+import { barStart, measureAt, totalLength } from '@/core/score/bars';
+import { scoreFrom, withScoreFrom } from '@/core/score/edit';
+import { moveMarks, type PencilMark } from '@/core/score/marks';
+import type { Score } from '@/core/score/types';
+import { marksIn, recordPage, type ScoreHistory } from './history';
+
+/** Music that is kept beside the score, with everything that belongs to it. Places count from its own beginning. */
+export interface KeptMusic {
+  score: Score;
+  pieces?: VoicePiece[];
+  marks?: PencilMark[];
+}
+
+export interface Ending {
+  id: number;
+  /** Chosen by someone. Without one, it is called by its number. */
+  name?: string;
+  /** Missing for the one in the score, which is written there. */
+  kept?: KeptMusic;
+}
+
+/** Several endings of one song. They all begin at the same measure, and one is in the score. */
+export interface Endings {
+  /** The first measure that isn't shared, counted from 0. */
+  measure: number;
+  chosen: number;
+  list: Ending[];
+}
+
+/** A change to the history of a song, as one step. `score` is the one that `history` gives. */
+export type EndingChange = (history: ScoreHistory | undefined, score: Score) => ScoreHistory | undefined;
+
+const endingsIn = (history?: ScoreHistory) => history?.present?.endings;
+
+function keepFrom(history: ScoreHistory | undefined, score: Score, measure: number): KeptMusic {
+  const at = barStart(score, measure);
+  const pieces = piecesFrom(history?.present?.pieces ?? [], at);
+  const marks = moveMarks(marksIn(history), (place) => (place >= at ? place - at : undefined)).map((mark) => ({
+    ...mark,
+    id: 0,
+  }));
+  return {
+    score: scoreFrom(score, measure),
+    ...(pieces.length > 0 && { pieces }),
+    ...(marks.length > 0 && { marks }),
+  };
+}
+
+/** Writes an ending into the score, and the list of them that there is then. */
+function write(
+  history: ScoreHistory | undefined,
+  score: Score,
+  measure: number,
+  { score: music, pieces = [], marks = [] }: KeptMusic,
+  endings?: Endings,
+) {
+  const at = barStart(score, measure);
+  const shared = moveMarks(marksIn(history), (place) => (place < at ? place : undefined));
+  return recordPage(history, withScoreFrom(score, measure, music), {
+    pieces: withPiecesFrom(history?.present?.pieces ?? [], at, pieces),
+    marks: [...shared, ...moveMarks(marks, (place) => place + at)],
+    endings,
+  });
+}
+
+/** The list with the music of the one in the score, so that another can take its place. */
+const allKept = (history: ScoreHistory | undefined, score: Score, { measure, chosen, list }: Endings) =>
+  list.map((ending) => (ending.id === chosen ? { ...ending, kept: keepFrom(history, score, measure) } : ending));
+
+/** Keeps what is there, and gives an empty page from that measure on. Later ones begin where the first did. */
+export const tryAnother =
+  (from: number): EndingChange =>
+  (history, score) => {
+    const now = endingsIn(history) ?? { measure: from, chosen: 1, list: [{ id: 1 }] };
+    const { measure } = now;
+    const list = allKept(history, score, now);
+    const chosen = Math.max(...list.map((e) => e.id)) + 1;
+    const before = list.find((e) => e.id === now.chosen)!.kept!.score;
+    const { tuplets: _, ...page } = before;
+    const empty = { score: { ...page, notes: [], rests: [], signs: {} } };
+    return write(history, score, measure, empty, { measure, chosen, list: [...list, { id: chosen }] });
+  };
+
+const choose = (
+  history: ScoreHistory | undefined,
+  score: Score,
+  { measure, list }: Endings,
+  id: number,
+  isOnly = false,
+) => {
+  const { kept, ...ending } = list.find((e) => e.id === id)!;
+  if (!kept) return history;
+  const endings = { measure, chosen: id, list: list.map((e) => (e.id === id ? ending : e)) };
+  return write(history, score, measure, kept, isOnly ? undefined : endings);
+};
+
+/** Puts an ending into the score, in the place of the one that is there, which is kept. */
+export const chooseEnding =
+  (id: number): EndingChange =>
+  (history, score) => {
+    const now = endingsIn(history);
+    if (!now || now.chosen === id || !now.list.some((e) => e.id === id)) return history;
+    return choose(history, score, { ...now, list: allKept(history, score, now) }, id);
+  };
+
+/** Takes the ending in the score away, and puts the one before it there. The last one left is the music of the song. */
+export const deleteEnding: EndingChange = (history, score) => {
+  const now = endingsIn(history);
+  if (!now) return history;
+  const at = now.list.findIndex((e) => e.id === now.chosen);
+  const list = now.list.filter((e) => e.id !== now.chosen);
+  return choose(history, score, { ...now, list }, list[Math.max(0, at - 1)].id, list.length === 1);
+};
+
+/** The ending in the score becomes the music of the song, and the others go. */
+export const keepEnding: EndingChange = (history, score) =>
+  endingsIn(history) ? recordPage(history, score, { endings: undefined }) : history;
+
+export const renameEnding =
+  (id: number, name: string): EndingChange =>
+  (history, score) => {
+    const now = endingsIn(history);
+    if (!now) return history;
+    const list = now.list.map((ending) => {
+      if (ending.id !== id) return ending;
+      const { name: _, ...rest } = ending;
+      return name ? { ...rest, name } : rest;
+    });
+    return recordPage(history, score, { endings: { ...now, list } });
+  };
+
+/** Takes the place where endings begin along when measures come or go, with `moved` as in an Edit. */
+export function moveEndings(
+  endings: Endings,
+  before: Score,
+  after: Score,
+  moved: (at: number) => number | undefined,
+): Endings {
+  const place = barStart(before, endings.measure);
+  const at = moved(place) ?? place;
+  return { ...endings, measure: at >= totalLength(after) ? after.measures : measureAt(after, at) };
+}

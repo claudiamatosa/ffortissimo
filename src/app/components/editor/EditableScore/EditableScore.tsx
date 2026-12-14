@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { EndingMark } from '@/app/components/editor/EndingMark/EndingMark';
 import { LENGTHS } from '@/app/components/editor/lengths';
 import { ScoreDraft } from '@/app/components/editor/ScoreDraft/ScoreDraft';
 import { SpanHandle } from '@/app/components/editor/SpanHandle/SpanHandle';
@@ -53,6 +54,8 @@ interface EditableScoreProps {
   preview?: { score: Score; musicXml: string };
   /** What was sung, to draw over the notes. */
   voice?: VoicePoint[][];
+  /** Where other endings begin, and which one this is. */
+  ending?: { at: number; name: string };
   /** To write on the music. */
   pencil?: Pencil;
 }
@@ -87,6 +90,7 @@ export function EditableScore({
   onSection,
   preview,
   voice,
+  ending,
   pencil,
   focused,
 }: EditableScoreProps) {
@@ -308,6 +312,7 @@ export function EditableScore({
         ref={canvas}
         className={cx(styles.canvas, draft && styles.adding)}
         role="application"
+        data-score-keys
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys work on the score itself.
         tabIndex={0}
         aria-disabled={isLocked || undefined}
@@ -322,6 +327,7 @@ export function EditableScore({
         {voice && !isLocked && (
           <VoiceLines lines={voice} measures={drawn.measures} anchors={anchors} fifths={score.key.fifths} />
         )}
+        {ending && <EndingMark {...ending} measures={drawn.measures} />}
         {selected && !draft && (
           <span
             className={styles.grip}

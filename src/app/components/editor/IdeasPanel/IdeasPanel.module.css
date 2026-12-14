@@ -1,0 +1,19 @@
+.ideas {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.ideas h3 {
+  font: var(--type-label-action);
+  color: var(--text-on-dark-heading);
+}
+
+.ideas p {
+  font: var(--type-body-compact);
+  color: var(--text-on-dark-secondary);
+}
+
+.ideas ul {
+  display: grid;
+  gap: var(--space-8);
+}

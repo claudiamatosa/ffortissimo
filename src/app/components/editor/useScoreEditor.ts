@@ -205,6 +205,11 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
       setOffersBacking(false);
     },
     select,
+    /** Shows a message about a change made elsewhere, with undo. */
+    say: (text: string) => {
+      setMessage(text);
+      setOffersBacking(false);
+    },
 
     /** Goes to the next or previous note or rest. */
     selectNext: (by: 1 | -1) => {
@@ -314,13 +319,13 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
       apply(edit, leaves ? t(follows ? 'message.follows' : 'message.order') : undefined, leaves);
     },
 
-    /** Starts placing notes or rests, until stopAdding. */
-    startAdding: (kind: Draft['kind']) => {
-      if (draft?.kind === kind) return;
-      setMessage(undefined);
+    /** Starts placing notes or rests, until stopAdding. At a place someone was just sent to, the message stays. */
+    startAdding: (kind: Draft['kind'], at?: number) => {
+      if (draft?.kind === kind && at === undefined) return;
+      if (at === undefined) setMessage(undefined);
       setDraft({
         kind,
-        start: draft?.start ?? item?.start ?? score.notes[0]?.start ?? 0,
+        start: at ?? draft?.start ?? item?.start ?? score.notes[0]?.start ?? 0,
         length: draft?.length ?? (item && dotted(item.length) ? item.length : 4 * SIXTEENTH),
         place: draft?.place ?? (note ? staffPlace(note.midi, fifths, note.alter) : MIDDLE_LINE),
       });

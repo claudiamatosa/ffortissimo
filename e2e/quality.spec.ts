@@ -200,6 +200,15 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByTestId('voice-line').waitFor();
     await page.getByRole('button', { name: 'Sound, Voice + metronome' }).click();
   },
+  endings: async (page) => {
+    if (test.info().project.name === 'phone') return screens['no songs'](page);
+    await newSong(page);
+    await page.keyboard.type('cdefga');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('t');
+    await page.keyboard.type('e');
+    await page.getByRole('button', { name: 'Rename' }).waitFor();
+  },
   'choosing a key': async (page) => {
     if (test.info().project.name === 'phone') return screens['no songs'](page);
     await newSong(page);

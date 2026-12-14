@@ -20,10 +20,11 @@ const nameOf = ({ beats, beatType }: { beats: number; beatType: number }) => `${
 export function MeterMenu() {
   const t = useT();
   const { changeScore } = useProjectStore();
-  const { score } = useOpenProject();
+  const { score, endings } = useOpenProject();
   const now = nameOf(score.meters[0]);
-  // One that would cut a triplet in two is left out, and the menu says why.
-  const meters = METERS.filter((meter) => nameOf(meter) === now || canSetMeter(score, meter));
+  // One that would cut a triplet in two is left out, and the menu says why. With several endings, the bar lines of
+  // those that aren't in the score would move as well.
+  const meters = METERS.filter((meter) => nameOf(meter) === now || (!endings && canSetMeter(score, meter)));
   return (
     <PageMenu name={t('meter.title')} value={now}>
       {(close) => (
@@ -38,7 +39,7 @@ export function MeterMenu() {
               close();
             }}
           />
-          {meters.length < METERS.length && <p>{t('meter.hint')}</p>}
+          {meters.length < METERS.length && <p>{t(endings ? 'meter.hintEndings' : 'meter.hint')}</p>}
         </>
       )}
     </PageMenu>
