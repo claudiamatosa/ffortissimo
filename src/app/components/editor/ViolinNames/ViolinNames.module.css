@@ -1,0 +1,33 @@
+/* In the room that EditableScore keeps free at the left of the music, and a little in the margin of the sheet. */
+.names,
+.line {
+  position: absolute;
+  left: -56px;
+  width: 80px;
+}
+
+.names {
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.names > div {
+  padding-bottom: var(--space-4);
+}
+
+/* Large buttons for two violins are higher than one line of music, so they begin above it. */
+@media (pointer: coarse) {
+  .names {
+    margin-top: -24px;
+  }
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: var(--type-label-small);
+  color: var(--text-secondary);
+}

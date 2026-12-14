@@ -9,6 +9,7 @@ import {
   type StaffRow,
 } from '@/core/score/marks';
 import { WHOLE } from '@/core/score/ticks';
+import { forViolin } from '@/core/score/violins';
 
 /** What a staff line gap of the library is in its drawing. */
 const GAP = 10;
@@ -20,36 +21,42 @@ export function rowsOn(page: Pick<GraphicalMusicPage, 'MusicSystems' | 'Position
   const origin = page.PositionAndShape.AbsolutePosition;
   const across = (x: number) => (x - origin.x) * GAP;
   const down = (y: number) => (y - origin.y) * GAP;
-  return page.MusicSystems.flatMap(({ StaffLines: [staff] }) => {
-    const measures = staff?.Measures ?? [];
-    if (!measures.length) return [];
-    const [first, last] = [measures[0], measures.at(-1)!];
-    const timeOf = ({ parentSourceMeasure: source }: typeof first) =>
-      Math.round(source.AbsoluteTimestamp.RealValue * WHOLE);
-    const end = last.PositionAndShape;
-    const notes = measures.flatMap((measure) =>
-      measure.staffEntries.flatMap((entry) => {
-        const note = entry.graphicalVoiceEntries
-          .flatMap((voice) => voice.notes)
-          .find(({ sourceNote }) => !sourceNote.IsGraceNote);
-        if (!note) return [];
-        const { x, y } = note.PositionAndShape.AbsolutePosition;
-        const start = Math.round(note.sourceNote.getAbsoluteTimestamp().RealValue * WHOLE);
-        return [{ start, x: across(x), y: down(y) }];
-      }),
-    );
-    return [
-      {
-        start: timeOf(first),
-        end: timeOf(last) + Math.round(last.parentSourceMeasure.Duration.RealValue * WHOLE),
-        left: across(first.PositionAndShape.AbsolutePosition.x),
-        right: across(end.AbsolutePosition.x + end.Size.width),
-        top: down(first.PositionAndShape.AbsolutePosition.y),
-        gap: GAP,
-        notes,
-      },
-    ];
-  });
+  return page.MusicSystems.flatMap(({ StaffLines }) =>
+    // The second staff is of the second violin.
+    StaffLines.flatMap((staff, i) => {
+      const measures = staff.Measures;
+      if (!measures.length) return [];
+      const [first, last] = [measures[0], measures.at(-1)!];
+      const timeOf = ({ parentSourceMeasure: source }: typeof first) =>
+        Math.round(source.AbsoluteTimestamp.RealValue * WHOLE);
+      const end = last.PositionAndShape;
+      const notes = measures.flatMap((measure) =>
+        measure.staffEntries.flatMap((entry) => {
+          const note = entry.graphicalVoiceEntries
+            .flatMap((voice) => voice.notes)
+            .find(({ sourceNote }) => !sourceNote.IsGraceNote);
+          if (!note) return [];
+          const { x, y } = note.PositionAndShape.AbsolutePosition;
+          const start = Math.round(note.sourceNote.getAbsoluteTimestamp().RealValue * WHOLE);
+          return [{ start, x: across(x), y: down(y) }];
+        }),
+      );
+      return [
+        forViolin<StaffRow>(
+          {
+            start: timeOf(first),
+            end: timeOf(last) + Math.round(last.parentSourceMeasure.Duration.RealValue * WHOLE),
+            left: across(first.PositionAndShape.AbsolutePosition.x),
+            right: across(end.AbsolutePosition.x + end.Size.width),
+            top: down(first.PositionAndShape.AbsolutePosition.y),
+            gap: GAP,
+            notes,
+          },
+          i === 1 ? 2 : 1,
+        ),
+      ];
+    }),
+  );
 }
 
 const colourOf = (colour: PencilColour) =>

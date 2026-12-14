@@ -1,4 +1,4 @@
-import { type Anchor, xOf } from '@/app/components/score/ScoreView/geometry';
+import { type Anchor, bottomOf, xOf } from '@/app/components/score/ScoreView/geometry';
 import type { DrawnMeasure } from '@/app/components/score/ScoreView/useDrawnScore';
 import { TICKS_PER_QUARTER } from '@/core/score/ticks';
 import styles from './BeatMarker.module.css';
@@ -29,7 +29,7 @@ export function BeatMarker({ position, measures, anchors, beat = TICKS_PER_QUART
       className={styles.beatMarker}
       data-testid="beat-marker"
       data-beat={(start - measure.start) / beat + 1}
-      style={{ left, width: Math.max(gap, right - left), top: top - gap, height: 6 * gap }}
+      style={{ left, width: Math.max(gap, right - left), top: top - gap, height: bottomOf(measure) - top + 2 * gap }}
     />
   );
 }

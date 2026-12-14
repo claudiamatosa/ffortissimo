@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { partNames } from '@/app/partNames';
 import { LEAD, MicrophoneError, type MicrophoneProblem, Recorder } from '@/core/audio/recorder';
 import { renderViolin } from '@/core/audio/render';
 import { VOLUMES } from '@/core/audio/sound';
@@ -180,7 +181,7 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
     () =>
       preview && {
         score: preview,
-        musicXml: toMusicXml(preview, project.title, t('score.part'), { fingers, strings, letters: true }),
+        musicXml: toMusicXml(preview, project.title, partNames(t, preview), { fingers, strings, letters: true }),
       },
     [score, heard, measures],
   );

@@ -38,11 +38,11 @@ export type SaveStatus = 'saved' | 'saving' | 'no-space' | 'blocked';
 
 export interface OpenProject {
   project: Project;
-  /** At the chosen difficulty, with any changes. */
+  /** At the chosen difficulty, with any changes, and with the chosen violin open in a song with two. */
   score: Score;
   /** As it is shown, with or without fingers and strings. */
   musicXml: string;
-  /** How the score is played back. */
+  /** How the score is played back. The first violin always comes first here, whichever is open. */
   performance: Performance;
   /** The recordings, arranged like the performance. Songs from sheet music have no original, and may have no backing. */
   tracks: { readonly original?: Stereo; readonly backing?: Stereo };
@@ -56,13 +56,13 @@ export interface OpenProject {
   changes: number;
   /** What each of them did. Worked out only when it is shown. */
   listChanges: () => ChangeList;
-  /** Written with the pencil at this level. */
   /** What was recorded into this version of the score, in order. */
   pieces: VoicePiece[];
   /** Other endings that were tried, in a song that is written here. */
   endings?: Endings;
   /** Tunes that are kept with the song and aren't in the score. */
   ideas: Idea[];
+  /** Written with the pencil at this level. */
   marks: PencilMark[];
   canUndo: boolean;
   canRedo: boolean;

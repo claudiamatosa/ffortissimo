@@ -528,6 +528,7 @@
   "shortcuts.undo": "undo",
   "shortcuts.undoKeys": "Cmd Z",
   "shortcuts.upDownKeys": "Up Down",
+  "shortcuts.violin": "other violin",
   "shortcuts.write": "write the new note",
   "sign.coda": "Coda",
   "sign.double-bar": "Double bar",
@@ -668,6 +669,15 @@
   "value.720": "Dotted eighth",
   "value.960": "Quarter",
   "value.other": "{beats, number} beats",
+  "violins.add": "Add a second violin",
+  "violins.added": "Violin 2 is ready to write. V goes between the violins.",
+  "violins.mute": "Mute",
+  "violins.muteLabel": "Mute {name}",
+  "violins.name": "Violin {violin, number}",
+  "violins.open": "Violin {violin, number} is open",
+  "violins.remove": "Remove the second violin",
+  "violins.removed": "Violin 2 is removed.",
+  "violins.title": "Violins",
   "welcome.text": "Start from a recording of a song, or from sheet music. Then practice at any speed, with or without metronome and backing track. Your music never leaves this device, so it stays private.",
   "welcome.title": "Interactive violin practice"
 }

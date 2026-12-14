@@ -27,8 +27,8 @@ const LEVELS = { easy: 'Beginner', sung: 'Expert' } as const;
 const HIGHEST = 84;
 
 /** An empty page in C major gets its key from what is sung. Any other was chosen. */
-export const hasOwnKey = ({ notes, key }: Pick<Score, 'notes' | 'key'>) =>
-  notes.length > 0 || key.fifths !== 0 || key.minor;
+export const hasOwnKey = ({ notes, other, key }: Pick<Score, 'notes' | 'other' | 'key'>) =>
+  notes.length > 0 || Boolean(other?.notes.length) || key.fifths !== 0 || key.minor;
 
 /** From this many notes on, writeRhythm finds the delay itself. */
 const MANY = 8;

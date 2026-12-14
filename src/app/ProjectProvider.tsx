@@ -45,6 +45,7 @@ import {
   ProjectContext,
   type ProjectStore,
 } from '@/core/project/projectStore';
+import { changedViolin } from '@/core/project/second';
 import { sheetSong } from '@/core/project/sheetSong';
 import { isPicturedMusic, type Source } from '@/core/project/sources';
 import { compressVoice, withIdeaTake, withOwnTakes, withoutVoice, withTake } from '@/core/project/takes';
@@ -58,10 +59,12 @@ import { toMusicXml } from '@/core/score/musicxml';
 import { type Cut, leavesRecording, perform } from '@/core/score/performance';
 import { isSheetMusic, readMusicXml } from '@/core/score/readMusicXml';
 import { makeScore } from '@/core/score/score';
+import { withViolin } from '@/core/score/violins';
 import type { SheetReader, SheetUpdate } from '@/core/sheet/types';
 import { useT } from '@/i18n/useT';
 import { download } from '@/shared/download';
 import { fileSlug, formatTime } from '@/shared/format';
+import { partNames } from './partNames';
 import { PATHS, songPath } from './paths';
 
 const DEFAULT_SETTINGS: PracticeSettings = { difficulty: 'Beginner', accompaniment: 'backing-metronome', position: 0 };
@@ -312,15 +315,25 @@ export function ProjectProvider({
 
   useShrinking(library, project, saving === 'saved', readSongs);
 
-  const changeHistory = (change: (history: ScoreHistory) => ScoreHistory) =>
+  /** `follow` opens the violin that was changed, so that undo never changes something out of sight. */
+  const changeHistory = (change: (history: ScoreHistory) => ScoreHistory, follow = false) =>
     setProject((p) => {
       if (!p) return p;
       const { difficulty } = p.settings;
       const before = p.edits?.[difficulty] ?? NO_HISTORY;
       const after = change(before);
-      return after === before
-        ? p
-        : outdated(withOwnTakes(withOwnTime({ ...p, edits: { ...p.edits, [difficulty]: after } })));
+      if (after === before) return p;
+      const isDuet = Boolean(before.present?.second ?? after.present?.second);
+      const violin = follow && isDuet ? changedViolin(before, after) : undefined;
+      return outdated(
+        withOwnTakes(
+          withOwnTime({
+            ...p,
+            edits: { ...p.edits, [difficulty]: after },
+            ...(violin && { settings: { ...p.settings, violin } }),
+          }),
+        ),
+      );
     });
 
   /** A voice takes a tenth of the space once it is compressed. Where that isn't possible, it stays as it is. */
@@ -419,8 +432,8 @@ export function ProjectProvider({
     },
     deleteVoice: (id) => setProject((p) => p && outdated(withoutVoice(p, id))),
     changeMarks: (marks, sameStep) => changeHistory((history) => recordMarks(history, marks, sameStep)),
-    undo: () => changeHistory(undo),
-    redo: () => changeHistory(redo),
+    undo: () => changeHistory(undo, true),
+    redo: () => changeHistory(redo, true),
     resetScore: () => changeHistory(reset),
     skipCopy: () => setProject((p) => p && { ...p, reminded: true }),
     saveFile,
@@ -474,11 +487,14 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
     };
   }, [generated, version, grid, duration, followScore]);
   const marks = useMemo(() => marksIn(history), [history]);
+  // Opening the other violin changes neither the sound nor the drawing, which have both.
+  const violin = project?.settings.violin ?? 1;
+  const opened = useMemo(() => written && withViolin(written.score, violin), [written, violin]);
   // Apart from the rest, so that renaming a song does not stop playback.
   const score = written?.score;
   const { fingers = true, strings = true } = project?.settings ?? {};
   const sheet = useMemo(() => {
-    return score && { musicXml: toMusicXml(score, title, t('score.part'), { fingers, strings, letters: true }) };
+    return score && { musicXml: toMusicXml(score, title, partNames(t, score), { fingers, strings, letters: true }) };
   }, [score, title, fingers, strings, t]);
 
   // Most edits leave the recordings as they are, so they are only cut again when the cuts change.
@@ -491,10 +507,12 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
     project &&
     generated &&
     written &&
+    opened &&
     sheet &&
     tracks && {
       project,
       ...written,
+      score: opened,
       ...sheet,
       tracks,
       fromSheet: Boolean(project.sheet),

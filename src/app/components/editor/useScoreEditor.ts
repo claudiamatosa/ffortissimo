@@ -45,9 +45,11 @@ import type {
   Score,
   ScoreItem,
   Span,
+  Violin,
   ViolinString,
   WrittenNote,
 } from '@/core/score/types';
+import { openViolin } from '@/core/score/violins';
 import { MIDDLE_LINE, placeNear } from '@/core/score/write';
 import { useT } from '@/i18n/useT';
 
@@ -60,8 +62,9 @@ export interface Draft {
   place: number;
   /** Chosen accidental. Without one, the key decides. */
   alter?: Alter;
-  /** Where the note that was just written begins, while keys still change it. */
+  /** Where the note that was just written begins, while keys still change it, and which violin has it. */
   last?: number;
+  violin?: Violin;
 }
 
 /** These end a measure without changing what comes next. */
@@ -155,12 +158,16 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
       ...from,
       place: line ?? from.place,
       last: pitch && start,
+      violin: openViolin(score),
       start: moveOn && !isFull ? end : start,
     });
     if (pitch) hear(pitch.midi);
   };
   /** The note that was just written, which keys still change. */
-  const last = draft?.last === undefined ? undefined : score.notes.find((n) => n.start === draft.last);
+  const last =
+    draft?.last === undefined || draft.violin !== openViolin(score)
+      ? undefined
+      : score.notes.find((n) => n.start === draft.last);
   const changeLast = (pitch: { midi: number; alter: Alter }) => {
     if (!draft || !last || !isPlayable(pitch.midi) || pitch.midi === last.midi) return;
     apply(setPitch(score, last, pitch));
@@ -319,15 +326,15 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
       apply(edit, leaves ? t(follows ? 'message.follows' : 'message.order') : undefined, leaves);
     },
 
-    /** Starts placing notes or rests, until stopAdding. At a place someone was just sent to, the message stays. */
-    startAdding: (kind: Draft['kind'], at?: number) => {
+    /** Starts placing notes or rests, until stopAdding. At a place someone was just sent to, the message stays. `line` is where on the staff it begins. */
+    startAdding: (kind: Draft['kind'], at?: number, line?: number) => {
       if (draft?.kind === kind && at === undefined) return;
       if (at === undefined) setMessage(undefined);
       setDraft({
         kind,
         start: at ?? draft?.start ?? item?.start ?? score.notes[0]?.start ?? 0,
         length: draft?.length ?? (item && dotted(item.length) ? item.length : 4 * SIXTEENTH),
-        place: draft?.place ?? (note ? staffPlace(note.midi, fifths, note.alter) : MIDDLE_LINE),
+        place: line ?? draft?.place ?? (note ? staffPlace(note.midi, fifths, note.alter) : MIDDLE_LINE),
       });
     },
     moveDraft: (to: Partial<Pick<Draft, 'start' | 'place'>>) => {

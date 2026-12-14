@@ -1,3 +1,4 @@
+import { bottomOf } from './geometry';
 import type { DrawnMeasure } from './useDrawnScore';
 
 /** The note or rest itself, without the symbols around it. */
@@ -27,7 +28,6 @@ export function highlight(element: SVGGElement, kind: 'current' | 'selected') {
 
 /** Room for stems, high and low notes and symbols around a staff, in line gaps. */
 const AROUND = 3;
-const STAFF = 4;
 /** The most space to keep clear above and below a line of music, in pixels, so that the next one comes into view. */
 const MOST_ABOVE = 40;
 const MOST_BELOW = 80;
@@ -36,14 +36,14 @@ const MOST_BELOW = 80;
  * Scrolls the area around the score, never the page, to the line of music that a note is on. The whole line counts, not
  * the note, or the score would go up and down with the melody where there is little height.
  */
-export function keepInView(note: Element, canvas: Element, line: Pick<DrawnMeasure, 'top' | 'gap'>) {
+export function keepInView(note: Element, canvas: Element, line: Pick<DrawnMeasure, 'top' | 'gap' | 'bottom'>) {
   const viewport = note.closest('[data-score-viewport]');
   if (!viewport) return;
   const frame = viewport.getBoundingClientRect();
   const own = note.getBoundingClientRect();
-  const staff = canvas.getBoundingClientRect().top + line.top;
-  let top = staff - AROUND * line.gap;
-  let bottom = staff + (STAFF + AROUND) * line.gap;
+  const origin = canvas.getBoundingClientRect().top;
+  let top = origin + line.top - AROUND * line.gap;
+  let bottom = origin + bottomOf(line) + AROUND * line.gap;
   const isNoteShown = own.top >= frame.top && own.bottom <= frame.bottom;
   if (!isNoteShown) {
     top = Math.min(top, own.top);

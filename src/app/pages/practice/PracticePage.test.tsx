@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { evenGrid } from '@/core/project/sheetSong';
 import type { Accompaniment } from '@/core/project/types';
 import { fakeAudio } from '@/test/fakeAudio';
-import { countingOpen, mixedMeters, sampleOpen, sheetProject } from '@/test/projects';
+import { countingOpen, mixedMeters, sampleOpen, sheetProject, writtenOpen } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { PracticePage } from './PracticePage';
 
@@ -43,6 +43,22 @@ test('plays at the saved volumes, with the saved tone for the violin alone', asy
   expect(audio.filters).toEqual([{ strength: 6 }]);
   await user.click(screen.getByRole('button', { name: /^Sound, / }));
   expect(screen.getByRole('slider', { name: 'Violin volume' })).toHaveValue('50');
+});
+
+test.each([
+  [[], [1, 0.4]],
+  [[1], [0.4]],
+  [[2], [1]],
+  [[1, 2], []],
+] as const)('plays two violins, without those that are muted: %j', async (muted, levels) => {
+  const note = { start: 0, length: 960, midi: 72 };
+  const open = writtenOpen({ notes: [note], other: { violin: 2, notes: [note] } });
+  open.project.settings = { ...settings('none'), muted: [...muted], volumes: { second: 40 } };
+  const { user } = renderInApp(<PracticePage />, { open, path: '/practice' });
+  await user.click(screen.getByRole('button', { name: 'Play' }));
+  await waitFor(() => expect(audio.gains.map((g) => g.level)).toEqual(levels));
+  await user.click(screen.getByRole('button', { name: /^Sound, / }));
+  expect(screen.getByRole('slider', { name: 'Violin 2 volume' })).toHaveValue('40');
 });
 
 test('starts at the saved place and says where that is in the score', () => {

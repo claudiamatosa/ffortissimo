@@ -11,17 +11,24 @@ import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 
 interface PencilLayerProps {
+  /** Of the first violin. */
   measures: DrawnMeasure[];
   anchors: DrawnAnchor[];
+  /** The staff of the second one, where there is one. */
+  second?: { measures: DrawnMeasure[]; anchors: DrawnAnchor[] };
   /** Without it, marks can only be read. */
   pencil?: Pencil;
 }
 
 /** What is written on the music, and the pencil to write more. Goes over the score, at the same size. */
-export function PencilLayer({ measures, anchors, pencil }: PencilLayerProps) {
+export function PencilLayer({ measures, anchors, second, pencil }: PencilLayerProps) {
   const t = useT();
   const { project, marks } = useOpenProject();
-  const rows = useMemo(() => rowsOf(measures, anchors), [measures, anchors]);
+  const [lower, lowerAnchors] = [second?.measures, second?.anchors];
+  const rows = useMemo(
+    () => [...rowsOf(measures, anchors), ...(lower && lowerAnchors ? rowsOf(lower, lowerAnchors, 2) : [])],
+    [measures, anchors, lower, lowerAnchors],
+  );
   const drawn = useMemo(() => {
     const edge = Math.max(0, ...rows.map((row) => row.right));
     return marks.flatMap((mark) => {

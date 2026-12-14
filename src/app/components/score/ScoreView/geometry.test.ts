@@ -1,6 +1,17 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { staffPlace } from '@/core/score/spelling';
-import { anchorAt, heightOf, measureAt, placeAt, positionAt, rowsOf, xOf } from './geometry';
+import {
+  anchorAt,
+  anchorsOfBoth,
+  bottomOf,
+  heightOf,
+  isOnOther,
+  measureAt,
+  placeAt,
+  positionAt,
+  rowsOf,
+  xOf,
+} from './geometry';
 
 const bar = (start: number, left: number, top: number) => ({
   start,
@@ -78,4 +89,42 @@ test('joins the bars on each line of music, with the notes on it', () => {
     [32, 48, 0, 200, 1],
   ]);
   expect(rows[0].notes[1]).toEqual({ start: 8, x: 100, y: 110 });
+});
+
+describe('two staves', () => {
+  const first = measures.slice(0, 2);
+  const upper = first.map((m) => ({ ...m, bottom: m.top + 4 * m.gap + 110 }));
+  const lower = first.map((m) => ({ ...m, top: m.top + 110 }));
+  const staves = [{ measures: first }, { measures: lower }] as const;
+  const [{ top, gap }] = measures;
+
+  test('a press belongs to the nearest one, whichever is open', () => {
+    const on = (y: number) => [isOnOther(...staves, { x: 50, y }), isOnOther(staves[1], staves[0], { x: 50, y })];
+    expect(on(top)).toEqual([false, true]);
+    expect(on(top + 110)).toEqual([true, false]);
+    expect(on(top + 2 * gap + 50)).toEqual([false, true]);
+    expect(on(top + 2 * gap + 60)).toEqual([true, false]);
+  });
+
+  test('count as one for what covers both', () => {
+    expect(bottomOf(measures[0])).toBe(top + 4 * gap);
+    expect(bottomOf(upper[0])).toBe(top + 4 * gap + 110);
+    expect(measureAt({ measures: upper }, { x: 50, y: top + 4 * gap + 100 })?.start).toBe(0);
+  });
+
+  test('beats are where there are notes, not where the rest of an empty measure is', () => {
+    const rest = [{ start: 0, x: 120, isRest: true }];
+    const notes = [
+      { start: 0, x: 40 },
+      { start: 8, x: 100 },
+    ];
+    expect(anchorsOfBoth(first, rest, notes)).toEqual(notes);
+    expect(anchorsOfBoth(first, notes, rest)).toEqual(notes);
+    expect(anchorsOfBoth(first, rest, [])).toBe(rest);
+  });
+
+  test('lines of music know which violin they are of', () => {
+    expect(rowsOf(measures, [])[0]).not.toHaveProperty('violin');
+    expect(rowsOf(lower, [], 2)[0]).toMatchObject({ violin: 2, top: top + 110 });
+  });
 });

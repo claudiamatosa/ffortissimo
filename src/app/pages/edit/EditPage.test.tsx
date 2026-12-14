@@ -13,8 +13,14 @@ import { EditPage } from './EditPage';
 // Drawing needs a real browser. Here every sixteenth is 10 pixels wide, all on one staff. This test counts in
 // sixteenths, and its helpers convert to and from the ticks the app uses.
 const drawn = vi.hoisted(() => ({ current: { items: [], measures: [] } as DrawnScore }));
+const nothing = vi.hoisted((): DrawnScore => ({ items: [], measures: [] }));
 vi.mock('@/app/components/score/ScoreView/useDrawnScore', () => ({
-  useDrawnScore: () => ({ host: { current: null }, drawn: drawn.current }),
+  useDrawnScore: () => ({
+    host: { current: null },
+    drawn: drawn.current,
+    beside: nothing,
+    both: drawn.current.measures,
+  }),
 }));
 const TOP = 100;
 const GAP = 10;

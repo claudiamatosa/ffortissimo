@@ -209,6 +209,15 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.keyboard.type('e');
     await page.getByRole('button', { name: 'Rename' }).waitFor();
   },
+  'two violins': async (page) => {
+    if (test.info().project.name === 'phone') return screens['no songs'](page);
+    await newSong(page);
+    await page.keyboard.type('cdefga');
+    await page.getByRole('button', { name: 'Add a second violin' }).click();
+    await page.keyboard.type('ec');
+    await page.getByRole('button', { name: 'Mute Violin 1' }).click();
+    await page.getByRole('button', { name: 'Mute Violin 1', pressed: true }).waitFor();
+  },
   ideas: async (page) => {
     if (test.info().project.name === 'phone') return screens['no songs'](page);
     await screens.endings(page);

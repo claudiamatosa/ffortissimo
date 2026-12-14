@@ -1,3 +1,4 @@
+import { partNames } from '@/app/partNames';
 import { useOpenProject } from '@/core/project/projectStore';
 import { type Help, toMusicXml } from '@/core/score/musicxml';
 import { useT } from '@/i18n/useT';
@@ -11,6 +12,6 @@ export function useScoreFile() {
   return {
     /** Without the ending. */
     name: `${fileSlug(title)}-${settings.difficulty.toLowerCase()}`,
-    write: (help?: Help) => toMusicXml(score, title, t('score.part'), help),
+    write: (help?: Help) => toMusicXml(score, title, partNames(t, score), help),
   };
 }

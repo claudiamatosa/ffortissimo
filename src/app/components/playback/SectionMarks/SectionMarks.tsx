@@ -1,3 +1,4 @@
+import { bottomOf } from '@/app/components/score/ScoreView/geometry';
 import type { DrawnMeasure } from '@/app/components/score/ScoreView/useDrawnScore';
 import styles from './SectionMarks.module.css';
 
@@ -15,12 +16,13 @@ interface SectionMarksProps {
 export function SectionMarks({ from, to, measures }: SectionMarksProps) {
   return measures
     .filter((measure) => measure.start < to && measure.end > from)
-    .map(({ start, left, right, top, gap }) => (
+    .map((measure) => ({ ...measure, bottom: bottomOf(measure) }))
+    .map(({ start, left, right, top, gap, bottom }) => (
       <span
         key={start}
         className={styles.sectionMark}
         data-testid="section-mark"
-        style={{ left, width: right - left, top: top - MARGIN * gap, height: (4 + 2 * MARGIN) * gap }}
+        style={{ left, width: right - left, top: top - MARGIN * gap, height: bottom - top + 2 * MARGIN * gap }}
       />
     ));
 }

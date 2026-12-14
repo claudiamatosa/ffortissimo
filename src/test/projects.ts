@@ -1,4 +1,5 @@
-import { newSong } from '@/core/project/newSong';
+import { recordPage } from '@/core/project/history';
+import { newSong, withOwnTime } from '@/core/project/newSong';
 import type { OpenProject } from '@/core/project/projectStore';
 import type { Project } from '@/core/project/types';
 import { toMusicXml } from '@/core/score/musicxml';
@@ -119,4 +120,12 @@ export function withTriplet(open = sampleOpen()): OpenProject {
     (a, b) => a.start - b.start,
   );
   return { ...open, score: { ...score, notes, tuplets: [{ start, end: start + 960, actual: 3, normal: 2 }] } };
+}
+
+/** A song that is written here for two violins: C5, D5 and E5 over C4 and E4, in quarter notes. */
+export function duetSong(over: Partial<Project> = {}): Project {
+  const line = (pitches: number[]) => pitches.map((midi, i) => ({ start: i * 960, length: 960, midi }));
+  const song = newSong('Duet');
+  const score = { ...song.sheet!, notes: line([72, 74, 76]), other: { violin: 2 as const, notes: line([60, 64]) } };
+  return withOwnTime({ ...song, id: 'winter', edits: { Beginner: recordPage(undefined, score) }, ...over });
 }

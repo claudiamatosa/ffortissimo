@@ -1,10 +1,12 @@
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { EndingMark } from '@/app/components/editor/EndingMark/EndingMark';
 import { LENGTHS } from '@/app/components/editor/lengths';
 import { ScoreDraft } from '@/app/components/editor/ScoreDraft/ScoreDraft';
 import { SpanHandle } from '@/app/components/editor/SpanHandle/SpanHandle';
 import { useItemText } from '@/app/components/editor/useItemText';
 import { type ScoreEditor, stepFor } from '@/app/components/editor/useScoreEditor';
+import type { Violins } from '@/app/components/editor/useViolins';
+import { ViolinNames } from '@/app/components/editor/ViolinNames/ViolinNames';
 import { VoiceLines } from '@/app/components/editor/VoiceLines/VoiceLines';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
@@ -12,6 +14,8 @@ import { SectionPegs } from '@/app/components/playback/SectionPegs/SectionPegs';
 import { PencilLayer } from '@/app/components/score/PencilLayer/PencilLayer';
 import {
   anchorAt,
+  anchorsOfBoth,
+  isOnOther,
   measureAt,
   measureOf,
   type Point,
@@ -30,7 +34,8 @@ import { endOf } from '@/core/score/items';
 import type { Section } from '@/core/score/section';
 import { shiftPitch, staffPlace } from '@/core/score/spelling';
 import { STRINGS } from '@/core/score/strings';
-import type { Finger, Score, Span } from '@/core/score/types';
+import type { Finger, Score, Span, Violin } from '@/core/score/types';
+import { openViolin } from '@/core/score/violins';
 import { MIDDLE_LINE } from '@/core/score/write';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
@@ -52,8 +57,10 @@ interface EditableScoreProps {
   focused?: boolean;
   /** What is being recorded, in place of the song. Nothing can be changed by hand until it is written. */
   preview?: { score: Score; musicXml: string };
-  /** What was sung, to draw over the notes. */
-  voice?: VoicePoint[][];
+  /** What was sung, to draw over the notes of each violin. */
+  voice?: Record<Violin, VoicePoint[][]>;
+  /** In a song with two, pressing the staff of the other one opens it. */
+  violins?: Violins;
   /** Where other endings begin, and which one this is. */
   ending?: { at: number; name: string };
   /** To write on the music. */
@@ -90,21 +97,25 @@ export function EditableScore({
   onSection,
   preview,
   voice,
+  violins,
   ending,
   pencil,
   focused,
 }: EditableScoreProps) {
   const t = useT();
   const text = useItemText();
-  const { project, ...open } = useOpenProject();
-  const { score, musicXml } = preview ?? open;
+  const { project, ...song } = useOpenProject();
+  const { score, musicXml } = preview ?? song;
   const isLocked = Boolean(preview);
-  const { host, drawn } = useDrawnScore(musicXml, { zoom, everyBar: true });
+  const open = openViolin(score);
+  const { host, drawn, beside, both } = useDrawnScore(musicXml, { zoom, everyBar: true, violin: open });
   const { item, note, draft } = editor;
   const canvas = useRef<HTMLDivElement>(null);
   const press = useRef<Press>(undefined);
   const [drag, setDrag] = useState<Drag>();
   const anchors = useAnchors(drawn, canvas);
+  const besideAnchors = useAnchors(beside, canvas);
+  const beats = useMemo(() => anchorsOfBoth(both, anchors, besideAnchors), [both, anchors, besideAnchors]);
 
   const selectedStart = item?.start;
   const selectedEnd = item && endOf(item);
@@ -121,13 +132,17 @@ export function EditableScore({
 
   const isSounding = (i: DrawnItem) => playing !== undefined && !i.isRest && i.start <= playing && playing < i.end;
   const sounding = drawn.items.find(isSounding);
+  const soundingBeside = beside.items.find(isSounding);
   useEffect(() => {
-    if (!sounding) return;
-    const clear = highlight(sounding.element, 'current');
-    const line = measureOf(drawn, sounding.start);
-    if (line) keepInView(sounding.element, canvas.current!, line);
-    return clear;
-  }, [sounding, drawn]);
+    const first = sounding ?? soundingBeside;
+    if (!first) return;
+    const clear = [sounding, soundingBeside].map((i) => i && highlight(i.element, 'current'));
+    const line = measureOf({ measures: both }, first.start);
+    if (line) keepInView(first.element, canvas.current!, line);
+    return () => {
+      for (const undo of clear) undo?.();
+    };
+  }, [sounding, soundingBeside, both]);
 
   // While recording, the measure has no notes yet, but the line it is on has to be seen.
   const recorded = isLocked && playing !== undefined ? drawn.measures.findLast((m) => m.start <= playing) : undefined;
@@ -158,24 +173,27 @@ export function EditableScore({
     const origin = canvas.current!.getBoundingClientRect();
     return { x: event.clientX - origin.left, y: event.clientY - origin.top };
   };
-  const aimDraft = (point: Point) => {
-    const measure = measureAt(drawn, point);
+  const aimDraft = (point: Point, staff = drawn, places = anchors) => {
+    const measure = measureAt(staff, point);
     if (!draft || !measure) return;
     const step = stepFor({ start: 0, length: draft.length });
-    editor.moveDraft({ start: positionAt(measure, anchors, point.x, step), place: placeAt(measure, point.y) });
+    editor.moveDraft({ start: positionAt(measure, places, point.x, step), place: placeAt(measure, point.y) });
   };
 
   const onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0 || isLocked) return;
     const from = pointOf(event);
+    const isOther = violins !== undefined && isOnOther(drawn, beside, from);
+    const [staff, places] = isOther ? [beside, besideAnchors] : [drawn, anchors];
+    if (isOther) violins.goToOther();
     if (draft) {
       press.current = { from, canDrag: false, moved: false };
-      return aimDraft(from);
+      return aimDraft(from, staff, places);
     }
-    const measure = measureAt(drawn, from);
-    const start = measure && anchorAt(measure, anchors, from.x)?.start;
+    const measure = measureAt(staff, from);
+    const start = measure && anchorAt(measure, places, from.x)?.start;
     const isSelected =
-      start !== undefined && selectedStart !== undefined && start >= selectedStart && start < selectedEnd!;
+      !isOther && start !== undefined && selectedStart !== undefined && start >= selectedStart && start < selectedEnd!;
     // A finger on the score usually means scrolling, so touch drags only what is already selected.
     const canDrag = start !== undefined && (isSelected || event.pointerType !== 'touch');
     if (canDrag && !isSelected) editor.select(start);
@@ -184,7 +202,8 @@ export function EditableScore({
 
   const onPointerMove = (event: PointerEvent) => {
     const point = pointOf(event);
-    if (draft) return aimDraft(point);
+    // Over the other staff it stays where it is, until that one is opened.
+    if (draft) return isOnOther(drawn, beside, point) ? undefined : aimDraft(point);
     const { current } = press;
     if (!current) return;
     const by = { x: point.x - current.from.x, y: point.y - current.from.y };
@@ -301,12 +320,14 @@ export function EditableScore({
     if (measure) move(positionAt(measure, anchors, point.x, 1));
   };
 
+  const own = { measures: drawn.measures, anchors };
+  const other = { measures: beside.measures, anchors: besideAnchors };
   const selected = anchors.find((a) => a.start === selectedStart);
   const spans = Object.entries(note?.spans ?? {}) as [Span, number][];
   const dragged = note && drag && (drag.steps ? shiftPitch(note, drag.steps, score.key.fifths) : note);
 
   return (
-    <div className={styles.paper}>
+    <div className={cx(styles.paper, score.other && styles.duet)}>
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: an application handles its own input. */}
       <div
         ref={canvas}
@@ -325,9 +346,17 @@ export function EditableScore({
       >
         <div ref={host} className={scoreStyles.view} data-testid="score-view" aria-hidden="true" />
         {voice && !isLocked && (
-          <VoiceLines lines={voice} measures={drawn.measures} anchors={anchors} fifths={score.key.fifths} />
+          <VoiceLines lines={voice[open]} measures={drawn.measures} anchors={anchors} fifths={score.key.fifths} />
         )}
-        {ending && <EndingMark {...ending} measures={drawn.measures} />}
+        {voice && !isLocked && score.other && (
+          <VoiceLines
+            lines={voice[score.other.violin]}
+            measures={beside.measures}
+            anchors={besideAnchors}
+            fifths={score.key.fifths}
+          />
+        )}
+        {ending && <EndingMark {...ending} measures={both} />}
         {selected && !draft && (
           <span
             className={styles.grip}
@@ -342,10 +371,10 @@ export function EditableScore({
             {text.pitch(dragged.midi, dragged.alter)}
           </strong>
         )}
-        {marked && <SectionMarks {...marked} measures={drawn.measures} />}
-        {marked && onSection && <SectionPegs {...marked} measures={drawn.measures} onChange={onSection} />}
+        {marked && <SectionMarks {...marked} measures={both} />}
+        {marked && onSection && <SectionPegs {...marked} measures={both} onChange={onSection} />}
         {beatMarker && playing !== undefined && (
-          <BeatMarker position={playing} measures={drawn.measures} anchors={anchors} beat={beatAt(score, playing)} />
+          <BeatMarker position={playing} measures={both} anchors={beats} beat={beatAt(score, playing)} />
         )}
         {draft && <ScoreDraft draft={draft} measures={drawn.measures} anchors={anchors} />}
         {!drag &&
@@ -369,7 +398,8 @@ export function EditableScore({
           />
         )}
       </div>
-      <PencilLayer measures={drawn.measures} anchors={anchors} pencil={pencil} />
+      <PencilLayer {...(open === 1 ? own : other)} second={score.other && (open === 1 ? other : own)} pencil={pencil} />
+      {violins && score.other && <ViolinNames violins={violins} measures={both} locked={isLocked} />}
       <p className={shared.visuallyHidden} aria-live="polite">
         {item && text.describe(item)}
       </p>

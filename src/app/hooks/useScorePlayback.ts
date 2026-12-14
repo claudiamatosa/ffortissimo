@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { lazyTrack, type Playable, type Track } from '@/core/audio/player';
+import type { VoiceTracks } from '@/app/components/editor/useVoice';
+import { lazyTrack, type Playable } from '@/core/audio/player';
 import { renderMetronome, renderViolin } from '@/core/audio/render';
 import { toneStrength, VOLUMES } from '@/core/audio/sound';
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
 import { usePlayback } from '@/core/audio/usePlayback';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { barStart, clickLength, measureAt, meterAt } from '@/core/score/bars';
+import type { TimedNote } from '@/core/score/performance';
 import { type Section, sectionTimes } from '@/core/score/section';
+import type { Violin } from '@/core/score/types';
 import { useT } from '@/i18n/useT';
 import { useSettled } from './useSettled';
 
@@ -36,7 +39,7 @@ const stereoTrack = (recording: () => Stereo) =>
   });
 
 /** Plays the violin part with the chosen accompaniment, and in Compose with what was sung, says where in the score it is, and remembers the place. */
-export function useScorePlayback({ voice }: { voice?: Track } = {}) {
+export function useScorePlayback({ voices }: { voices?: VoiceTracks } = {}) {
   const t = useT();
   const { changeSettings } = useProjectStore();
   const { project, score, performance, tracks } = useOpenProject();
@@ -52,7 +55,7 @@ export function useScorePlayback({ voice }: { voice?: Track } = {}) {
   };
   const isSection = kind === 'section';
 
-  const { notes, clicks, duration, writtenAt, timeOf } = performance;
+  const { notes, other, clicks, duration, writtenAt, timeOf } = performance;
   // Songs from sheet music have no original, and no backing without a piano part. Which there are is read from the
   // song: reading a track makes its copy, which waits until it is heard.
   const hasOriginal = Boolean(project.original);
@@ -64,26 +67,36 @@ export function useScorePlayback({ voice }: { voice?: Track } = {}) {
     }),
     [tracks, hasOriginal, hasBacking],
   );
-  const playable = useMemo(
-    (): Record<string, Playable> => ({
-      violin: (speed) => {
-        const timed = notes.map((note) => ({ ...note, start: note.start / speed, end: note.end / speed }));
+  const playable = useMemo((): Record<string, Playable> => {
+    const violin =
+      (line: TimedNote[]): Playable =>
+      (speed) => {
+        const timed = line.map((note) => ({ ...note, start: note.start / speed, end: note.end / speed }));
         return { channels: [renderViolin(timed, duration / speed, PRACTICE_RATE)], sampleRate: PRACTICE_RATE };
-      },
+      };
+    return {
+      violin: violin(notes),
+      // It is loaded when it is first heard, so songs with one violin take no more memory.
+      ...(other && { second: violin(other) }),
       metronome: (speed) => {
         const timed = clicks.map((click) => ({ ...click, time: click.time / speed }));
         return { channels: [renderMetronome(timed, duration / speed, PRACTICE_RATE)], sampleRate: PRACTICE_RATE };
       },
       ...recordings,
-      ...(voice && { voice }),
-    }),
-    [notes, clicks, duration, recordings, voice],
-  );
+      ...voices,
+    };
+  }, [notes, other, clicks, duration, recordings, voices]);
+  const { muted = [], voice: isVoiceHeard = true } = project.settings;
+  /** A muted violin is silent together with what was recorded for it. */
+  const isHeard = (violin: Violin) => !other || !muted.includes(violin);
+  const voiceLevel = isVoiceHeard ? volumes.voice / 100 : 0;
   const levels = {
-    violin: volumes.violin / 100,
+    violin: isHeard(1) ? volumes.violin / 100 : 0,
+    second: isHeard(2) ? volumes.second / 100 : 0,
     original: accompaniment.startsWith('original') ? volumes.recording / 100 : 0,
     backing: accompaniment.startsWith('backing') ? volumes.recording / 100 : 0,
-    voice: project.settings.voice === false ? 0 : volumes.voice / 100,
+    voice: isHeard(1) ? voiceLevel : 0,
+    secondVoice: isHeard(2) ? voiceLevel : 0,
     metronome: accompaniment.endsWith('metronome') ? volumes.metronome / 100 : 0,
   };
   // A section after the end of the recording can't be heard, so then everything repeats.
@@ -93,7 +106,7 @@ export function useScorePlayback({ voice }: { voice?: Track } = {}) {
     startAt: Math.min(savedPosition, duration),
     speed,
     loop,
-    tones: { violin: toneStrength(tone) },
+    tones: { violin: toneStrength(tone), second: toneStrength(tone) },
   });
 
   const { playing, position, seek } = playback;

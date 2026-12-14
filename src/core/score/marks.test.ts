@@ -204,3 +204,14 @@ test('moves marks with their measures, and lets go of those without one', () => 
     },
   ]);
 });
+
+test('belongs to the violin it is written on, and is only drawn on that staff', () => {
+  const second = WIDE.map((row) => ({ ...row, top: row.top + 100, violin: 2 as const }));
+  const both = WIDE.flatMap((row, i) => [row, second[i]]);
+  const words = wordsAt({ x: 100, y: 220 }, 'soft', both, 'red')!;
+  expect(words).toMatchObject({ violin: 2, at: Q });
+  expect(drawMark(words, both, 500)!.words).toMatchObject({ y: 220 });
+  expect(drawMark(words, WIDE, 500)).toBeUndefined();
+  expect(wordsAt({ x: 100, y: 120 }, 'soft', both, 'red')).not.toHaveProperty('violin');
+  expect(markFrom([ring(85, 215, 190, 250)], both, 'red')).toMatchObject({ kind: 'over', violin: 2 });
+});

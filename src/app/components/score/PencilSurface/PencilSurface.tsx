@@ -16,6 +16,7 @@ import {
   wordSize,
   wordsAt,
 } from '@/core/score/marks';
+import { isOf, openViolin } from '@/core/score/violins';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
@@ -151,7 +152,9 @@ export function PencilSurface({ pencil, rows, drawn }: PencilSurfaceProps) {
     const at = now === undefined ? -1 : list.indexOf(now);
     return list[at < 0 ? (by > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, at + by))];
   };
-  const rowOf = (at: number) => rows.find((row) => row.start <= at && at < row.end);
+  /** The arrow keys go along the open violin. */
+  const open = rows.filter(isOf(openViolin(score)));
+  const rowOf = (at: number) => open.find((row) => row.start <= at && at < row.end);
   const show = (at: number) => {
     const row = rowOf(at);
     const viewport = surface.current!.closest('[data-score-viewport]');
@@ -175,7 +178,7 @@ export function PencilSurface({ pencil, rows, drawn }: PencilSurfaceProps) {
       if (found) show(startOf(found));
     } else if (by) {
       const at = next(
-        rows.flatMap((row) => row.notes.map((n) => n.start)),
+        open.flatMap((row) => row.notes.map((n) => n.start)),
         note,
         by,
       );

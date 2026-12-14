@@ -42,8 +42,9 @@ export const isOf =
     (item.violin ?? 1) === violin;
 
 /** The same thing for another violin. */
-export function forViolin<T extends OfViolin>({ violin: _, ...item }: T, violin: Violin): T {
-  return { ...item, ...(violin === 2 && { violin }) } as T;
+export function forViolin<T extends OfViolin>(item: T, violin: Violin): T {
+  const { violin: _, ...rest } = item;
+  return { ...rest, ...(violin === 2 && { violin }) } as T;
 }
 
 /** Changes the notes of both violins in the same way. What they share comes from the open one. */

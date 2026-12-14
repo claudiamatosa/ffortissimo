@@ -1,4 +1,6 @@
 import type { StaffRow } from '@/core/score/marks';
+import type { Violin } from '@/core/score/types';
+import { forViolin } from '@/core/score/violins';
 import type { DrawnAnchor } from './useAnchors';
 import type { DrawnMeasure, DrawnScore } from './useDrawnScore';
 
@@ -24,11 +26,35 @@ const CLOSE_ENOUGH = 18;
 export const measureOf = ({ measures }: Pick<DrawnScore, 'measures'>, position: number) =>
   measures.find((m) => m.start <= position && position < m.end);
 
+/** The bottom line of a staff, or of the one below where both count as one. */
+export const bottomOf = ({ top, gap, bottom = top + 4 * gap }: Pick<DrawnMeasure, 'top' | 'gap' | 'bottom'>) => bottom;
+
+const fromMiddle = (m: DrawnMeasure, y: number) => Math.abs(y - (m.top + bottomOf(m)) / 2);
+
 export function measureAt({ measures }: Pick<DrawnScore, 'measures'>, { x, y }: Point) {
-  const rows = measures.filter((m) => y > m.top - REACH * m.gap && y < m.top + (4 + REACH) * m.gap);
-  const middle = (m: DrawnMeasure) => Math.abs(y - m.top - 2 * m.gap);
+  const rows = measures.filter((m) => y > m.top - REACH * m.gap && y < bottomOf(m) + REACH * m.gap);
+  const middle = (m: DrawnMeasure) => fromMiddle(m, y);
   const nearest = Math.min(...rows.map(middle));
   return rows.find((m) => middle(m) === nearest && x >= m.left && x <= m.right);
+}
+
+/** Whether a point is nearer to the second of two staves than to the first. Between them, the nearest one counts. */
+export function isOnOther(own: Pick<DrawnScore, 'measures'>, other: Pick<DrawnScore, 'measures'>, point: Point) {
+  const there = measureAt(other, point);
+  const here = measureAt(own, point);
+  return Boolean(there) && (!here || fromMiddle(there!, point.y) < fromMiddle(here, point.y));
+}
+
+/**
+ * Where the beats of both violins are: for each measure, from the one with notes there, as a rest for a whole measure
+ * is in the middle of it.
+ */
+export function anchorsOfBoth(measures: DrawnMeasure[], own: Anchor[], other: Anchor[]) {
+  if (!other.length) return own;
+  return measures.flatMap((measure) => {
+    const here = inside(measure, own);
+    return here.some((a) => !a.isRest) ? here : inside(measure, other);
+  });
 }
 
 /** The line or space at a height, counted as in staffPlace. */
@@ -82,13 +108,13 @@ export function xOf(measure: DrawnMeasure, anchors: Anchor[], position: number) 
   return from.x + ((position - from.start) / (to.start - from.start)) * (to.x - from.x);
 }
 
-/** Lines of music, with everything drawn on each, to attach pencil marks to. */
-export function rowsOf(measures: DrawnMeasure[], anchors: DrawnAnchor[]): StaffRow[] {
+/** Lines of music of one violin, with everything drawn on each, to attach pencil marks to. */
+export function rowsOf(measures: DrawnMeasure[], anchors: DrawnAnchor[], violin: Violin = 1): StaffRow[] {
   const rows: StaffRow[] = [];
   for (const { start, end, left, right, top, gap } of measures) {
     const last = rows.at(-1);
     if (last?.top === top) Object.assign(last, { end, right });
-    else rows.push({ start, end, left, right, top, gap, notes: [] });
+    else rows.push(forViolin<StaffRow>({ start, end, left, right, top, gap, notes: [] }, violin));
   }
   for (const { start, x, top, bottom } of [...anchors].sort((a, b) => a.start - b.start)) {
     const notes = rows.find((row) => row.start <= start && start < row.end)?.notes;

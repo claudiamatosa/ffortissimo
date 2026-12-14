@@ -1,0 +1,41 @@
+.violin {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.name,
+.mute {
+  min-height: 32px;
+  padding: 0 var(--space-6);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-8);
+  background: var(--surface-paper);
+  font: var(--type-label-small);
+  color: var(--text-primary);
+}
+
+.name:hover,
+.mute:hover {
+  background: var(--surface-selected);
+}
+
+.violin .open {
+  border-color: transparent;
+  background: var(--surface-panel);
+  color: var(--text-on-dark);
+}
+
+.violin .muted {
+  border-color: transparent;
+  background: var(--action-switch-on);
+}
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .name,
+  .mute {
+    min-height: 44px;
+  }
+}

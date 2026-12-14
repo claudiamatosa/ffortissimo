@@ -6,8 +6,16 @@ import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { readVoice } from '@/core/project/takes';
 import type { VoicePiece } from '@/core/recording/pieces';
 import { linesOf, mixVoice, tracePitch, type VoicePoint } from '@/core/recording/voice';
+import type { Violin } from '@/core/score/types';
+import { isOf } from '@/core/score/violins';
 
 const NONE: VoicePiece[] = [];
+
+/** What was recorded for the first violin, and for the second. */
+export interface VoiceTracks {
+  voice?: Track;
+  secondVoice?: Track;
+}
 
 interface Heard {
   sound: Float32Array;
@@ -18,10 +26,10 @@ interface Heard {
 export interface Voice {
   /** Something in this version of the score was recorded, and the sound is kept. */
   isThere: boolean;
-  /** To play with the violin. Only worked out once it is heard. */
-  track?: Track;
-  /** To draw over the music. */
-  lines: VoicePoint[][];
+  /** To play with each violin. Only worked out once it is heard. */
+  tracks: VoiceTracks;
+  /** To draw over the staff of each violin. */
+  lines: Record<Violin, VoicePoint[][]>;
 }
 
 /** What was recorded in the open song, as one sound and as lines over the music. Only Compose wants it. */
@@ -60,23 +68,28 @@ export function useVoice(isWanted: boolean): Voice {
   const ready = names.filter((id) => heard[id]).join();
   const cutKey = JSON.stringify(cuts);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new track stops what is playing, so only for a new sound.
-  const track = useMemo(() => {
-    if (!ready) return undefined;
-    return lazyTrack(SAMPLE_RATE, () => {
-      const sounds = Object.fromEntries(Object.entries(heard).map(([id, { sound }]) => [id, sound]));
-      const mixed = mixVoice(pieces, takes, sounds, bpm, project.duration);
-      return [cuts.length > 1 ? arrangeSide(mixed, cuts, duration) : mixed];
-    });
+  const tracks = useMemo((): VoiceTracks => {
+    const trackOf = (violin: Violin) => {
+      const own = pieces.filter(isOf(violin));
+      if (!own.some((piece) => heard[piece.take])) return undefined;
+      return lazyTrack(SAMPLE_RATE, () => {
+        const sounds = Object.fromEntries(Object.entries(heard).map(([id, { sound }]) => [id, sound]));
+        const mixed = mixVoice(own, takes, sounds, bpm, project.duration);
+        return [cuts.length > 1 ? arrangeSide(mixed, cuts, duration) : mixed];
+      });
+    };
+    const [voice, secondVoice] = [trackOf(1), trackOf(2)];
+    return { ...(voice && { voice }), ...(secondVoice && { secondVoice }) };
   }, [ready, pieces, bpm, project.duration, duration, cutKey]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: what was heard only grows by what is ready.
-  const lines = useMemo(
-    () =>
-      pieces.flatMap((piece) => {
+  const lines = useMemo(() => {
+    const linesFor = (violin: Violin) =>
+      pieces.filter(isOf(violin)).flatMap((piece) => {
         const take = takes.find((t) => t.id === piece.take);
         const trace = heard[piece.take]?.trace;
         return take && trace ? linesOf(piece, take, trace) : [];
-      }),
-    [ready, pieces, project.takes],
-  );
-  return { isThere: names.length > 0, track, lines };
+      });
+    return { 1: linesFor(1), 2: linesFor(2) };
+  }, [ready, pieces, project.takes]);
+  return { isThere: names.length > 0, tracks, lines };
 }

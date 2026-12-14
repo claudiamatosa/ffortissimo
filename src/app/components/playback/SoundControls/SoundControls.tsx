@@ -14,7 +14,7 @@ export function SoundControls({ voice = false }: { voice?: boolean }) {
   const t = useT();
   const id = useId();
   const { changeSettings } = useProjectStore();
-  const { project, leavesRecording, fromSheet } = useOpenProject();
+  const { project, score, leavesRecording, fromSheet } = useOpenProject();
   const {
     accompaniment,
     volumes,
@@ -76,7 +76,8 @@ export function SoundControls({ voice = false }: { voice?: boolean }) {
         />
       </div>
       <div className={styles.volumes}>
-        {volume('violin', t('sound.violin'))}
+        {volume('violin', score.other ? t('violins.name', { violin: 1 }) : t('sound.violin'))}
+        {score.other && volume('second', t('violins.name', { violin: 2 }))}
         {recording !== 'none' && volume('recording', t(`track.${recording}`))}
         {voice && isHeard && volume('voice', t('sound.voice'))}
         {metronome && volume('metronome', t('sound.metronome'))}

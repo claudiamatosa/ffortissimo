@@ -5,7 +5,8 @@ import { EditableScore } from './EditableScore';
 
 // Drawing and dragging need positions, which the page's own test and the browser tests provide.
 vi.mock('@/app/components/score/ScoreView/useDrawnScore', () => {
-  const nothing = { host: { current: null }, drawn: { items: [], measures: [] } };
+  const staff = { items: [], measures: [] };
+  const nothing = { host: { current: null }, drawn: staff, beside: staff, both: staff.measures };
   return { useDrawnScore: () => nothing };
 });
 const setUp = () => {

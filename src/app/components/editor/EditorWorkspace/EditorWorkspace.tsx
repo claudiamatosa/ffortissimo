@@ -13,6 +13,7 @@ import { useIdeas } from '@/app/components/editor/useIdeas';
 import { usePanels } from '@/app/components/editor/usePanels';
 import { useRecording } from '@/app/components/editor/useRecording';
 import { useScoreEditor } from '@/app/components/editor/useScoreEditor';
+import { useViolins } from '@/app/components/editor/useViolins';
 import { useVoice } from '@/app/components/editor/useVoice';
 import { ZoomChoice } from '@/app/components/editor/ZoomChoice/ZoomChoice';
 import { SongShell } from '@/app/components/layout/SongShell/SongShell';
@@ -28,8 +29,10 @@ import { useScorePlayback } from '@/app/hooks/useScorePlayback';
 import { useShortcuts } from '@/app/hooks/useShortcuts';
 import { useOpenProject } from '@/core/project/projectStore';
 import { barStart, measureAt } from '@/core/score/bars';
+import { Button } from '@/design-system/components/actions/Button/Button';
 import { RecordButton } from '@/design-system/components/actions/RecordButton/RecordButton';
 import { useT } from '@/i18n/useT';
+import styles from './EditorWorkspace.module.css';
 
 /** How far playback can be from the selected note and still be at it, in ticks. */
 const AT_NOTE = 10;
@@ -53,9 +56,10 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
   const [tab, setTab] = useState<PanelTab>('add');
   const [zoom, setZoom] = useState(1);
   const voice = useVoice(Boolean(composing));
-  const { playback, written, place, repeat, marked, goTo } = useScorePlayback({ voice: voice.track });
+  const { playback, written, place, repeat, marked, goTo } = useScorePlayback({ voices: voice.tracks });
   const { playing } = playback;
   const editor = useScoreEditor({ playing, writing: composing && score.notes.length === 0 });
+  const violins = useViolins(editor);
   const start = editor.item?.start;
 
   // Play starts from what is selected. Choosing something while the music plays doesn't interrupt it.
@@ -103,6 +107,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
     ...(!isRecording && { ' ': playback.toggle, p: pencil.toggle }),
     ...(composing && { r: record }),
     ...(composing && !isRecording && { t: tryAnother }),
+    ...(violins.areTwo && !isRecording && { v: violins.goToOther }),
   });
 
   const recordingText = () => {
@@ -121,6 +126,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
       shortcuts={[
         ...(isRecording ? [] : [{ keys: t('shortcuts.spaceKey'), does: t('shortcuts.play') }]),
         ...(composing ? [{ keys: 'R', does: t('shortcuts.record') }] : []),
+        ...(violins.areTwo && !isRecording ? [{ keys: 'V', does: t('shortcuts.violin') }] : []),
         ...(isRecording
           ? []
           : editor.draft
@@ -209,12 +215,18 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
               : undefined
           }
           voice={project.settings.voiceLine === false ? undefined : voice.lines}
+          violins={violins}
           beatMarker={project.settings.beatMarker}
           marked={marked}
           onSection={repeat.changeSection}
           pencil={pencil}
           focused={composing}
         />
+        {composing && !isRecording && (
+          <Button className={styles.second} onClick={violins.areTwo ? violins.remove : violins.add}>
+            {t(violins.areTwo ? 'violins.remove' : 'violins.add')}
+          </Button>
+        )}
       </ScoreSheet>
       <SelectedPanel editor={editor} panel={{ ...panels.selected, inert: isRecording }} />
       {recording.phase === 'explaining' && (

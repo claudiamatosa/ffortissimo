@@ -1,6 +1,7 @@
 import type { GraphicalNote, OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { WHOLE } from '@/core/score/ticks';
+import type { Violin } from '@/core/score/types';
 import { drawable } from './drawable';
 
 export interface DrawnItem {
@@ -22,8 +23,11 @@ export interface DrawnMeasure {
   /** The top line of the staff, and the distance between lines. */
   top: number;
   gap: number;
+  /** The bottom line of the staff below, for what covers both staves. */
+  bottom?: number;
 }
 
+/** One staff, on every line of music. */
 export interface DrawnScore {
   items: DrawnItem[];
   measures: DrawnMeasure[];
@@ -35,7 +39,11 @@ interface DrawOptions {
   everyBar?: boolean;
   /** Centre the music when one line does not fill the width. */
   centred?: boolean;
+  /** The violin that is open, in a score with two. */
+  violin?: Violin;
 }
+
+const EMPTY: DrawnScore = { items: [], measures: [] };
 
 /** The library's units, at full size. */
 const PIXELS = 10;
@@ -53,9 +61,12 @@ async function loadLibrary() {
 }
 
 /** Draws the score inside `host`, and again when the notes or the space for them change. */
-export function useDrawnScore(musicXml: string, { zoom = 1, everyBar = false, centred = false }: DrawOptions) {
+export function useDrawnScore(
+  musicXml: string,
+  { zoom = 1, everyBar = false, centred = false, violin = 1 }: DrawOptions,
+) {
   const host = useRef<HTMLDivElement>(null);
-  const [drawn, setDrawn] = useState<DrawnScore>({ items: [], measures: [] });
+  const [staves, setStaves] = useState<DrawnScore[]>([EMPTY]);
   const [width, setWidth] = useState(0);
   const [failure, setFailure] = useState<{ error: unknown }>();
   // Shows the crash page, which starts the app again. A tab left open since an older version needs that.
@@ -96,8 +107,8 @@ export function useDrawnScore(musicXml: string, { zoom = 1, everyBar = false, ce
       osmd.zoom = sizeFor(width) * zoom;
       osmd.render();
       target.style.height = '';
-      const score = readDrawing(osmd);
-      setDrawn(centred ? centre(score, sheet, width) : score);
+      const drawn = readDrawing(osmd);
+      setStaves(centred ? centre(drawn, sheet, width) : drawn);
     })().catch((error) => {
       if (!stale) setFailure({ error });
     });
@@ -106,29 +117,50 @@ export function useDrawnScore(musicXml: string, { zoom = 1, everyBar = false, ce
     };
   }, [musicXml, width, zoom, everyBar, centred]);
 
-  return { host, drawn };
+  const isSecond = violin === 2 && staves.length > 1;
+  const [drawn, beside = EMPTY] = isSecond ? [staves[1], staves[0]] : staves;
+  const both = useMemo(() => joined(staves), [staves]);
+  return {
+    host,
+    /** The open staff. */
+    drawn,
+    /** The other one, which is empty in a score with one violin. */
+    beside,
+    /** The measures of both staves together, for what covers them. */
+    both,
+  };
 }
 
 /** Moves the sheet, and the recorded places with it, so that the space on both sides is the same. */
-function centre(score: DrawnScore, sheet: HTMLElement, width: number): DrawnScore {
-  if (!score.measures.length) return score;
-  const left = Math.min(...score.measures.map((m) => m.left));
-  const right = Math.max(...score.measures.map((m) => m.right));
+function centre(staves: DrawnScore[], sheet: HTMLElement, width: number): DrawnScore[] {
+  const [{ measures }] = staves;
+  if (!measures.length) return staves;
+  const left = Math.min(...measures.map((m) => m.left));
+  const right = Math.max(...measures.map((m) => m.right));
   const by = (width - right - left) / 2;
   sheet.style.transform = `translateX(${by}px)`;
-  const measures = score.measures.map((m) => ({
-    ...m,
-    left: m.left + by,
-    right: m.right + by,
-    inner: m.inner + by,
-  }));
-  return { ...score, measures };
+  const move = (m: DrawnMeasure) => ({ ...m, left: m.left + by, right: m.right + by, inner: m.inner + by });
+  return staves.map((staff) => ({ ...staff, measures: staff.measures.map(move) }));
 }
 
-function readDrawing(osmd: OpenSheetMusicDisplay): DrawnScore {
+/** The measures of the first staff, down to the last line of the second one. */
+function joined([first, second]: DrawnScore[]): DrawnMeasure[] {
+  if (!second) return first.measures;
+  return first.measures.map((measure, i) => {
+    const below = second.measures[i];
+    return below ? { ...measure, bottom: below.top + 4 * below.gap } : measure;
+  });
+}
+
+function readDrawing(osmd: OpenSheetMusicDisplay): DrawnScore[] {
+  const staves = osmd.GraphicSheet.MeasureList[0]?.map((_, staff) => readStaff(osmd, staff)) ?? [];
+  return staves.length ? staves : [EMPTY];
+}
+
+function readStaff(osmd: OpenSheetMusicDisplay, staff: number): DrawnScore {
   const score: DrawnScore = { items: [], measures: [] };
   const gap = PIXELS * osmd.zoom;
-  for (const [measure] of osmd.GraphicSheet.MeasureList) {
+  for (const { [staff]: measure } of osmd.GraphicSheet.MeasureList) {
     if (!measure) continue;
     const { parentSourceMeasure: source, PositionAndShape: shape } = measure;
     const joined = source.multipleRestMeasures || 1;

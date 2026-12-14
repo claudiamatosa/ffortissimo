@@ -1,4 +1,4 @@
-import type { OfViolin } from './violins';
+import { forViolin, isOf, type OfViolin } from './violins';
 
 /** A place on the drawn music, in pixels. */
 export interface Spot {
@@ -27,7 +27,7 @@ export type PencilMark = { id: number; colour: PencilColour } & OfViolin &
   );
 
 /** One line of music as it was drawn, in pixels. */
-export interface StaffRow {
+export interface StaffRow extends OfViolin {
   /** In ticks. */
   start: number;
   end: number;
@@ -123,6 +123,9 @@ function distanceTo(point: Spot, from: Spot, to: Spot) {
   return Math.hypot(point.x - from.x - share * dx, point.y - from.y - share * dy);
 }
 
+/** A mark belongs to the violin it is written on. */
+const markOn = ({ violin }: StaffRow, mark: PencilMark) => forViolin(mark, violin ?? 1);
+
 /** Attaches drawn lines to the music. It has no number until it is kept. */
 export function markFrom(drawn: Spot[][], rows: StaffRow[], colour: PencilColour): PencilMark | undefined {
   const bounds = boundsOf(drawn.flat());
@@ -138,11 +141,11 @@ export function markFrom(drawn: Spot[][], rows: StaffRow[], colour: PencilColour
       const [at, right] = timeAt(row, x);
       return [at, down(y), right];
     };
-    return { id: 0, colour, kind: 'over', lines: lines.map((line) => line.map(timed)) };
+    return markOn(row, { id: 0, colour, kind: 'over', lines: lines.map((line) => line.map(timed)) });
   }
   const note = across.length === 1 ? across[0] : nearest(row, bounds.left);
   const offset = ({ x, y }: Spot): Offset => [round((x - note.x) / row.gap), down(y)];
-  return { id: 0, colour, kind: 'beside', at: note.start, lines: lines.map((line) => line.map(offset)) };
+  return markOn(row, { id: 0, colour, kind: 'beside', at: note.start, lines: lines.map((line) => line.map(offset)) });
 }
 
 /** Marks after measures came or went. Those that moved are new, and those with nothing left go. */
@@ -172,7 +175,7 @@ export function wordsAt(spot: Spot, text: string, rows: StaffRow[], colour: Penc
   if (!row) return undefined;
   const note = nearest(row, spot.x);
   const by: Offset = [round((spot.x - note.x) / row.gap), round((spot.y - row.top) / row.gap)];
-  return { id: 0, colour, kind: 'words', at: note.start, by, text };
+  return markOn(row, { id: 0, colour, kind: 'words', at: note.start, by, text });
 }
 
 /** Where words go for a note that was chosen with the keyboard: below the staff and the names of the strings. */
@@ -182,7 +185,8 @@ export const belowNote = (row: StaffRow, at: number): Spot => ({ x: xOf(row, at)
 export const wordSize = ({ gap }: StaffRow) => LETTERS * gap;
 
 /** Where a mark is in the music as it is drawn now, at most `edge` pixels from the left. */
-export function drawMark(mark: PencilMark, rows: StaffRow[], edge: number): DrawnMark | undefined {
+export function drawMark(mark: PencilMark, staves: StaffRow[], edge: number): DrawnMark | undefined {
+  const rows = staves.filter(isOf(mark.violin ?? 1));
   if (mark.kind === 'over') return drawOver(mark.lines, rows);
   const row = rowOf(rows, mark.at);
   if (!row) return undefined;
