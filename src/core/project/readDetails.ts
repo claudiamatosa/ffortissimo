@@ -2,6 +2,7 @@ import { LONGEST_SAVED, MAX_SECONDS } from '@/core/audio/decode';
 import { BRIGHTEST, VOLUMES, type Volumes, WARMEST } from '@/core/audio/sound';
 import { barFinder, totalLength } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
+import type { Offset, PencilColour, PencilMark, TimedPoint } from '@/core/score/marks';
 import { DIFFICULTIES, makeScore } from '@/core/score/score';
 import { FASTEST, SLOWEST } from '@/core/score/tempo';
 import type {
@@ -21,7 +22,7 @@ import type {
   WrittenNote,
   WrittenRest,
 } from '@/core/score/types';
-import type { ScoreHistory } from './history';
+import type { PencilHistory, ScoreHistory, Step } from './history';
 import type { Accompaniment, Project } from './types';
 
 export type Details = Omit<Project, 'id' | 'original' | 'backing'>;
@@ -29,6 +30,13 @@ export type Details = Omit<Project, 'id' | 'original' | 'backing'>;
 const MOST_NOTES = 20_000;
 const MOST_MEASURES = 3000;
 const MOST_STEPS = 1000;
+const MOST_MARKS = 5000;
+const MOST_LINES = 500;
+const MOST_POINTS = 2000;
+/** Further from a note than any page is wide, in staff line gaps. */
+const FURTHEST = 1000;
+const COLOURS: PencilColour[] = ['red', 'blue'];
+const STEPS: Step[] = ['score', 'pencil'];
 /** Grace notes before one note. */
 const MOST_GRACES = 8;
 const LONGEST_NAME = 500;
@@ -116,6 +124,7 @@ export function readDetails(value: unknown): Details {
       ...(settings.beatMarker !== undefined && { beatMarker: settings.beatMarker === true }),
       ...(settings.fingers !== undefined && { fingers: settings.fingers === true }),
       ...(settings.strings !== undefined && { strings: settings.strings === true }),
+      ...(settings.pencil !== undefined && { pencil: settings.pencil === true }),
       ...(settings.volumes !== undefined && { volumes: readVolumes(settings.volumes) }),
       ...(settings.tone !== undefined && { tone: whole(settings.tone, WARMEST, BRIGHTEST) }),
     },
@@ -255,7 +264,64 @@ function readHistory(value: unknown, bars: Pick<Score, 'meters' | 'measures'>): 
     past: list(history.past, MOST_STEPS, readVersion),
     present: readVersion(history.present),
     future: list(history.future, MOST_STEPS, readVersion),
+    ...(history.pencil !== undefined && { pencil: readPencil(history.pencil, length) }),
   };
+}
+
+/** What was written with the pencil. Versions may only list marks that are there. */
+function readPencil(value: unknown, length: number): PencilHistory {
+  const pencil = record(value);
+  const marks = list(pencil.marks, MOST_MARKS, (mark) => readMark(mark, length));
+  const ids = new Set(marks.map((m) => m.id));
+  check(ids.size === marks.length, 'number of a mark');
+  const readIds = (version: unknown) =>
+    list(version, MOST_MARKS, (id) => {
+      check(ids.has(id as number), 'mark');
+      return id as number;
+    });
+  const readSteps = (steps: unknown) => list(steps, 2 * MOST_STEPS, (step) => oneOf(STEPS, step));
+  return {
+    marks,
+    past: list(pencil.past, MOST_STEPS, readIds),
+    present: readIds(pencil.present),
+    future: list(pencil.future, MOST_STEPS, readIds),
+    done: readSteps(pencil.done),
+    undone: readSteps(pencil.undone),
+  };
+}
+
+function readMark(value: unknown, length: number): PencilMark {
+  const mark = record(value);
+  const own = { id: whole(mark.id, 1, 1e9), colour: oneOf(COLOURS, mark.colour) };
+  const away = (distance: unknown) => number(distance, -FURTHEST, FURTHEST);
+  const at = (position: unknown) => whole(position, 0, length);
+  const readOffset = (offset: unknown): Offset => {
+    const [right, down, ...more] = list(offset, 2, away);
+    check(down !== undefined && !more.length, 'point');
+    return [right, down];
+  };
+  const readLines = <T>(readPoint: (point: unknown) => T) =>
+    list(mark.lines, MOST_LINES, (line) => {
+      const points = list(line, MOST_POINTS, readPoint);
+      check(points.length > 0, 'line');
+      return points;
+    });
+  switch (mark.kind) {
+    case 'over':
+      return {
+        ...own,
+        kind: 'over',
+        lines: readLines((point): TimedPoint => {
+          const [time, height, right] = list(point, 3, (n) => n);
+          return [at(time), away(height), away(right)];
+        }),
+      };
+    case 'beside':
+      return { ...own, kind: 'beside', at: at(mark.at), lines: readLines(readOffset) };
+    default:
+      check(mark.kind === 'words', 'kind of mark');
+      return { ...own, kind: 'words', at: at(mark.at), by: readOffset(mark.by), text: text(mark.text) };
+  }
 }
 
 function readPlace(value: unknown, length: number): WrittenRest {

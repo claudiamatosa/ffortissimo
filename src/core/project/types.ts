@@ -17,6 +17,8 @@ export interface PracticeSettings {
   /** Whether finger numbers and string names are on the music. They are, unless these are false. */
   fingers?: boolean;
   strings?: boolean;
+  /** Whether pencil marks are shown. They are, unless this is false. */
+  pencil?: boolean;
   /** How loud each sound is, where that was changed. */
   volumes?: Partial<Volumes>;
   /** How warm (below 0) or bright (above 0) the violin sounds. 0 is the default. */

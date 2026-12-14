@@ -1,7 +1,21 @@
 import { expect, test } from 'vitest';
 import { remove, setLength, setPitch } from '@/core/score/edit';
+import type { PencilMark } from '@/core/score/marks';
 import { sampleOpen } from '@/test/projects';
-import { applyHistory, changeCount, listChanges, record, redo, reset, type ScoreHistory, undo } from './history';
+import {
+  applyHistory,
+  canRedo,
+  canUndo,
+  changeCount,
+  listChanges,
+  marksIn,
+  record,
+  recordMarks,
+  redo,
+  reset,
+  type ScoreHistory,
+  undo,
+} from './history';
 
 const generated = sampleOpen().score;
 const one = remove(generated, generated.notes[0]).score;
@@ -83,4 +97,61 @@ test('counts changes that are too long ago to list', () => {
   const { changes, earlier } = listChanges(generated, history);
   expect(changes.length + earlier).toBe(130);
   expect(changes.every(({ kind }) => kind === 'pitch')).toBe(true);
+});
+
+const mark = (text: string): PencilMark => ({ id: 0, colour: 'red', kind: 'words', at: 0, by: [0, 7], text });
+const written = (history?: ScoreHistory) => marksIn(history).map((m) => m.kind === 'words' && m.text);
+/** Writes another mark after those there are. */
+const write = (history: ScoreHistory | undefined, text: string) =>
+  recordMarks(history, [...marksIn(history), mark(text)]);
+
+test('undoes notes and marks in the order they were made', () => {
+  const all = record(write(record(undefined, one), 'a'), two);
+  expect(changeCount(all)).toBe(2);
+  const first = undo(all);
+  expect([notes(first), written(first)]).toEqual([one.notes, ['a']]);
+  const second = undo(first);
+  expect([notes(second), written(second)]).toEqual([one.notes, []]);
+  const third = undo(second);
+  expect([notes(third), written(third), canUndo(third)]).toEqual([generated.notes, [], false]);
+  expect(undo(third)).toBe(third);
+  expect(redo(redo(redo(third)))).toEqual(all);
+  expect(canRedo(all)).toBe(false);
+});
+
+test('forgets every undone step once something is written or changed', () => {
+  const back = undo(undo(record(write(undefined, 'a'), one)));
+  expect(canRedo(back)).toBe(true);
+  expect(canRedo(write(back, 'b'))).toBe(false);
+  expect(canRedo(record(back, two))).toBe(false);
+});
+
+test('adds lines to the last mark without another step', () => {
+  const letter = write(undefined, 'a');
+  const word = recordMarks(letter, [mark('ab')], true);
+  expect(written(word)).toEqual(['ab']);
+  expect(written(undo(word))).toEqual([]);
+  // The first letter alone can't come back, so it is not kept.
+  expect(word.pencil!.marks).toHaveLength(1);
+});
+
+test('gives a mark a number that no other has, also after rubbing out', () => {
+  const two = write(write(undefined, 'a'), 'b');
+  const rubbed = recordMarks(two, marksIn(two).slice(0, 1));
+  const again = write(rubbed, 'c');
+  expect(written(again)).toEqual(['a', 'c']);
+  expect(written(undo(undo(again)))).toEqual(['a', 'b']);
+});
+
+test('keeps marks when the score is reset', () => {
+  const history = reset(write(record(undefined, one), 'a'));
+  expect([notes(history), written(history)]).toEqual([generated.notes, ['a']]);
+});
+
+test('passes over steps that are too long ago', () => {
+  let history = write(undefined, 'first');
+  for (let i = 0; i < 101; i++) history = record(history, i % 2 ? one : two);
+  for (let i = 0; i < 100; i++) history = undo(history);
+  // The first change to the notes is forgotten, and the mark before it can still go.
+  expect(written(undo(history))).toEqual([]);
 });

@@ -1,3 +1,7 @@
+.paper {
+  position: relative;
+}
+
 .canvas {
   position: relative;
   cursor: default;

@@ -1,0 +1,44 @@
+.surface {
+  position: absolute;
+  inset: 0;
+  /* One finger draws and two scroll, so the browser must leave both alone. */
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.words {
+  position: absolute;
+  translate: 0 -50%;
+  width: 12em;
+  max-width: 100%;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-4);
+  background: var(--surface-paper);
+  font: var(--type-pencil-note);
+}
+
+.typing {
+  cursor: text;
+}
+
+.rubbing {
+  cursor: pointer;
+}
+
+.red {
+  color: var(--pencil-red);
+}
+
+.blue {
+  color: var(--pencil-blue);
+}
+
+/* The note that words will go below. */
+.note {
+  position: absolute;
+  translate: -50%;
+  border: 2px solid var(--action-primary);
+  border-radius: var(--radius-4);
+}

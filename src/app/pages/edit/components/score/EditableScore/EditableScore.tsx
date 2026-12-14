@@ -2,6 +2,7 @@ import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } fr
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
 import { SectionPegs } from '@/app/components/playback/SectionPegs/SectionPegs';
+import { PencilLayer } from '@/app/components/score/PencilLayer/PencilLayer';
 import {
   anchorAt,
   measureAt,
@@ -14,6 +15,7 @@ import { highlight, keepInView } from '@/app/components/score/ScoreView/highligh
 import { useAnchors } from '@/app/components/score/ScoreView/useAnchors';
 import { type DrawnItem, useDrawnScore } from '@/app/components/score/ScoreView/useDrawnScore';
 import scoreStyles from '@/app/components/score/score.module.css';
+import type { Pencil } from '@/app/hooks/usePencil';
 import { ScoreDraft } from '@/app/pages/edit/components/score/ScoreDraft/ScoreDraft';
 import { SpanHandle } from '@/app/pages/edit/components/score/SpanHandle/SpanHandle';
 import { LENGTHS } from '@/app/pages/edit/lengths';
@@ -42,6 +44,8 @@ interface EditableScoreProps {
   marked?: { from: number; to: number };
   /** Changes that part, when its pegs are dragged. */
   onSection?: (section: Section) => void;
+  /** To write on the music. */
+  pencil?: Pencil;
 }
 
 /** A press that may turn into a drag. */
@@ -65,7 +69,15 @@ const STILL = 4;
 const SIDEWAYS = 14;
 
 /** The score, where notes can be chosen, dragged and placed with a pointer or the keyboard. */
-export function EditableScore({ editor, zoom, playing, beatMarker = true, marked, onSection }: EditableScoreProps) {
+export function EditableScore({
+  editor,
+  zoom,
+  playing,
+  beatMarker = true,
+  marked,
+  onSection,
+  pencil,
+}: EditableScoreProps) {
   const t = useT();
   const text = useItemText();
   const { project, score, musicXml } = useOpenProject();
@@ -244,7 +256,7 @@ export function EditableScore({ editor, zoom, playing, beatMarker = true, marked
   const dragged = note && drag && (drag.steps ? shiftPitch(note, drag.steps, score.key.fifths) : note);
 
   return (
-    <div>
+    <div className={styles.paper}>
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: an application handles its own input. */}
       <div
         ref={canvas}
@@ -301,6 +313,7 @@ export function EditableScore({ editor, zoom, playing, beatMarker = true, marked
           />
         )}
       </div>
+      <PencilLayer measures={drawn.measures} anchors={anchors} pencil={pencil} />
       <p className={shared.visuallyHidden} aria-live="polite">
         {item && text.describe(item)}
       </p>

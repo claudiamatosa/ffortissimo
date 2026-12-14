@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { scorePdf } from '@/app/components/export/scorePdf';
 import { useScoreFile } from '@/app/components/export/useScoreFile';
+import { useOpenProject } from '@/core/project/projectStore';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { Dialog } from '@/design-system/components/feedback/Dialog/Dialog';
 import { SwitchList } from '@/design-system/components/forms/SwitchList/SwitchList';
@@ -14,13 +15,16 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
   const { name, write } = useScoreFile();
   const [strings, setStrings] = useState(true);
   const [fingers, setFingers] = useState(true);
+  const { marks } = useOpenProject();
+  const [pencil, setPencil] = useState(true);
   const [state, setState] = useState<'idle' | 'working' | 'failed'>('idle');
   const isWorking = state === 'working';
 
   const save = async () => {
     setState('working');
     try {
-      const pdf = await scorePdf(write({ strings, fingers, stringName: (string) => t('string.name', { string }) }));
+      const music = write({ strings, fingers, stringName: (string) => t('string.name', { string }) });
+      const pdf = await scorePdf(music, pencil ? marks : []);
       download(`${name}.pdf`, pdf);
       onClose();
     } catch {
@@ -38,6 +42,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
             switches={[
               { name: t('help.strings'), on: strings, onChange: setStrings },
               { name: t('help.fingers'), on: fingers, onChange: setFingers },
+              { name: t('help.pencil'), on: pencil, onChange: setPencil },
             ]}
           />
           {state === 'failed' && (

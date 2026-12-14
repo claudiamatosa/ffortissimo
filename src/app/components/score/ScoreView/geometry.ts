@@ -1,3 +1,5 @@
+import type { StaffRow } from '@/core/score/marks';
+import type { DrawnAnchor } from './useAnchors';
 import type { DrawnMeasure, DrawnScore } from './useDrawnScore';
 
 export interface Point {
@@ -78,4 +80,22 @@ export function xOf(measure: DrawnMeasure, anchors: Anchor[], position: number) 
   const from = points[next - 1];
   if (!from) return to.x;
   return from.x + ((position - from.start) / (to.start - from.start)) * (to.x - from.x);
+}
+
+/** Lines of music, with everything drawn on each, to attach pencil marks to. */
+export function rowsOf(measures: DrawnMeasure[], anchors: DrawnAnchor[]): StaffRow[] {
+  const rows: StaffRow[] = [];
+  for (const { start, end, left, right, top, gap } of measures) {
+    const last = rows.at(-1);
+    if (last?.top === top) Object.assign(last, { end, right });
+    else rows.push({ start, end, left, right, top, gap, notes: [] });
+  }
+  for (const { start, x, top, bottom } of [...anchors].sort((a, b) => a.start - b.start)) {
+    const notes = rows.find((row) => row.start <= start && start < row.end)?.notes;
+    // Places in time are found between neighbours, so each has to be further along than the one before.
+    const before = notes?.at(-1);
+    if (notes && !(before && (before.start === start || before.x >= x)))
+      notes.push({ start, x, y: (top + bottom) / 2 });
+  }
+  return rows;
 }

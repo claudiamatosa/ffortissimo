@@ -1,4 +1,6 @@
 import { drawable } from '@/app/components/score/ScoreView/drawable';
+import type { PencilMark } from '@/core/score/marks';
+import { rowsOn, typeOn, writeOn } from './pencilOnPaper';
 
 const A4 = { width: 210, height: 297 };
 
@@ -8,7 +10,7 @@ function inPixels(page: SVGElement) {
     text.setAttribute('font-size', `${(Number.parseFloat(text.getAttribute('font-size')!) * 4) / 3}px`);
 }
 
-export async function scorePdf(musicXml: string): Promise<Blob> {
+export async function scorePdf(musicXml: string, marks: PencilMark[] = []): Promise<Blob> {
   const [{ OpenSheetMusicDisplay }, { jsPDF }] = await Promise.all([
     import('opensheetmusicdisplay'),
     import('jspdf'),
@@ -34,7 +36,9 @@ export async function scorePdf(musicXml: string): Promise<Blob> {
     for (const [i, page] of [...sheet.querySelectorAll('svg')].entries()) {
       if (i) pdf.addPage();
       inPixels(page);
+      const words = marks.length ? writeOn(page, marks, rowsOn(osmd.GraphicSheet.MusicPages[i])) : [];
       await pdf.svg(page, { x: 0, y: 0, ...A4 });
+      for (const typed of words) await typeOn(pdf, typed, A4.width / page.viewBox.baseVal.width);
     }
     return pdf.output('blob');
   } finally {

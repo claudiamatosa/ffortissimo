@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { staffPlace } from '@/core/score/spelling';
-import { anchorAt, heightOf, measureAt, placeAt, positionAt, xOf } from './geometry';
+import { anchorAt, heightOf, measureAt, placeAt, positionAt, rowsOf, xOf } from './geometry';
 
 const bar = (start: number, left: number, top: number) => ({
   start,
@@ -64,4 +64,18 @@ test('spreads the beats of an empty bar evenly, wherever its rest is drawn', () 
   expect([0, 4, 8, 12, 16].map((p) => xOf(empty, rest, p))).toEqual([50, 90, 130, 170, 210]);
   expect([45, 95, 130, 168, 199].map((x) => positionAt(empty, rest, x, 4))).toEqual([0, 4, 8, 12, 12]);
   expect(xOf(empty, [], 8)).toBe(130);
+});
+
+test('joins the bars on each line of music, with the notes on it', () => {
+  const placed = [...anchors, { start: 16, x: 250 }, { start: 32, x: 40 }].map((a) => ({
+    ...a,
+    top: 100,
+    bottom: 120,
+  }));
+  const rows = rowsOf(measures, placed);
+  expect(rows.map(({ start, end, left, right, notes }) => [start, end, left, right, notes.length])).toEqual([
+    [0, 32, 0, 400, 4],
+    [32, 48, 0, 200, 1],
+  ]);
+  expect(rows[0].notes[1]).toEqual({ start: 8, x: 100, y: 110 });
 });

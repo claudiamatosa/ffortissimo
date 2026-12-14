@@ -2,7 +2,9 @@ import { type MouseEvent, useEffect, useEffectEvent, useRef } from 'react';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
 import { SectionPegs } from '@/app/components/playback/SectionPegs/SectionPegs';
+import { PencilLayer } from '@/app/components/score/PencilLayer/PencilLayer';
 import scoreStyles from '@/app/components/score/score.module.css';
+import type { Pencil } from '@/app/hooks/usePencil';
 import type { Section } from '@/core/score/section';
 import { cx } from '@/shared/cx';
 import { anchorAt, measureAt, measureOf } from './geometry';
@@ -35,6 +37,8 @@ interface ScoreViewProps {
   onSection?: (section: Section) => void;
   /** Pressing a note chooses it: where it starts, in ticks. The keyboard needs another way. */
   onChoose?: (start: number) => void;
+  /** What is written with the pencil: to read, or to write more where the pencil is given. */
+  pencil?: Pencil | 'read';
 }
 
 export function ScoreView({
@@ -51,6 +55,7 @@ export function ScoreView({
   marked,
   onSection,
   onChoose,
+  pencil,
 }: ScoreViewProps) {
   const { host, drawn } = useDrawnScore(musicXml, { firstBar, lastBar, zoom, centred, expectHeight });
   const canvas = useRef<HTMLDivElement>(null);
@@ -84,7 +89,7 @@ export function ScoreView({
     if (note) onChoose?.(note.start);
   };
 
-  return (
+  const music = (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the area around it, which has focus, handles the arrow keys.
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: as above.
     <div
@@ -100,6 +105,13 @@ export function ScoreView({
       )}
       {marked && <SectionMarks {...marked} measures={drawn.measures} />}
       {marked && onSection && <SectionPegs {...marked} measures={drawn.measures} onChange={onSection} />}
+    </div>
+  );
+  if (!pencil) return music;
+  return (
+    <div className={styles.paper}>
+      {music}
+      <PencilLayer measures={drawn.measures} anchors={anchors} pencil={pencil === 'read' ? undefined : pencil} />
     </div>
   );
 }

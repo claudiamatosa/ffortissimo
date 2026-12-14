@@ -17,10 +17,14 @@ import { isCopied, outdated, withCopy } from '@/core/project/copy';
 import { WORTH_RETRYING } from '@/core/project/failures';
 import {
   applyHistory,
+  canRedo,
+  canUndo,
   changeCount,
   listChanges,
+  marksIn,
   NO_HISTORY,
   record,
+  recordMarks,
   redo,
   reset,
   type ScoreHistory,
@@ -323,6 +327,7 @@ export function ProjectProvider({
     },
     changeSettings: (settings) => setProject((p) => p && { ...p, settings: { ...p.settings, ...settings } }),
     changeScore: (score) => changeHistory((history) => record(history, score)),
+    changeMarks: (marks, sameStep) => changeHistory((history) => recordMarks(history, marks, sameStep)),
     undo: () => changeHistory(undo),
     redo: () => changeHistory(redo),
     resetScore: () => changeHistory(reset),
@@ -365,6 +370,9 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
     [asWritten, melody, grid, difficulty],
   );
   const history = difficulty && project?.edits?.[difficulty];
+  // Also null without any history, so that the first pencil mark changes nothing here.
+  const version = history?.present ?? null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the notes, so that writing with the pencil doesn't stop playback.
   const written = useMemo(() => {
     if (!generated || !grid) return undefined;
     const score = applyHistory(generated, history);
@@ -373,7 +381,8 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
       performance: perform(score, grid, duration, followScore),
       leavesRecording: leavesRecording(score),
     };
-  }, [generated, history, grid, duration, followScore]);
+  }, [generated, version, grid, duration, followScore]);
+  const marks = useMemo(() => marksIn(history), [history]);
   // Apart from the rest, so that renaming a song does not stop playback.
   const score = written?.score;
   const { fingers = true, strings = true } = project?.settings ?? {};
@@ -401,8 +410,9 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
       fromSheet: Boolean(project.sheet),
       changes: changeCount(history),
       listChanges: () => listChanges(generated, history),
-      canUndo: Boolean(history?.past.length),
-      canRedo: Boolean(history?.future.length),
+      marks,
+      canUndo: canUndo(history),
+      canRedo: canRedo(history),
     }
   );
 }

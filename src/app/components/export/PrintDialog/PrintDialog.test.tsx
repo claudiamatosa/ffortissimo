@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { scorePdf } from '@/app/components/export/scorePdf';
+import type { PencilMark } from '@/core/score/marks';
 import { download } from '@/shared/download';
 import { sampleOpen } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
@@ -10,10 +11,14 @@ vi.mock('@/shared/download', () => ({ download: vi.fn() }));
 vi.mock('@/app/components/export/scorePdf', () => ({ scorePdf: vi.fn() }));
 beforeEach(() => void vi.clearAllMocks());
 
+const marks: PencilMark[] = [{ id: 1, colour: 'red', kind: 'words', at: 0, by: [0, 7], text: 'soft' }];
 const setUp = () => {
   const onClose = vi.fn();
   const settings = { difficulty: 'Expert', accompaniment: 'none', position: 0 } as const;
-  return { onClose, ...renderInApp(<PrintDialog onClose={onClose} />, { open: sampleOpen({ settings }) }) };
+  return {
+    onClose,
+    ...renderInApp(<PrintDialog onClose={onClose} />, { open: { ...sampleOpen({ settings }), marks } }),
+  };
 };
 const save = () => screen.getByRole('button', { name: 'Save as PDF' });
 const printed = () => vi.mocked(scorePdf).mock.lastCall![0];
@@ -25,6 +30,7 @@ test('prints strings and finger numbers, named after the song and level', async 
   await user.click(save());
   expect(printed()).toContain('D string');
   expect(printed()).toContain('<fingering>');
+  expect(vi.mocked(scorePdf).mock.lastCall![1]).toEqual(marks);
   expect(download).toHaveBeenCalledExactlyOnceWith('winter-song-expert.pdf', made);
   expect(onClose).toHaveBeenCalledOnce();
 });
@@ -34,9 +40,11 @@ test('leaves out what is switched off', async () => {
   const { user, store } = setUp();
   await user.click(screen.getByRole('switch', { name: 'Strings' }));
   await user.click(screen.getByRole('switch', { name: 'Finger numbers' }));
+  await user.click(screen.getByRole('switch', { name: 'Pencil marks' }));
   await user.click(save());
   expect(printed()).not.toContain('D string');
   expect(printed()).not.toContain('<fingering>');
+  expect(vi.mocked(scorePdf).mock.lastCall![1]).toEqual([]);
   // Only for this print, not on the music.
   expect(store.changeSettings).not.toHaveBeenCalled();
 });

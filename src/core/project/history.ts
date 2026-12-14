@@ -1,4 +1,5 @@
 import { describeChange, type ScoreChange } from '@/core/score/describe';
+import type { PencilMark } from '@/core/score/marks';
 import type { Score } from '@/core/score/types';
 
 interface ScoreVersion extends Pick<Score, 'notes' | 'rests' | 'signs' | 'tuplets'> {
@@ -11,6 +12,21 @@ export interface ScoreHistory {
   past: (ScoreVersion | null)[];
   present: ScoreVersion | null;
   future: (ScoreVersion | null)[];
+  /** Missing until something is written with the pencil. */
+  pencil?: PencilHistory;
+}
+
+export type Step = 'score' | 'pencil';
+
+/** Steps through pencil marks. Each version lists the marks there were, so that every mark is kept once. */
+export interface PencilHistory {
+  marks: PencilMark[];
+  past: number[][];
+  present: number[];
+  future: number[][];
+  /** What was changed, latest last, as undo goes back through notes and marks together. */
+  done: Step[];
+  undone: Step[];
 }
 
 const MOST_STEPS = 100;
@@ -44,6 +60,7 @@ export function listChanges(generated: Score, history = NO_HISTORY): ChangeList 
 }
 
 const step = (history: ScoreHistory, present: ScoreVersion | null): ScoreHistory => ({
+  ...withStep(history, 'score'),
   past: [...history.past, history.present].slice(-MOST_STEPS),
   present,
   future: [],
@@ -54,14 +71,90 @@ export const record = (history = NO_HISTORY, { notes, rests, signs, tuplets }: S
 
 export const reset = (history = NO_HISTORY) => (history.present ? step(history, null) : history);
 
+/** Which of the two histories the next undo or redo is in. Steps that are too long ago to be kept are passed over. */
+function nextStep(history: ScoreHistory, way: 'past' | 'future'): { step: Step; left: Step[] } | undefined {
+  const { pencil } = history;
+  if (!pencil) return history[way].length ? { step: 'score', left: [] } : undefined;
+  const steps = way === 'past' ? pencil.done : pencil.undone;
+  const at = steps.findLastIndex((s) => (s === 'score' ? history : pencil)[way].length > 0);
+  return at < 0 ? undefined : { step: steps[at], left: steps.slice(0, at) };
+}
+
+export const canUndo = (history = NO_HISTORY) => Boolean(nextStep(history, 'past'));
+export const canRedo = (history = NO_HISTORY) => Boolean(nextStep(history, 'future'));
+
 export function undo(history = NO_HISTORY): ScoreHistory {
-  if (!history.past.length) return history;
-  const { past, present, future } = history;
-  return { past: past.slice(0, -1), present: past.at(-1)!, future: [present, ...future] };
+  const next = nextStep(history, 'past');
+  if (!next) return history;
+  const pencil = history.pencil && {
+    ...history.pencil,
+    done: next.left,
+    undone: [...history.pencil.undone, next.step],
+  };
+  if (next.step === 'score') return { ...back(history), ...(pencil && { pencil }) };
+  return { ...history, pencil: back(pencil!) };
 }
 
 export function redo(history = NO_HISTORY): ScoreHistory {
-  if (!history.future.length) return history;
-  const { past, present, future } = history;
-  return { past: [...past, present], present: future[0], future: future.slice(1) };
+  const next = nextStep(history, 'future');
+  if (!next) return history;
+  const pencil = history.pencil && { ...history.pencil, undone: next.left, done: [...history.pencil.done, next.step] };
+  if (next.step === 'score') return { ...forward(history), ...(pencil && { pencil }) };
+  return { ...history, pencil: forward(pencil!) };
+}
+
+interface Versions<T> {
+  past: T[];
+  present: T;
+  future: T[];
+}
+
+const back = <T, H extends Versions<T>>(history: H): H => ({
+  ...history,
+  past: history.past.slice(0, -1),
+  present: history.past.at(-1)!,
+  future: [history.present, ...history.future],
+});
+
+const forward = <T, H extends Versions<T>>(history: H): H => ({
+  ...history,
+  past: [...history.past, history.present],
+  present: history.future[0],
+  future: history.future.slice(1),
+});
+
+/** A new step forgets everything that was undone. */
+function withStep(history: ScoreHistory, step: Step): ScoreHistory {
+  const { pencil } = history;
+  if (!pencil) return history;
+  const done = [...pencil.done, step].slice(-2 * MOST_STEPS);
+  return { ...history, future: [], pencil: { ...pencil, future: [], done, undone: [] } };
+}
+
+export function marksIn(history?: ScoreHistory): PencilMark[] {
+  const { marks = [], present = [] } = history?.pencil ?? {};
+  return present.flatMap((id) => marks.find((m) => m.id === id) ?? []);
+}
+
+/**
+ * Keeps other marks than before. New ones have no number yet. `sameStep` is for more lines of the last mark, which undo
+ * takes away together.
+ */
+export function recordMarks(history = NO_HISTORY, next: PencilMark[], sameStep = false): ScoreHistory {
+  const before: PencilHistory = history.pencil ?? {
+    marks: [],
+    past: [],
+    present: [],
+    future: [],
+    done: history.past.map(() => 'score'),
+    undone: [],
+  };
+  let id = Math.max(0, ...before.marks.map((m) => m.id));
+  const numbered = next.map((mark) => (mark.id ? mark : { ...mark, id: ++id }));
+  const { pencil } = sameStep ? { pencil: before } : withStep({ ...history, pencil: before }, 'pencil');
+  const past = sameStep ? before.past : [...before.past, before.present].slice(-MOST_STEPS);
+  const present = numbered.map((m) => m.id);
+  const isUsed = new Set([...past.flat(), ...present]);
+  const marks = [...before.marks, ...numbered.filter((m) => !before.marks.includes(m))].filter((m) => isUsed.has(m.id));
+  return { ...history, future: [], pencil: { ...pencil!, marks, past, present, future: [] } };
 }

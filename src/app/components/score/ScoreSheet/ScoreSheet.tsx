@@ -11,6 +11,8 @@ interface ScoreSheetProps {
   end?: ReactNode;
   /** Only the music, to fill the screen. */
   full?: boolean;
+  /** The pencil is on, so its tools need the heading even where there is little room. */
+  writing?: boolean;
   /** Below the music, where it never moves the notes. */
   footer?: ReactNode;
   /** Names the part that scrolls, where the keyboard needs to reach it. */
@@ -20,9 +22,20 @@ interface ScoreSheetProps {
 }
 
 /** A sheet of music that scrolls under its heading. */
-export function ScoreSheet({ label, title, start, end, full, footer, scroll, onKeyDown, children }: ScoreSheetProps) {
+export function ScoreSheet({
+  label,
+  title,
+  start,
+  end,
+  full,
+  writing,
+  footer,
+  scroll,
+  onKeyDown,
+  children,
+}: ScoreSheetProps) {
   return (
-    <section className={cx(styles.sheet, full && styles.full)} aria-label={label}>
+    <section className={cx(styles.sheet, full && styles.full, writing && styles.writing)} aria-label={label}>
       {!full && (
         <header>
           <div>{start}</div>

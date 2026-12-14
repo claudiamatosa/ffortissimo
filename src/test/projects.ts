@@ -50,6 +50,7 @@ export function sampleOpen(over: Partial<Project> = {}, project = sampleProject(
     leavesRecording: leavesRecording(score),
     changes: 0,
     listChanges: () => ({ changes: [], earlier: 0 }),
+    marks: [],
     canUndo: false,
     canRedo: false,
   };

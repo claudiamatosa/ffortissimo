@@ -5,6 +5,7 @@ import { RepeatPanel } from '@/app/components/playback/RepeatPanel/RepeatPanel';
 import { SoundPanel } from '@/app/components/playback/SoundPanel/SoundPanel';
 import { SpeedPanel } from '@/app/components/playback/SpeedPanel/SpeedPanel';
 import { CopyReminder } from '@/app/components/saving/CopyReminder/CopyReminder';
+import { usePencil } from '@/app/hooks/usePencil';
 import { useReturnFocus } from '@/app/hooks/useReturnFocus';
 import { useScorePlayback } from '@/app/hooks/useScorePlayback';
 import { useShortcuts } from '@/app/hooks/useShortcuts';
@@ -34,6 +35,7 @@ export function PracticePage() {
   const [follow, setFollow] = useState(true);
   const { isFull, open, close } = useFullScreen();
   const fullScreenButton = useReturnFocus(isFull);
+  const pencil = usePencil();
   const isSmall = useMediaQuery(SMALL_SCREEN);
   const slower = () => changeSpeed(bpm - 1);
   const faster = () => changeSpeed(bpm + 1);
@@ -47,6 +49,8 @@ export function PracticePage() {
     m: () =>
       changeSettings({ accompaniment: accompanimentFor(recordingIn(accompaniment), !hasMetronome(accompaniment)) }),
     f: isFull ? close : open,
+    // There is no room for the tools on the full screen.
+    p: () => !isFull && pencil.toggle(),
   });
 
   const music = {
@@ -87,18 +91,19 @@ export function PracticePage() {
         { keys: 'R', does: t('shortcuts.repeat') },
         { keys: 'M', does: t('shortcuts.metronome') },
         { keys: 'F', does: t('shortcuts.fullScreen') },
+        { keys: 'P', does: t('shortcuts.pencil') },
       ]}
       bar={
         <PlaybackBar playback={playback} place={place}>
           <SpeedPanel />
           <RepeatPanel repeat={repeat} />
-          {isSmall ? <MorePanel follow={follow} onFollow={setFollow} /> : <SoundPanel />}
+          {isSmall ? <MorePanel follow={follow} onFollow={setFollow} onPencil={pencil.open} /> : <SoundPanel />}
         </PlaybackBar>
       }
     >
       <div className={styles.music}>
         <CopyReminder />
-        <ScoreReader {...music} />
+        <ScoreReader {...music} pencil={pencil} />
       </div>
       {!isSmall && <PlayingHelp position={written} follow={follow} onFollow={setFollow} />}
     </SongShell>

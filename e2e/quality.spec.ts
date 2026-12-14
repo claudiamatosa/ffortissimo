@@ -154,6 +154,22 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('button', { name: 'To print PDF' }).click();
     await page.getByRole('dialog').waitFor();
   },
+  writing: async (page) => {
+    await reachSheetReady(page);
+    await toPractice(page);
+    const pencil = page.getByRole('button', { name: 'Pencil', exact: true });
+    if (!(await pencil.isVisible())) await page.getByRole('button', { name: 'More', exact: true }).click();
+    await pencil.click();
+    await page.getByRole('application').press('ArrowRight');
+    await page.getByRole('application').press('Enter');
+    await page.getByRole('textbox', { name: 'Words to write' }).fill('light bow here');
+  },
+  'rubbing out': async (page) => {
+    await screens.writing(page);
+    await page.getByRole('textbox', { name: 'Words to write' }).press('Enter');
+    await page.getByRole('button', { name: 'Rub out' }).click();
+    await page.getByRole('application').press('ArrowRight');
+  },
   repeats: async (page) => {
     await screens.editor(page);
     if (test.info().project.name === 'phone') return;

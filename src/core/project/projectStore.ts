@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router';
 import type { Stereo } from '@/core/audio/types';
 import type { Speed } from '@/core/engine/hardware';
 import type { FailureReason, LogEntry, Progress, Step } from '@/core/engine/types';
+import type { PencilMark } from '@/core/score/marks';
 import type { Performance } from '@/core/score/performance';
 import type { Score } from '@/core/score/types';
 import type { ChangeList } from './history';
@@ -48,6 +49,8 @@ export interface OpenProject {
   changes: number;
   /** What each of them did. Worked out only when it is shown. */
   listChanges: () => ChangeList;
+  /** Written with the pencil at this level. */
+  marks: PencilMark[];
   canUndo: boolean;
   canRedo: boolean;
 }
@@ -75,6 +78,8 @@ export interface ProjectStore {
   deleteSong: (id: string) => Promise<void>;
   changeSettings: (settings: Partial<PracticeSettings>) => void;
   changeScore: (score: Score) => void;
+  /** Keeps these pencil marks. `sameStep` adds lines to the last one, which undo takes away together. */
+  changeMarks: (marks: PencilMark[], sameStep?: boolean) => void;
   undo: () => void;
   redo: () => void;
   resetScore: () => void;

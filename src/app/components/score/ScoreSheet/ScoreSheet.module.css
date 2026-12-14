@@ -56,6 +56,17 @@
   box-shadow: none;
 }
 
+/* The tools of the pencil are wide, and the name is at the top of the page too. */
+@container (max-width: 900px) {
+  .writing > header {
+    grid-template-columns: 1fr auto;
+  }
+
+  .writing h2 {
+    display: none;
+  }
+}
+
 /* Without room for the name between them. It is at the top of the page too. */
 @container (max-width: 640px) {
   .sheet > header {
@@ -66,11 +77,19 @@
   .sheet h2 {
     display: none;
   }
+
+  .writing > header {
+    grid-template-columns: 1fr;
+  }
+
+  .writing > header > div:first-child {
+    display: none;
+  }
 }
 
 /* The level is under More, and the name is already at the top. */
 @media (max-width: 700px) {
-  .sheet > header {
+  .sheet:not(.writing) > header {
     display: none;
   }
 
@@ -80,7 +99,7 @@
 }
 
 @media (max-height: 480px) {
-  .sheet > header {
+  .sheet:not(.writing) > header {
     display: none;
   }
 

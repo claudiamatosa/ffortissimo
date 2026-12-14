@@ -18,6 +18,7 @@ const {
     beatMarker: false,
     fingers: false,
     strings: true,
+    pencil: false,
     volumes: { violin: 55 },
     tone: -2,
   },
@@ -45,6 +46,39 @@ const {
         changes: 3,
       },
       future: [],
+      pencil: {
+        marks: [
+          {
+            id: 1,
+            colour: 'red',
+            kind: 'over',
+            lines: [
+              [
+                [0, 1.5, -2],
+                [960, 3, 0],
+              ],
+            ],
+          },
+          {
+            id: 2,
+            colour: 'blue',
+            kind: 'beside',
+            at: 960,
+            lines: [
+              [
+                [0, 7],
+                [2.5, 8],
+              ],
+            ],
+          },
+          { id: 3, colour: 'blue', kind: 'words', at: 0, by: [0, 7], text: 'light bow here' },
+        ],
+        past: [[], [1]],
+        present: [1, 2],
+        future: [[1, 2, 3]],
+        done: ['pencil', 'score', 'pencil'],
+        undone: ['pencil'],
+      },
     },
   },
 });
@@ -56,6 +90,7 @@ const changed = (path: string, value: unknown) => {
   keys.reduce((at, key) => at[key], copy)[last] = value;
   return copy;
 };
+const MARK = 'edits.Expert.pencil.marks';
 const NOTE = 'edits.Expert.present.notes.0';
 
 test('keeps everything a real song has', () => {
@@ -70,6 +105,7 @@ test('opens songs that were never edited', () => {
     beatMarker: _m,
     fingers: _n,
     strings: _g,
+    pencil: _p,
     volumes: _v,
     tone: _t,
     ...settings
@@ -134,6 +170,16 @@ test.each([
   ['an unknown line', changed(`${NOTE}.spans`, { '"><script>': 4 })],
   ['a line that ends nowhere', changed(`${NOTE}.spans`, { slur: 1e12 })],
   ['signs on no measure', changed('edits.Expert.present.signs', { x: ['fine'] })],
+  ['a mark in another colour', changed(`${MARK}.0.colour`, 'url(evil)')],
+  ['an unknown kind of mark', changed(`${MARK}.0.kind`, 'picture')],
+  ['two marks with one number', changed(`${MARK}.1.id`, 1)],
+  ['a mark after the end', changed(`${MARK}.1.at`, 1e9)],
+  ['a point far off the page', changed(`${MARK}.1.lines.0.0`, [1e6, 0])],
+  ['a point with no height', changed(`${MARK}.1.lines.0.0`, [1])],
+  ['a line without points', changed(`${MARK}.1.lines.0`, [])],
+  ['words that are not text', changed(`${MARK}.2.text`, { html: '<b>' })],
+  ['a version with a mark that is not there', changed('edits.Expert.pencil.present', [9])],
+  ['an unknown step', changed('edits.Expert.pencil.done', ['eval'])],
   ['an unknown sign', changed('edits.Expert.present.signs', { 0: ['stop'] })],
 ])('refuses a song with %s', (_, value) => {
   expect(() => readDetails(value)).toThrow();

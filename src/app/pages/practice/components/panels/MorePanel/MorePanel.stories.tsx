@@ -8,7 +8,7 @@ export const Default: StoryObj = {
   render: () => (
     <InSong>
       <div style={{ position: 'relative', padding: '200px 14px 14px', background: 'var(--surface-bar)' }}>
-        <MorePanel follow onFollow={() => {}} />
+        <MorePanel follow onFollow={() => {}} onPencil={() => {}} />
       </div>
     </InSong>
   ),

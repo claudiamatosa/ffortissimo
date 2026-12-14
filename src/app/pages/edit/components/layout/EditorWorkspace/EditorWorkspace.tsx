@@ -5,7 +5,9 @@ import { RepeatPanel } from '@/app/components/playback/RepeatPanel/RepeatPanel';
 import { SoundPanel } from '@/app/components/playback/SoundPanel/SoundPanel';
 import { SpeedPanel } from '@/app/components/playback/SpeedPanel/SpeedPanel';
 import { LevelChoice } from '@/app/components/score/LevelChoice/LevelChoice';
+import { PencilTools } from '@/app/components/score/PencilTools/PencilTools';
 import { ScoreSheet } from '@/app/components/score/ScoreSheet/ScoreSheet';
+import { usePencil } from '@/app/hooks/usePencil';
 import { useScorePlayback } from '@/app/hooks/useScorePlayback';
 import { useShortcuts } from '@/app/hooks/useShortcuts';
 import { ChangesPanel } from '@/app/pages/edit/components/messages/ChangesPanel/ChangesPanel';
@@ -28,6 +30,7 @@ export function EditorWorkspace({ title }: { title: string }) {
   const { project } = useOpenProject();
   const editor = useScoreEditor();
   const panels = usePanels();
+  const pencil = usePencil();
   const [zoom, setZoom] = useState(1);
   const { playback, written, place, repeat, marked, goTo } = useScorePlayback();
   const { playing } = playback;
@@ -41,7 +44,7 @@ export function EditorWorkspace({ title }: { title: string }) {
   const isAtSelected = !playing && start !== undefined && Math.abs(written - start) < AT_NOTE;
 
   // The keys for notes are handled by the score. Space there adds a note while adding, and plays otherwise.
-  useShortcuts({ ' ': playback.toggle });
+  useShortcuts({ ' ': playback.toggle, p: pencil.toggle });
 
   return (
     <SongShell
@@ -53,6 +56,7 @@ export function EditorWorkspace({ title }: { title: string }) {
         { keys: t('shortcuts.upDownKeys'), does: t('shortcuts.pitch') },
         { keys: t('shortcuts.stringKeys'), does: t('shortcuts.string') },
         { keys: t('shortcuts.deleteKey'), does: t('shortcuts.delete') },
+        { keys: 'P', does: t('shortcuts.pencil') },
       ]}
       bar={
         <PlaybackBar
@@ -76,7 +80,13 @@ export function EditorWorkspace({ title }: { title: string }) {
             <ChangesPanel onShow={editor.select} />
           </>
         }
-        end={<ZoomChoice zoom={zoom} onChange={setZoom} />}
+        end={
+          <>
+            <PencilTools pencil={pencil} />
+            {!pencil.on && <ZoomChoice zoom={zoom} onChange={setZoom} />}
+          </>
+        }
+        writing={pencil.on}
         footer={<EditorMessage editor={editor} />}
       >
         <EditableScore
@@ -86,6 +96,7 @@ export function EditorWorkspace({ title }: { title: string }) {
           beatMarker={project.settings.beatMarker}
           marked={marked}
           onSection={repeat.changeSection}
+          pencil={pencil}
         />
       </ScoreSheet>
       <SelectedPanel editor={editor} panel={panels.selected} />

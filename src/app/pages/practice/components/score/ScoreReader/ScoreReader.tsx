@@ -1,7 +1,9 @@
 import { type KeyboardEvent, useState } from 'react';
 import { LevelChoice } from '@/app/components/score/LevelChoice/LevelChoice';
+import { PencilTools } from '@/app/components/score/PencilTools/PencilTools';
 import { ScoreSheet } from '@/app/components/score/ScoreSheet/ScoreSheet';
 import { ScoreView } from '@/app/components/score/ScoreView/ScoreView';
+import type { Pencil } from '@/app/hooks/usePencil';
 import { useOpenProject } from '@/core/project/projectStore';
 import { beatAt } from '@/core/score/bars';
 import type { Section } from '@/core/score/section';
@@ -28,6 +30,8 @@ interface ScoreReaderProps {
   full?: boolean;
   /** Changes the part that repeats, when its pegs are dragged. */
   onSection?: (section: Section) => void;
+  /** To write on the music. Without it, pencil marks can only be read. */
+  pencil?: Pencil;
 }
 
 /** How far playback can be from a chosen note and still be at it, in ticks. */
@@ -47,6 +51,7 @@ export function ScoreReader({
   onChoose,
   full,
   onSection,
+  pencil,
 }: ScoreReaderProps) {
   const t = useT();
   const { project, score, musicXml, performance } = useOpenProject();
@@ -85,6 +90,7 @@ export function ScoreReader({
       marked={marked}
       onSection={onSection}
       onChoose={choose}
+      pencil={pencil ?? 'read'}
     />
   );
   return (
@@ -94,7 +100,13 @@ export function ScoreReader({
         label={t('score.full')}
         title={title}
         start={<LevelChoice />}
-        end={t('score.length', { measures: score.measures, time: formatTime(performance.duration) })}
+        end={
+          <>
+            {!pencil?.on && t('score.length', { measures: score.measures, time: formatTime(performance.duration) })}
+            {pencil && <PencilTools pencil={pencil} />}
+          </>
+        }
+        writing={pencil?.on}
         scroll={t('practice.scroll')}
         onKeyDown={onKeyDown}
       >
