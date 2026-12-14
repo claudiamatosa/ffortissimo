@@ -1,0 +1,74 @@
+.board {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--radius-7);
+  background: var(--fingerboard-wood);
+
+  /* The edge of the nut, where the strings start. */
+  --start: 26px;
+}
+
+.nut,
+.place {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--fingerboard-nut);
+}
+
+.nut {
+  left: calc(var(--start) - 5px);
+  width: 5px;
+}
+
+.place {
+  left: calc(var(--start) + (100% - var(--start)) * var(--along));
+  width: 2px;
+  background: var(--fingerboard-fret);
+}
+
+.string {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 25px;
+  padding-left: 6px;
+  font: var(--type-label-small);
+  color: var(--text-on-dark);
+}
+
+.string::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: var(--start);
+  height: 2px;
+  background: var(--fingerboard-string);
+}
+
+.finger {
+  position: absolute;
+  left: calc(var(--start) + (100% - var(--start)) * var(--along));
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--action-on-dark);
+  color: var(--text-primary);
+
+  /* Just behind the line, as a finger is pressed. */
+  translate: calc(-100% + 3px);
+}
+
+/* On the nut, beside the name of the string. */
+.open {
+  translate: -40%;
+}
+
+.current {
+  background: var(--action-play-edge);
+  outline: 2px solid var(--text-on-dark);
+  outline-offset: -2px;
+}

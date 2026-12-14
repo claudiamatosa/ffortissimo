@@ -1,13 +1,18 @@
 .note {
   display: grid;
+  gap: var(--space-12);
   padding-bottom: var(--space-14);
   border-bottom: 1px solid var(--border-on-dark);
   font: var(--type-body-compact);
   color: var(--text-on-dark-secondary);
 }
 
+.note p {
+  display: grid;
+}
+
 .note strong {
-  font: var(--type-display-page);
+  font: var(--type-label-action);
   color: var(--text-on-dark);
 }
 

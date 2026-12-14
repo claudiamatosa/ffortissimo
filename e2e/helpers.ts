@@ -80,7 +80,10 @@ export async function chooseLevel(page: Page, level: string) {
 export async function exported(page: Page, name: string) {
   const row = page.getByRole('button', { name, exact: true });
   if (!(await row.isVisible())) await page.getByRole('button', { name: 'Export', exact: true }).click();
-  const file = await download(page, new RegExp(`^${name}$`));
+  const isPrint = name === 'To print PDF';
+  // Printing asks what to include first.
+  if (isPrint) await row.click();
+  const file = await download(page, isPrint ? /^Save as PDF$/ : new RegExp(`^${name}$`));
   await close(page);
   return file;
 }

@@ -1,15 +1,23 @@
 import { isJump, JUMPS } from '@/app/pages/edit/jumps';
 import { useItemText } from '@/app/pages/edit/useItemText';
-import type { ScoreChange } from '@/core/score/describe';
+import type { ScoreChange, SymbolName } from '@/core/score/describe';
 import { isNote } from '@/core/score/items';
-import type { ScoreItem } from '@/core/score/types';
+import type { ScoreItem, ViolinString } from '@/core/score/types';
 import { useT } from '@/i18n/useT';
+
+const isString = (name: SymbolName): name is `string-${ViolinString}` => name.startsWith('string-');
 
 /** Says what one change did, and in which measure. */
 export function useChangeText() {
   const t = useT();
   const text = useItemText();
   const name = (item: ScoreItem) => (isNote(item) ? text.pitch(item.midi, item.alter) : t('edit.rest'));
+
+  const symbol = (name: SymbolName) => {
+    if (name === 'tie') return t('change.tie');
+    if (isString(name)) return t('string.name', { string: name.slice('string-'.length) });
+    return t(`symbol.${name}`);
+  };
 
   const what = (change: ScoreChange) => {
     switch (change.kind) {
@@ -22,7 +30,7 @@ export function useChangeText() {
         return t(`change.${change.kind}`, { name: name(change.item) });
       case 'symbol':
         return t(change.on ? 'change.added' : 'change.removed', {
-          name: t(change.symbol === 'tie' ? 'change.tie' : `symbol.${change.symbol}`),
+          name: symbol(change.symbol),
         });
       case 'ends':
         return t('change.ends', { name: t(`symbol.${change.span}`) });

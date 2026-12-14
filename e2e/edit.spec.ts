@@ -91,7 +91,7 @@ test('adds symbols, which reach the score and its exports', async ({ page }) => 
   await score(page).press('ArrowRight');
   for (const name of ['Hold', 'Break', 'Up bow', 'f, Loud', 'Getting softer', 'Slur']) await pressTool(page, name);
   await pressDetail(page, 'Back to the note');
-  for (let i = 0; i < 2; i++) await pressDetail(page, 'Next finger');
+  for (let i = 0; i < 2; i++) await pressDetail(page, 'Previous finger');
   await panel(page).getByRole('button', { name: 'Slur', exact: true }).click();
   await expect(changes(page)).toHaveText('8 changes');
   // The library draws no breaks itself, so the app adds them.

@@ -19,7 +19,7 @@ vi.mock('opensheetmusicdisplay', () => ({
     load = sheet.load;
     constructor(private host: HTMLElement) {}
     render() {
-      this.host.innerHTML = '<svg></svg><svg></svg>';
+      this.host.innerHTML = '<svg><text font-size="15pt">= 120</text><text font-size="15px">3</text></svg><svg></svg>';
     }
   },
 }));
@@ -35,6 +35,12 @@ test('puts each page of the score on its own page', async () => {
   expect(pdf.svg).toHaveBeenCalledTimes(2);
   expect(pdf.addPage).toHaveBeenCalledTimes(1);
   expect(document.body).toBeEmptyDOMElement();
+});
+
+test('gives every text a size that the PDF library can read', async () => {
+  await scorePdf('<xml/>');
+  const page = pdf.svg.mock.calls[0][0] as SVGElement;
+  expect([...page.querySelectorAll('text')].map((t) => t.getAttribute('font-size'))).toEqual(['20px', '15px']);
 });
 
 test('cleans up after a failure', async () => {

@@ -42,7 +42,6 @@ test('exports the whole song, and says where it is kept', async () => {
   const { user, store } = renderInApp(shell, { open: sampleOpen() });
   expect(screen.getByText('Only in this browser')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Export' }));
-  await user.click(screen.getByRole('button', { name: 'To print PDF' }));
   expect(screen.getByRole('region', { name: 'The whole song' })).toBeInTheDocument();
   await user.click(screen.getAllByRole('button', { name: 'Save a copy' })[0]);
   expect(store.saveFile).toHaveBeenCalledOnce();

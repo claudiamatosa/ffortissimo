@@ -17,6 +17,7 @@ import type {
   Span,
   SungNote,
   Tuplet,
+  ViolinString,
   WrittenNote,
   WrittenRest,
 } from '@/core/score/types';
@@ -50,6 +51,7 @@ const MARKS: Mark[] = [
 const LOUDNESSES: Loudness[] = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
 const SPANS: Span[] = ['slur', 'crescendo', 'diminuendo'];
 const FINGERS: Finger[] = [0, 1, 2, 3, 4];
+const STRINGS: ViolinString[] = ['G', 'D', 'A', 'E'];
 const ALTERS: Alter[] = [-1, 0, 1];
 const ACCOMPANIMENTS: Accompaniment[] = [
   'none',
@@ -112,6 +114,8 @@ export function readDetails(value: unknown): Details {
       ...(settings.followScore !== undefined && { followScore: settings.followScore === true }),
       ...(settings.speed !== undefined && { speed: number(settings.speed, SLOWEST, FASTEST) }),
       ...(settings.beatMarker !== undefined && { beatMarker: settings.beatMarker === true }),
+      ...(settings.fingers !== undefined && { fingers: settings.fingers === true }),
+      ...(settings.strings !== undefined && { strings: settings.strings === true }),
       ...(settings.volumes !== undefined && { volumes: readVolumes(settings.volumes) }),
       ...(settings.tone !== undefined && { tone: whole(settings.tone, WARMEST, BRIGHTEST) }),
     },
@@ -265,7 +269,7 @@ function readPlace(value: unknown, length: number): WrittenRest {
 }
 
 function readNote(value: unknown, length: number): WrittenNote {
-  const { midi, alter, tied, finger, loudness, spans, graces } = record(value);
+  const { midi, alter, tied, finger, string, loudness, spans, graces } = record(value);
   return {
     ...readPlace(value, length),
     midi: whole(midi, 0, 127),
@@ -273,6 +277,7 @@ function readNote(value: unknown, length: number): WrittenNote {
     ...(alter !== undefined && { alter: oneOf(ALTERS, alter) }),
     ...(tied !== undefined && { tied: tied === true }),
     ...(finger !== undefined && { finger: oneOf(FINGERS, finger) }),
+    ...(string !== undefined && { string: oneOf(STRINGS, string) }),
     ...(loudness !== undefined && { loudness: oneOf(LOUDNESSES, loudness) }),
     ...(spans !== undefined && {
       spans: Object.fromEntries(

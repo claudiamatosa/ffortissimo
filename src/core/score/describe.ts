@@ -1,8 +1,8 @@
 import { barStart } from './bars';
 import { isNote } from './items';
-import type { Finger, Loudness, Mark, MeasureSign, Score, ScoreItem, Span, WrittenNote } from './types';
+import type { Finger, Loudness, Mark, MeasureSign, Score, ScoreItem, Span, ViolinString, WrittenNote } from './types';
 
-export type SymbolName = Mark | Loudness | Span | `finger-${Finger}` | 'tie';
+export type SymbolName = Mark | Loudness | Span | `finger-${Finger}` | `string-${ViolinString}` | 'tie';
 
 /** What one change did, and where it is in the score afterwards, in ticks. */
 export type ScoreChange = { at: number } & (
@@ -29,6 +29,7 @@ function symbolsOf(item: ScoreItem): SymbolName[] {
   return [
     ...marks,
     ...(item.finger === undefined ? [] : [`finger-${item.finger}` as const]),
+    ...(item.string ? [`string-${item.string}` as const] : []),
     ...(item.loudness ? [item.loudness] : []),
     ...(Object.keys(item.spans ?? {}) as Span[]),
     ...(item.tied ? ['tie' as const] : []),

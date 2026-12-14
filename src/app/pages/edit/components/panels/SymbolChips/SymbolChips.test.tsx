@@ -8,7 +8,16 @@ const { score } = sampleOpen();
 const full = {
   ...score,
   notes: score.notes.map((n, i) =>
-    i === 0 ? { ...n, marks: ['hold' as const], loudness: 'f' as const, spans: { slur: 960 } } : n,
+    i === 0
+      ? {
+          ...n,
+          marks: ['hold' as const],
+          loudness: 'f' as const,
+          finger: 4 as const,
+          string: 'D' as const,
+          spans: { slur: 960 },
+        }
+      : n,
   ),
   signs: { 0: ['dc-al-fine' as const] },
 };
@@ -23,6 +32,8 @@ test('is empty for a plain note', () => {
 test.each([
   ['Hold', (s: typeof full) => s.notes[0].marks, undefined],
   ['Loud', (s: typeof full) => s.notes[0].loudness, undefined],
+  ['Fourth finger', (s: typeof full) => s.notes[0].finger, undefined],
+  ['D string', (s: typeof full) => s.notes[0].string, undefined],
   ['Slur', (s: typeof full) => s.notes[0].spans?.slur, undefined],
   ['D.C. al Fine', (s: typeof full) => s.signs, {}],
 ])('takes %s away', async (name, read, left) => {

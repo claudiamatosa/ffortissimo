@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { totalLength } from '@/core/score/bars';
 import {
+  atPitch,
   dotted,
   type Edit,
   endSpanAt,
@@ -10,12 +11,14 @@ import {
   moveSpanStart,
   moveTo,
   place,
+  playLaterLike,
   remove,
   removeTuplet,
   setFinger,
   setLength,
   setLoudness,
   setPitch,
+  setString,
   startSpanAt,
   startTriplet,
   toggleMark,
@@ -27,8 +30,19 @@ import {
 import { isNote, itemAt, itemsOf } from '@/core/score/items';
 import { leavesRecording } from '@/core/score/performance';
 import { isPlayable, pitchAt, shiftPitch, spell, staffPlace } from '@/core/score/spelling';
+import { canPlayOn, isOpenNote } from '@/core/score/strings';
 import { SIXTEENTH } from '@/core/score/ticks';
-import type { Alter, Finger, Loudness, Mark, MeasureSign, ScoreItem, Span } from '@/core/score/types';
+import type {
+  Alter,
+  Finger,
+  Loudness,
+  Mark,
+  MeasureSign,
+  ScoreItem,
+  Span,
+  ViolinString,
+  WrittenNote,
+} from '@/core/score/types';
 import { useT } from '@/i18n/useT';
 
 /** A note or rest that is being placed but is not in the score yet. */
@@ -69,6 +83,8 @@ export function useScoreEditor() {
   const [draft, setDraft] = useState<Draft>();
   /** The slur or hairpin whose ends are being changed, on the selected note. */
   const [opened, setOpened] = useState<Span>();
+  /** A string chosen for the selected note is also for later ones of the same pitch. */
+  const [laterToo, setLaterToo] = useState(false);
   const [message, setMessage] = useState<string>();
   /** The last change moved the score away from the recording. */
   const [offersBacking, setOffersBacking] = useState(false);
@@ -96,7 +112,15 @@ export function useScoreEditor() {
     setPosition(next);
     setChoices((count) => count + 1);
     setOpened(undefined);
+    setLaterToo(false);
     setMessage(undefined);
+  };
+  /** Plays later notes of the same pitch like this one, and says how many that changed. */
+  const applyLater = (edit: Edit, before?: WrittenNote) => {
+    const now = edit.score.notes.find((n) => n.start === edit.at)!;
+    const later = playLaterLike(edit.score, now, before);
+    const count = later.score.notes.filter((n, i) => n !== edit.score.notes[i]).length;
+    apply(later, count ? t('message.laterToo', { count }) : undefined);
   };
 
   return {
@@ -128,7 +152,7 @@ export function useScoreEditor() {
     move: (steps: number, start: number) => {
       if (!item) return;
       const pitch = note && steps ? shiftPitch(note, steps, fifths) : undefined;
-      const moved: ScoreItem = { ...item, ...pitch };
+      const moved: ScoreItem = note && pitch ? atPitch(note, pitch) : item;
       if (start !== item.start) apply(moveTo(score, moved, start));
       else if (note && pitch && pitch.midi !== note.midi) apply(setPitch(score, note, pitch));
     },
@@ -177,7 +201,21 @@ export function useScoreEditor() {
         leaves,
       );
     },
-    setFinger: (finger: Finger | undefined) => note && apply(setFinger(score, note, finger)),
+    setFinger: (finger: Finger | undefined) => {
+      if (!note || (finger === 0 && !isOpenNote(note.midi))) return;
+      apply(setFinger(score, note, finger));
+    },
+    setString: (string: ViolinString | undefined) => {
+      if (!note || (string && !canPlayOn(string, note.midi))) return;
+      const edit = setString(score, note, string);
+      if (laterToo) applyLater(edit, note);
+      else apply(edit);
+    },
+    laterToo,
+    changeLaterToo: (on: boolean) => {
+      setLaterToo(on);
+      if (on && note) applyLater({ score, at: note.start, removed: 0, shortened: 0 });
+    },
     setLoudness: (loudness: Loudness) => {
       if (!note) return;
       const isNew = note.loudness !== loudness;
@@ -241,10 +279,12 @@ export function useScoreEditor() {
 
     undo: () => {
       store.undo();
+      setLaterToo(false);
       setMessage(undefined);
     },
     redo: () => {
       store.redo();
+      setLaterToo(false);
       setMessage(undefined);
     },
   };

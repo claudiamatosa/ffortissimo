@@ -2,14 +2,22 @@ import { useItemText } from '@/app/pages/edit/useItemText';
 import type { ScoreEditor } from '@/app/pages/edit/useScoreEditor';
 import { nextLength } from '@/core/score/edit';
 import { isNote } from '@/core/score/items';
+import { isOpenNote, type Place } from '@/core/score/strings';
 import type { Finger, ScoreItem } from '@/core/score/types';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { EditorStepper } from '@/design-system/components/editor/EditorStepper/EditorStepper';
 import { useT } from '@/i18n/useT';
 import styles from './NoteDetails.module.css';
 
+interface NoteDetailsProps {
+  editor: ScoreEditor;
+  item: ScoreItem;
+  /** Where the note is played, chosen or worked out. */
+  played?: Place;
+}
+
 /** The pitch, finger, length and place of the selected note or rest, each with a button either way. */
-export function NoteDetails({ editor, item }: { editor: ScoreEditor; item: ScoreItem }) {
+export function NoteDetails({ editor, item, played }: NoteDetailsProps) {
   const t = useT();
   const text = useItemText();
   const { tuplet } = editor;
@@ -17,7 +25,7 @@ export function NoteDetails({ editor, item }: { editor: ScoreEditor; item: Score
   const longer = nextLength(item.length, 1);
   const shorter = nextLength(item.length, -1);
   const tupletName = tuplet && text.tupletName(tuplet.actual);
-  const finger = note?.finger;
+  const finger = played?.finger;
   const isFixed = Boolean(tuplet);
   return (
     <section className={styles.details} aria-labelledby="note-details">
@@ -49,15 +57,15 @@ export function NoteDetails({ editor, item }: { editor: ScoreEditor; item: Score
             less={{
               icon: 'minus',
               label: t('panel.fingerDown'),
-              disabled: finger === undefined,
-              // Below the open string, the note shows no finger.
-              onClick: () => editor.setFinger(finger ? ((finger - 1) as Finger) : undefined),
+              // Only a note that is an open string can go without a finger.
+              disabled: !finger || (finger === 1 && !(note && isOpenNote(note.midi))),
+              onClick: () => editor.setFinger((finger! - 1) as Finger),
             }}
             more={{
               icon: 'plus',
               label: t('panel.fingerUp'),
               disabled: finger === 4,
-              onClick: () => editor.setFinger(finger === undefined ? 0 : ((finger + 1) as Finger)),
+              onClick: () => editor.setFinger(((finger ?? 0) + 1) as Finger),
             }}
           />
         </>

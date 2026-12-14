@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { toMusicXml } from './musicxml';
+import { type Help, toMusicXml } from './musicxml';
 import { SIXTEENTH as S } from './ticks';
 import type { Score } from './types';
 
@@ -78,9 +78,46 @@ test('writes the symbols on a note', () => {
     expect(first(doc).querySelector(name), name).not.toBeNull();
   expect(first(doc).querySelector('fingering')?.textContent).toBe('3');
   const second = doc.querySelectorAll('note')[1];
-  for (const name of ['caesura', 'down-bow', 'open-string']) expect(second.querySelector(name), name).not.toBeNull();
+  for (const name of ['caesura', 'down-bow']) expect(second.querySelector(name), name).not.toBeNull();
   expect([...doc.querySelectorAll('words')].map((w) => w.textContent)).toEqual(['pizz.', 'arco']);
   expect(doc.querySelector('dynamics mf')).not.toBeNull();
+});
+
+const THREE = [67, 69, 71].map((midi, i) => ({ start: i * 4 * S, length: 4 * S, midi }));
+const texts = (doc: Document, tag: string) => [...doc.querySelectorAll(tag)].map((e) => e.textContent);
+
+test('writes the finger of every note, and the string where it changes', () => {
+  const doc = parse(score(THREE));
+  expect(texts(doc, 'fingering')).toEqual(['3', '0', '1']);
+  // Counted from the E string.
+  expect(texts(doc, 'string')).toEqual(['3', '2']);
+});
+
+test('names the strings below the music where it is shown', () => {
+  const stringName = (string: string) => `${string} <string>`;
+  const xml = toMusicXml(score(THREE), 'Song', 'Violin', { stringName });
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  expect(texts(doc, 'lyric text')).toEqual(['D <string>', 'A <string>']);
+  expect(doc.querySelector('string')).toBeNull();
+});
+
+test('leaves out fingers or strings, also those someone chose', () => {
+  const notes = THREE.map((n) => ({ ...n, finger: 1 as const }));
+  const write = (help: Help) =>
+    new DOMParser().parseFromString(toMusicXml(score(notes), 'Song', 'Violin', help), 'text/xml');
+  expect(texts(write({ fingers: false }), 'fingering, string')).toEqual(['3', '2']);
+  expect(texts(write({ strings: false }), 'fingering, string')).toEqual(['1', '1', '1']);
+});
+
+test('numbers a tied note once', () => {
+  const tied = score([
+    { ...THREE[0], tied: true },
+    { ...THREE[1], midi: 67 },
+  ]);
+  expect(texts(parse(tied), 'fingering')).toEqual(['3']);
+  // Split by the bar line.
+  const long = score([{ start: 12 * S, length: 8 * S, midi: 67 }], { measures: 2 });
+  expect(texts(parse(long), 'fingering')).toEqual(['3']);
 });
 
 test('puts a hold at the end of a note that crosses the bar line, and its bowing at the start', () => {

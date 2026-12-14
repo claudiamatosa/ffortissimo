@@ -32,6 +32,7 @@ const GROUPS: [title: MessageId, shortcuts: [keys: string | { id: MessageId }, d
       [{ id: 'shortcuts.timeKeys' }, 'shortcuts.time'],
       [{ id: 'shortcuts.lengthKeys' }, 'shortcuts.length'],
       [{ id: 'shortcuts.fingerKeys' }, 'shortcuts.finger'],
+      [{ id: 'shortcuts.stringKeys' }, 'shortcuts.string'],
       [{ id: 'shortcuts.deleteKey' }, 'shortcuts.toRest'],
       [{ id: 'shortcuts.enterKey' }, 'shortcuts.write'],
       [{ id: 'shortcuts.escapeKey' }, 'shortcuts.stop'],

@@ -55,6 +55,21 @@ test('chooses lengths with digits, and fingers with Shift', () => {
   const before = changed();
   key('9', { code: 'Digit9' });
   key('%', { code: 'Digit5', shiftKey: true });
+  // Only an open string needs no finger, and the first note is G4.
+  key(')', { code: 'Digit0', shiftKey: true });
   key('2', { code: 'Digit2', altKey: true });
   expect(changed()).toBe(before);
+});
+
+test('chooses strings with their letters, where the note can be played', () => {
+  const { key, changed } = setUp();
+  key('g');
+  expect(changed()).toBeUndefined();
+  key('ArrowRight');
+  key('e');
+  key('a');
+  key('g', { altKey: true });
+  expect(changed()).toBeUndefined();
+  key('g');
+  expect(changed()!.notes[0].string).toBe('G');
 });

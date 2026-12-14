@@ -1,30 +1,19 @@
+import { usePitchText } from '@/app/hooks/usePitchText';
 import { useOpenProject } from '@/core/project/projectStore';
 import { barStart, clickLength, measureAt, meterAt } from '@/core/score/bars';
 import { tupletAt } from '@/core/score/edit';
 import { isNote, VALUES } from '@/core/score/items';
-import { spell } from '@/core/score/spelling';
 import { TICKS_PER_QUARTER } from '@/core/score/ticks';
-import type { Alter, ScoreItem } from '@/core/score/types';
+import type { ScoreItem } from '@/core/score/types';
 import type { MessageId } from '@/i18n/locales';
 import { useT } from '@/i18n/useT';
-
-const NATURALS = [0, 2, 4, 5, 7, 9, 11];
-const SIGNS = { '-1': '♭', 0: '', 1: '♯' };
 
 /** Names for pitches, lengths and places in the score. */
 export function useItemText() {
   const t = useT();
   const { score } = useOpenProject();
+  const { letter, pitch } = usePitchText();
 
-  /** The name without the octave. */
-  const letter = (midi: number, alter?: Alter) => {
-    const spelling = spell(midi, score.key.fifths, alter);
-    return `${t(`note.${NATURALS[spelling.letter]}` as MessageId)}${SIGNS[spelling.alter]}`;
-  };
-  const pitch = (midi: number, alter?: Alter) => {
-    const spelling = spell(midi, score.key.fifths, alter);
-    return `${letter(midi, alter)}${spelling.octave}`;
-  };
   /** In a tuplet, a note is named by how it is drawn: a triplet eighth is an eighth note. */
   const named = (item: ScoreItem, kind: 'length' | 'restLength' | 'value') => {
     const tuplet = tupletAt(score, item.start);

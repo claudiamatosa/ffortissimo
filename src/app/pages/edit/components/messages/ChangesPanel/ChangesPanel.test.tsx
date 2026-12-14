@@ -16,6 +16,7 @@ const CHANGES: [ScoreChange, string][] = [
   [{ kind: 'symbol', at: 0, symbol: 'slur', on: true }, 'Slur added, measure 1'],
   [{ kind: 'symbol', at: 0, symbol: 'tie', on: false }, 'Tie removed, measure 1'],
   [{ kind: 'symbol', at: 0, symbol: 'finger-2', on: true }, 'Second finger added, measure 1'],
+  [{ kind: 'symbol', at: 0, symbol: 'string-D', on: true }, 'D string added, measure 1'],
   [{ kind: 'ends', at: 0, span: 'slur' }, 'Slur covers other notes, measure 1'],
   [{ kind: 'sign', at: 0, sign: 'dc-al-fine', on: true }, 'D.C. al Fine added, measure 1'],
   [{ kind: 'sign', at: 0, sign: 'repeat-end', on: false }, 'End repeat removed, measure 1'],

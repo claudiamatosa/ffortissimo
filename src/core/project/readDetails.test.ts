@@ -16,6 +16,8 @@ const {
     followScore: true,
     speed: 0.75,
     beatMarker: false,
+    fingers: false,
+    strings: true,
     volumes: { violin: 55 },
     tone: -2,
   },
@@ -32,6 +34,7 @@ const {
             tied: true,
             marks: ['hold', 'up-bow'],
             finger: 0,
+            string: 'D',
             loudness: 'mf',
             spans: { slur: 960 },
           },
@@ -61,7 +64,16 @@ test('keeps everything a real song has', () => {
 
 test('opens songs that were never edited', () => {
   expect(readDetails({ ...details, edits: undefined }).edits).toBeUndefined();
-  const { followScore: _f, speed: _s, beatMarker: _m, volumes: _v, tone: _t, ...settings } = details.settings;
+  const {
+    followScore: _f,
+    speed: _s,
+    beatMarker: _m,
+    fingers: _n,
+    strings: _g,
+    volumes: _v,
+    tone: _t,
+    ...settings
+  } = details.settings;
   expect(readDetails({ ...details, settings }).settings).toEqual(settings);
 });
 
@@ -118,6 +130,7 @@ test.each([
   ['code in place of a loudness', changed(`${NOTE}.loudness`, 'f/><script>')],
   ['an unknown mark', changed(`${NOTE}.marks`, ['<b>'])],
   ['an unknown finger', changed(`${NOTE}.finger`, 9)],
+  ['an unknown string', changed(`${NOTE}.string`, 'C')],
   ['an unknown line', changed(`${NOTE}.spans`, { '"><script>': 4 })],
   ['a line that ends nowhere', changed(`${NOTE}.spans`, { slur: 1e12 })],
   ['signs on no measure', changed('edits.Expert.present.signs', { x: ['fine'] })],

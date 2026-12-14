@@ -95,6 +95,8 @@ export function useDrawnScore(
         drawPartNames: false,
         defaultColorMusic: ink || undefined,
         autoBeam: true,
+        // Inside a line they could be taken for finger numbers.
+        drawMeasureNumbersOnlyAtSystemStart: true,
         autoGenerateMultipleRestMeasuresFromRestMeasures: !everyBar,
         ...(firstBar && { drawFromMeasureNumber: firstBar }),
         ...(lastBar && { drawUpToMeasureNumber: lastBar }),

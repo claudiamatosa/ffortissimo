@@ -1,5 +1,6 @@
 import { barLength, barStart, measureAt, meterAt, totalLength } from './bars';
 import { EDIT_VALUES, endOf, isNote } from './items';
+import { canFinger, canPlayOn } from './strings';
 import type {
   Alter,
   Finger,
@@ -10,6 +11,7 @@ import type {
   ScoreItem,
   Span,
   Tuplet,
+  ViolinString,
   WrittenNote,
   WrittenRest,
 } from './types';
@@ -207,8 +209,13 @@ export function moveTo(score: Score, item: ScoreItem, start: number) {
 
 export const remove = (score: Score, item: ScoreItem) => place(score, { start: item.start, length: item.length }, item);
 
+/** The note at another pitch. A finger is for one pitch, and a string stays for as long as it can play the note. */
+export function atPitch({ finger: _, string, ...note }: WrittenNote, pitch: { midi: number; alter: Alter }) {
+  return { ...note, ...pitch, ...(string && canPlayOn(string, pitch.midi) && { string }) };
+}
+
 export const setPitch = (score: Score, note: WrittenNote, pitch: { midi: number; alter: Alter }) =>
-  change(score, note, pitch);
+  place(score, atPitch(note, pitch), note);
 
 export function toggleMark(score: Score, item: ScoreItem, mark: Mark): Edit {
   const { marks = [] } = item;
@@ -218,9 +225,35 @@ export function toggleMark(score: Score, item: ScoreItem, mark: Mark): Edit {
   return change(score, item, { marks: next.length ? next : undefined });
 }
 
-/** Without a finger, the note shows none. */
-export const setFinger = (score: Score, note: WrittenNote, finger: Finger | undefined) =>
-  change(score, note, { finger });
+/** Without a finger, it is worked out again. A string that the finger can't play the note on goes. */
+export function setFinger(score: Score, note: WrittenNote, finger: Finger | undefined) {
+  const { string } = note;
+  const keeps = string && (finger === undefined || canFinger(string, note, score.key.fifths, finger));
+  return change(score, note, { finger, string: keeps ? string : undefined });
+}
+
+/** Without a string, it is worked out again. The finger follows from the string. */
+export const setString = (score: Score, note: WrittenNote, string: ViolinString | undefined) =>
+  change(score, note, { string, finger: undefined });
+
+const isPlayedLike = (a: WrittenNote, b: WrittenNote) => a.string === b.string && a.finger === b.finger;
+
+/**
+ * Plays every later note of the same pitch as this one is played now. Those that someone chose another string or finger
+ * for stay as they are, apart from any that were like this one `before` it changed.
+ */
+export function playLaterLike(score: Score, note: WrittenNote, before: WrittenNote = note): Edit {
+  const { string, finger } = note;
+  const notes = score.notes.map((later) => {
+    if (later.start <= note.start || later.midi !== note.midi || isPlayedLike(later, note)) return later;
+    const isFree = later.string === undefined && later.finger === undefined;
+    if (!isFree && !isPlayedLike(later, before)) return later;
+    const { string: _, finger: __, ...bare } = later;
+    return { ...bare, ...(finger !== undefined && { finger }), ...(string && { string }) };
+  });
+  const changed = notes.some((n, i) => n !== score.notes[i]);
+  return { ...unchanged(score, note), score: changed ? { ...score, notes } : score };
+}
 
 export const setLoudness = (score: Score, note: WrittenNote, loudness: Loudness) =>
   change(score, note, { loudness: note.loudness === loudness ? undefined : loudness });

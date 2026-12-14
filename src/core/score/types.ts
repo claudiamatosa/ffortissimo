@@ -20,6 +20,9 @@ export type Mark =
 
 export type Finger = 0 | 1 | 2 | 3 | 4;
 
+/** The four strings, from the lowest. */
+export type ViolinString = 'G' | 'D' | 'A' | 'E';
+
 export type Loudness = 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff';
 
 /** Symbols that cover several notes. */
@@ -47,6 +50,8 @@ export interface WrittenNote {
   tied?: boolean;
   marks?: Mark[];
   finger?: Finger;
+  /** Chosen by someone or written in the sheet music. Without one, strings.ts works it out. */
+  string?: ViolinString;
   loudness?: Loudness;
   /** For each symbol that begins here, the start of the last note it covers. */
   spans?: Partial<Record<Span, number>>;

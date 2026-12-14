@@ -51,6 +51,7 @@ export function EditorWorkspace({ title }: { title: string }) {
       shortcuts={[
         { keys: t('shortcuts.spaceKey'), does: t('shortcuts.play') },
         { keys: t('shortcuts.upDownKeys'), does: t('shortcuts.pitch') },
+        { keys: t('shortcuts.stringKeys'), does: t('shortcuts.string') },
         { keys: t('shortcuts.deleteKey'), does: t('shortcuts.delete') },
       ]}
       bar={

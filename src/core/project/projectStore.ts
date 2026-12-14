@@ -34,6 +34,7 @@ export interface OpenProject {
   project: Project;
   /** At the chosen difficulty, with any changes. */
   score: Score;
+  /** As it is shown, with or without fingers and strings. */
   musicXml: string;
   /** How the score is played back. */
   performance: Performance;

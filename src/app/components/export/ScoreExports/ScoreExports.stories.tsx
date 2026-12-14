@@ -7,7 +7,7 @@ export default { title: 'App/Export/ScoreExports', parameters: { ...IN_SONG } } 
 export const Default: StoryObj = {
   render: () => (
     <InSong>
-      <ScoreExports />
+      <ScoreExports onPrint={() => {}} />
     </InSong>
   ),
 };

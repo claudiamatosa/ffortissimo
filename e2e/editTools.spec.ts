@@ -133,14 +133,16 @@ test('removes symbols where they are listed', async ({ page }) => {
 test('chooses a finger with the buttons and the keyboard', async ({ page }) => {
   await reachEditor(page);
   await choose(page);
-  for (const finger of ['0', '1', '2']) {
-    await pressDetail(page, 'Next finger');
+  // Worked out for G4, the first note.
+  await shows(page, /Finger\s*3/);
+  for (const finger of ['2', '1']) {
+    await pressDetail(page, 'Previous finger');
     await shows(page, new RegExp(`Finger\\s*${finger}`));
   }
   await score(page).press('Shift+Digit4');
   await shows(page, /Finger\s*4/);
-  for (let i = 0; i < 5; i++) await pressDetail(page, 'Previous finger');
-  await shows(page, /Finger\s*None/);
+  await pressDetail(page, 'Remove Fourth finger');
+  await shows(page, /Finger\s*3/);
   await score(page).press('2');
   await shows(page, 'Half note');
 });

@@ -384,7 +384,7 @@ test('adds symbols to a note', async () => {
   expect(noteAt(0).marks).toEqual(['hold']);
   expect(screen.getByText(/there’s none in playback/)).toBeInTheDocument();
   await press('Next finger');
-  expect(noteAt(0).finger).toBe(0);
+  expect(noteAt(0).finger).toBe(4);
   await press('f, Loud');
   expect(noteAt(0).loudness).toBe('f');
   await press('Slur');

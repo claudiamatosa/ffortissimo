@@ -73,7 +73,8 @@ test.describe('when a new version has replaced the files of an open tab', () => 
     await page.route('**/jspdf*.js', (route) => route.fulfill({ status: 404 }));
     await page.getByRole('button', { name: 'Export', exact: true }).click();
     await page.getByRole('button', { name: 'To print PDF' }).click();
+    await page.getByRole('button', { name: 'Save as PDF' }).click();
     await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'To print PDF' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Save as PDF' })).toBeEnabled();
   });
 });

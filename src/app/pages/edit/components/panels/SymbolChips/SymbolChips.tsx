@@ -28,6 +28,9 @@ export function SymbolChips({ editor, item }: { editor: ScoreEditor; item: Score
   );
   const onItem = [
     ...(note?.tied ? [chip(t('edit.tied'), editor.toggleTie)] : []),
+    // Only what was chosen. Strings and fingers that are worked out can't be taken away.
+    ...(note?.string ? [chip(t('string.name', { string: note.string }), () => editor.setString(undefined))] : []),
+    ...(note?.finger === undefined ? [] : [chip(t(`symbol.finger-${note.finger}`), () => editor.setFinger(undefined))]),
     ...(item.marks ?? []).map((mark) => chip(t(`symbol.${mark}`), () => editor.toggleMark(mark))),
     ...(note?.loudness ? [chip(t(`symbol.${note.loudness}`), () => editor.setLoudness(note.loudness!))] : []),
     ...(Object.keys(note?.spans ?? {}) as Span[]).map((span) =>

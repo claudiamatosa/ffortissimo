@@ -2,6 +2,12 @@ import { drawable } from '@/app/components/score/ScoreView/drawable';
 
 const A4 = { width: 210, height: 297 };
 
+/** The PDF library takes sizes in points, such as that of the tempo, as 0. */
+function inPixels(page: SVGElement) {
+  for (const text of page.querySelectorAll('[font-size$="pt"]'))
+    text.setAttribute('font-size', `${(Number.parseFloat(text.getAttribute('font-size')!) * 4) / 3}px`);
+}
+
 export async function scorePdf(musicXml: string): Promise<Blob> {
   const [{ OpenSheetMusicDisplay }, { jsPDF }] = await Promise.all([
     import('opensheetmusicdisplay'),
@@ -15,6 +21,7 @@ export async function scorePdf(musicXml: string): Promise<Blob> {
     const osmd = new OpenSheetMusicDisplay(sheet, {
       autoResize: false,
       autoBeam: true,
+      drawMeasureNumbersOnlyAtSystemStart: true,
       backend: 'svg',
       drawPartNames: false,
       pageFormat: 'A4_P',
@@ -26,6 +33,7 @@ export async function scorePdf(musicXml: string): Promise<Blob> {
     const pdf = new jsPDF({ format: 'a4', unit: 'mm' });
     for (const [i, page] of [...sheet.querySelectorAll('svg')].entries()) {
       if (i) pdf.addPage();
+      inPixels(page);
       await pdf.svg(page, { x: 0, y: 0, ...A4 });
     }
     return pdf.output('blob');

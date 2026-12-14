@@ -24,6 +24,7 @@ import { beatAt } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import type { Section } from '@/core/score/section';
 import { shiftPitch, staffPlace } from '@/core/score/spelling';
+import { STRINGS } from '@/core/score/strings';
 import type { Finger, Span } from '@/core/score/types';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
@@ -196,6 +197,11 @@ export function EditableScore({ editor, zoom, playing, beatMarker = true, marked
     const upwards = { ArrowUp: 1, ArrowDown: -1 }[event.key];
     if (event.metaKey || event.ctrlKey) return;
     if (pressDigit(event)) return event.preventDefault();
+    const string = STRINGS.find((s) => s === event.key.toUpperCase());
+    if (string && note && !draft && !event.altKey) {
+      editor.setString(string);
+      return event.preventDefault();
+    }
     if (draft) {
       if (sideways) editor.moveDraft({ start: draft.start + sideways * stepFor(draft) });
       else if (upwards) editor.moveDraft({ place: draft.place + upwards });

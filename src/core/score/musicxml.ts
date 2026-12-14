@@ -1,8 +1,9 @@
 import { measureAt } from './bars';
 import { endOf, isNote, itemsOf, split, VALUES } from './items';
 import { spell } from './spelling';
+import { fingerings, type Place, STRINGS } from './strings';
 import { TICKS_PER_QUARTER } from './ticks';
-import type { Jump, Mark, MeasureSign, Score, ScoreItem, Tuplet, WrittenNote } from './types';
+import type { Finger, Jump, Mark, MeasureSign, Score, ScoreItem, Tuplet, ViolinString, WrittenNote } from './types';
 
 /** Where each mark goes in MusicXML. Those that end a note go on its last piece. */
 const MARKS: Partial<Record<Mark, { group?: string; tag: string; atEnd?: boolean }>> = {
@@ -30,6 +31,14 @@ const JUMPS: Record<Jump, [words: string, sound: string]> = {
   'ds-al-coda': ['D.S. al Coda', 'dalsegno="segno"'],
 };
 
+/** What is written about how to play the notes. */
+export interface Help {
+  fingers?: boolean;
+  strings?: boolean;
+  /** Writes the string in words below the music, as it is shown and printed, and not as a sign for other apps. */
+  stringName?: (string: ViolinString) => string;
+}
+
 interface Line {
   /** Directions around the note, and notations on its first and last pieces. */
   before: string;
@@ -38,14 +47,26 @@ interface Line {
   onLast: string;
 }
 
-export function toMusicXml(score: Score, title: string, part: string) {
+export function toMusicXml(
+  score: Score,
+  title: string,
+  part: string,
+  { fingers = true, strings = true, stringName }: Help = {},
+) {
   const bars: string[][] = Array.from({ length: Math.max(1, score.measures) }, () => []);
   const lines = linesOf(score.notes);
+  const places = fingers || strings ? fingerings(score) : new Map<number, Place>();
+  let onString: ViolinString | undefined;
 
   let tiedFrom = false;
   for (const item of itemsOf(score)) {
     const note = isNote(item) ? item : undefined;
     const line = lines.get(item.start);
+    const place = note && places.get(note.start);
+    const change = strings && place && place.string !== onString ? place.string : undefined;
+    if (change) onString = change;
+    // Played once, so the number is only where a tied note begins.
+    const finger = fingers && !tiedFrom ? place?.finger : undefined;
     const tuplet = (score.tuplets ?? []).find((t) => t.start <= item.start && item.start < t.end);
     // Inside a tuplet, each note and rest is written whole, as long as it is drawn.
     const pieces = tuplet ? [{ start: item.start, length: item.length }] : split(item.start, endOf(item), score);
@@ -59,10 +80,11 @@ export function toMusicXml(score: Score, title: string, part: string) {
         (note ? ties.map((type) => `<tied type="${type}"/>`).join('') : '') +
         (isFirst ? (line?.onFirst ?? '') : '') +
         (isLast ? (line?.onLast ?? '') : '') +
-        marksXml(item, isFirst, isLast) +
+        marksXml(item, isFirst, isLast, finger, stringName ? undefined : change) +
         (tuplet && item.start === tuplet.start ? '<tuplet type="start" bracket="yes"/>' : '') +
         (tuplet && endOf(item) === tuplet.end ? '<tuplet type="stop"/>' : '');
-      bar.push(noteXml(piece.length, note, note ? ties : [], notations, score.key.fifths, tuplet));
+      const named = isFirst && change ? stringName?.(change) : undefined;
+      bar.push(noteXml(piece.length, note, note ? ties : [], notations, score.key.fifths, tuplet, named));
       if (isLast && line) bar.push(line.after);
     });
     tiedFrom = Boolean(note?.tied);
@@ -178,15 +200,15 @@ function directionsBefore({ marks = [], loudness }: WrittenNote) {
   );
 }
 
-function marksXml(item: ScoreItem, isFirst: boolean, isLast: boolean) {
+function marksXml(item: ScoreItem, isFirst: boolean, isLast: boolean, finger?: Finger, string?: ViolinString) {
   const groups = new Map<string, string>();
   const add = (group: string, xml: string) => groups.set(group, (groups.get(group) ?? '') + xml);
   for (const mark of item.marks ?? []) {
     const place = MARKS[mark];
     if (place && (place.atEnd ? isLast : isFirst)) add(place.group ?? '', `<${place.tag}/>`);
   }
-  if (isNote(item) && isFirst && item.finger !== undefined)
-    add('technical', item.finger === 0 ? '<open-string/>' : `<fingering>${item.finger}</fingering>`);
+  if (isFirst && finger !== undefined) add('technical', `<fingering>${finger}</fingering>`);
+  if (isFirst && string) add('technical', `<string>${STRINGS.indexOf(string) + 1}</string>`);
   return [...groups].map(([group, xml]) => (group ? `<${group}>${xml}</${group}>` : xml)).join('');
 }
 
@@ -197,6 +219,8 @@ function noteXml(
   notations: string,
   fifths: number,
   tuplet?: Tuplet,
+  /** Written as the words of a song are, which keeps it clear of the next one. */
+  below?: string,
 ) {
   // In a tuplet a note is drawn longer than it lasts: three triplet eighths take the time of two.
   const drawn = tuplet ? Math.round((length * tuplet.actual) / tuplet.normal) : length;
@@ -207,7 +231,8 @@ function noteXml(
   return (
     `<note>${note ? pitchXml(note, fifths) : '<rest/>'}<duration>${length}</duration>` +
     `${ties.map((t) => `<tie type="${t}"/>`).join('')}<type>${type}</type>${dotted ? '<dot/>' : ''}${modification}` +
-    `${notations && `<notations>${notations}</notations>`}</note>`
+    `${notations && `<notations>${notations}</notations>`}` +
+    `${below ? `<lyric><syllabic>single</syllabic><text>${escapeXml(below)}</text></lyric>` : ''}</note>`
   );
 }
 

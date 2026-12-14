@@ -9,12 +9,14 @@ import {
   moveTo,
   nextLength,
   place,
+  playLaterLike,
   remove,
   removeTuplet,
   setFinger,
   setLength,
   setLoudness,
   setPitch,
+  setString,
   startSpanAt,
   startTriplet,
   toggleMark,
@@ -362,5 +364,58 @@ describe('starting a triplet', () => {
     const { score: next } = startTriplet(score, note(score, 0));
     expect(canStartTriplet(next, note(next, 0))).toBe(false);
     expect(startTriplet(next, note(next, 0)).score).toBe(next);
+  });
+});
+
+describe('strings', () => {
+  const A = 4 * S;
+  const onD = setString(score, note(score, A), 'D').score;
+
+  test('chooses a string, and the finger follows from it', () => {
+    const fingered = setFinger(score, note(score, A), 4).score;
+    expect(note(setString(fingered, note(fingered, A), 'A').score, A)).toEqual({ ...note(score, A), string: 'A' });
+    expect(note(setString(onD, note(onD, A), undefined).score, A)).toEqual(note(score, A));
+  });
+
+  test('keeps the string when a finger can play the note on it', () => {
+    expect(note(setFinger(onD, note(onD, A), 2).score, A)).toMatchObject({ string: 'D', finger: 2 });
+    expect(note(setFinger(onD, note(onD, A), 0).score, A).string).toBeUndefined();
+    const onA = setString(score, note(score, A), 'A').score;
+    expect(note(setFinger(onA, note(onA, A), 4).score, A)).toEqual({ ...note(score, A), finger: 4 });
+  });
+
+  test('keeps the string at another pitch while it can be played there, and never the finger', () => {
+    const fingered = setFinger(onD, note(onD, A), 4).score;
+    const higher = setPitch(fingered, note(fingered, A), { midi: 71, alter: 0 }).score;
+    expect(note(higher, A)).toEqual({ ...note(score, A), midi: 71, alter: 0, string: 'D' });
+    const lower = setPitch(fingered, note(fingered, A), { midi: 60, alter: 0 }).score;
+    expect(note(lower, A).string).toBeUndefined();
+  });
+
+  test('plays later notes of the same pitch in the same way', () => {
+    const later = playLaterLike(onD, note(onD, A)).score;
+    expect(later.notes.map((n) => n.string)).toEqual([
+      undefined,
+      'D',
+      undefined,
+      undefined,
+      undefined,
+      'D',
+      undefined,
+      undefined,
+    ]);
+    expect(playLaterLike(later, note(later, A)).score).toBe(later);
+  });
+
+  test('changes its mind for the same notes, and leaves those chosen apart', () => {
+    const both = playLaterLike(onD, note(onD, A)).score;
+    const onG = setString(both, note(both, A), 'G').score;
+    expect(note(playLaterLike(onG, note(onG, A), note(both, A)).score, 5 * A).string).toBe('G');
+    expect(note(playLaterLike(onG, note(onG, A)).score, 5 * A).string).toBe('D');
+  });
+
+  test('leaves earlier notes alone', () => {
+    const second = setString(score, note(score, 5 * A), 'D').score;
+    expect(playLaterLike(second, note(second, 5 * A)).score).toBe(second);
   });
 });

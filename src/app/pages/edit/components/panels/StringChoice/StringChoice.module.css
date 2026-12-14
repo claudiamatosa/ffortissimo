@@ -1,0 +1,7 @@
+.strings {
+  display: grid;
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
+  padding-bottom: var(--space-8);
+  border-bottom: 1px solid var(--border-on-dark);
+}

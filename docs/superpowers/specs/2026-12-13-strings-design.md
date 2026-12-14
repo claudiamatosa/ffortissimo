@@ -2,7 +2,7 @@
 
 **Goal:** a learner can see which string and finger each note is played with, and someone who arranges can change it.
 
-**Status:** waiting for approval. The rule for open strings was decided by the owner of the app on 2026-12-13.
+**Status:** approved on 2026-12-14 and built, with a menu for printing added.
 
 **Not included:** double stops, harmonics, and choosing easier positions by level. The order in which strings are tried is in one place, so a rule for each level can be added later.
 
@@ -27,22 +27,23 @@ The finger follows from the string and the spelling of the note: one line or spa
 
 ## What people see
 
-- **Playing help** (Practice) shows the fingerboard with the current note, its string and its finger, and two new switches: "Finger numbers" and "String changes". Both are on at first.
+- **Playing help** (Practice) shows the fingerboard with the current note, its string and its finger, and two new switches: "Strings" and "Finger numbers". Both are on at first.
 - **On the music,** finger numbers are above the notes. The name of the string is below only where it changes.
-- **Selected note** (Arrange) shows the fingerboard and every string the note can be played on, with the finger for each. "The next A too" applies the choice to every later A that nobody has changed.
+- **Selected note** (Arrange) shows the fingerboard and every string the note can be played on, with the finger for each. "The next A too" applies the choice to every later A that nobody has changed, and to those that were played like this one. It is off at first, and for each note that is selected.
 - `G`, `D`, `A` and `E` choose a string while the score has the keyboard.
-- **Printed and exported scores** have the numbers and strings that are shown on the music.
+- **Printing** asks what to include, with a switch each for strings and finger numbers. Both are on whenever it opens, and change only the PDF. Pencil marks join them in step 8.
+- **MusicXML** always has both, as other apps can hide them.
 
 ## How it is built
 
 - `src/core/score/strings.ts` works out the string, finger and position of every note. Nothing else decides them.
-- A written note gets an optional `string`. `readDetails.ts` checks and copies it, and `edit.ts` changes it. Changing the pitch removes a string that the new note can't be played on.
-- `readMusicXml.ts` also reads strings and open string signs. `musicxml.ts` writes them.
+- A written note gets an optional `string`. `readDetails.ts` checks and copies it, and `edit.ts` changes it. Changing the pitch removes the finger, and a string that the new note can't be played on.
+- `readMusicXml.ts` also reads strings and open string signs. `musicxml.ts` writes them: as signs in files, and as words where the score is drawn. The words are written like the words of a song, so that the drawing library keeps them apart on one line.
 - A finger that is already saved with a song counts as chosen by hand.
 
 ## Figma
 
-Drawn already in C1 to C6, E1, E2 and E8. Screens change only where the rules above differ from the numbers drawn.
+C1 to C6, E1, E2 and E8 show strings. C11 is the menu for printing. Fingerboard, Switch list, Print dialog and String choice have cards.
 
 ## Tests
 

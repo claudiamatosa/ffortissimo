@@ -6,6 +6,7 @@ import { barLength } from './bars';
 import { endOf } from './items';
 import { toMusicXml } from './musicxml';
 import { isSheetMusic, readMusicXml } from './readMusicXml';
+import { fingerings } from './strings';
 import { SIXTEENTH as S } from './ticks';
 
 const read = (xml: string, name = 'song.musicxml') => readMusicXml(bytes(xml), name);
@@ -114,6 +115,33 @@ test('keeps ties, fingering, dynamics and articulations', () => {
     marks: expect.arrayContaining(['staccato', 'accent', 'tenuto', 'hold', 'down-bow']),
   });
   expect(score.notes[1].marks).toEqual(['up-bow']);
+});
+
+test('reads strings, open strings and fingers, and nothing else in their place', () => {
+  const technical = (xml: string) => note('A4', 1, `<notations><technical>${xml}</technical></notations>`);
+  const { score } = read(
+    violin(
+      technical('<string>3</string>') +
+        technical('<open-string/>') +
+        technical('<fingering>0</fingering>') +
+        technical(''),
+      technical('<string>7</string>') + technical('<fingering/>') + technical('<fingering>constructor</fingering>'),
+    ),
+  );
+  expect(score.notes.map(({ string, finger }) => [string, finger])).toEqual([
+    ['D', undefined],
+    [undefined, 0],
+    [undefined, 0],
+    ...new Array(4).fill([undefined, undefined]),
+  ]);
+});
+
+test('keeps the strings and fingers of a score it wrote', () => {
+  const { score } = read(
+    violin(note('A4', 2, '<notations><technical><fingering>4</fingering></technical></notations>') + note('A4', 2)),
+  );
+  const again = read(toMusicXml(score, 'Song', 'Violin')).score;
+  expect([...fingerings(again)]).toEqual([...fingerings(score)]);
 });
 
 test('keeps repeats, endings and the final bar line', () => {
@@ -403,7 +431,10 @@ describe('exact rhythms', () => {
       note('C5', 1, tm(3, 2)) + note('D5', 1, tm(3, 2)) + note('E5', 1, tm(3, 2)) + grace('G5', true) + note('F5', 9),
       `<attributes><time><beats>3</beats><beat-type>8</beat-type></time></attributes>${note('G5', 4.5)}`,
     ).score;
-    const again = readMusicXml(bytes(toMusicXml(first, 'Song', 'Violin')), 'again.musicxml').score;
+    const again = readMusicXml(
+      bytes(toMusicXml(first, 'Song', 'Violin', { fingers: false, strings: false })),
+      'again.musicxml',
+    ).score;
     // The writer ends the music with a final bar line.
     expect({ ...again, signs: undefined }).toEqual({ ...first, signs: undefined });
   });

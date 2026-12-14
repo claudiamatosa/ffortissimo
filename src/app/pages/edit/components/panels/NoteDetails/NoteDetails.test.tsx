@@ -1,39 +1,57 @@
 import { screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
+import { fingerings } from '@/core/score/strings';
+import type { Finger } from '@/core/score/types';
 import { sampleOpen, withTriplet } from '@/test/projects';
 import { renderWithEditor } from '@/test/renderWithEditor';
 import { NoteDetails } from './NoteDetails';
 
 const setUp = (over: Parameters<typeof renderWithEditor>[1]) =>
-  renderWithEditor((editor) => editor.item && <NoteDetails editor={editor} item={editor.item} />, over);
+  renderWithEditor(
+    (editor) =>
+      editor.item && (
+        <NoteDetails
+          editor={editor}
+          item={editor.item}
+          played={fingerings(over?.score ?? sampleOpen().score).get(editor.item.start)}
+        />
+      ),
+    over,
+  );
+
+/** The sample song starts G4 A4, at 0 and 960. */
+function withFinger(start: number, finger: Finger) {
+  const { score } = sampleOpen();
+  return { ...score, notes: score.notes.map((n) => (n.start === start ? { ...n, finger } : n)) };
+}
 
 test.each([
   ['Lower', { midi: 67 }],
   ['Longer', { length: 1440 }],
   ['Later', { start: 1440 }],
-  ['Next finger', { finger: 0 }],
+  ['Next finger', { finger: 1 }],
 ])('%s changes the note', async (name, expected) => {
   const { press, changed } = setUp({ selected: 960 });
   await press(name);
   expect(changed()!.notes).toContainEqual(expect.objectContaining(expected));
 });
 
-test('goes through the fingers, and back to none', async () => {
-  const { score } = sampleOpen();
-  const withFinger = (finger: 0 | 2 | 4) => ({
-    ...score,
-    notes: score.notes.map((n, i) => (i === 0 ? { ...n, finger } : n)),
-  });
-  const open = setUp({ selected: 0, score: withFinger(0) });
-  await open.press('Previous finger');
-  expect(open.changed()!.notes[0].finger).toBeUndefined();
-  open.unmount();
-  const second = setUp({ selected: 0, score: withFinger(2) });
-  await second.press('Previous finger');
-  expect(second.changed()!.notes[0].finger).toBe(1);
-  second.unmount();
-  setUp({ selected: 0, score: withFinger(4) });
-  expect(screen.getByRole('button', { name: 'Next finger' })).toBeDisabled();
+test.each([
+  ['a note that is an open string', 960, 1, 0],
+  ['any other note', 0, 2, 1],
+])('goes down through the fingers of %s', async (_, selected, finger, expected) => {
+  const { press, changed } = setUp({ selected, score: withFinger(selected, finger as Finger) });
+  await press('Previous finger');
+  expect(changed()!.notes.find((n) => n.start === selected)!.finger).toBe(expected);
+});
+
+test.each([
+  ['Previous finger', 0, 1],
+  ['Previous finger', 960, 0],
+  ['Next finger', 0, 4],
+])('has no %s for the note at %i with finger %i', (name, selected, finger) => {
+  setUp({ selected, score: withFinger(selected, finger as Finger) });
+  expect(screen.getByRole('button', { name })).toBeDisabled();
 });
 
 test('offers to write a note over a rest', () => {

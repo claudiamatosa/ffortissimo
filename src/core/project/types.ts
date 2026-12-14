@@ -14,6 +14,9 @@ export interface PracticeSettings {
   speed?: number;
   /** Whether the beat being played is marked in the score. It is, unless this is false. */
   beatMarker?: boolean;
+  /** Whether finger numbers and string names are on the music. They are, unless these are false. */
+  fingers?: boolean;
+  strings?: boolean;
   /** How loud each sound is, where that was changed. */
   volumes?: Partial<Volumes>;
   /** How warm (below 0) or bright (above 0) the violin sounds. 0 is the default. */

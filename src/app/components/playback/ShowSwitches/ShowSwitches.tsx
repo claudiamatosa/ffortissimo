@@ -1,8 +1,6 @@
-import { useId } from 'react';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
-import { Switch } from '@/design-system/components/forms/Switch/Switch';
+import { SwitchList } from '@/design-system/components/forms/SwitchList/SwitchList';
 import { useT } from '@/i18n/useT';
-import styles from './ShowSwitches.module.css';
 
 interface ShowSwitchesProps {
   follow: boolean;
@@ -10,24 +8,20 @@ interface ShowSwitchesProps {
   surface?: 'paper' | 'dark';
 }
 
-/** What is shown on the music while it plays. */
+/** What is shown on the music. */
 export function ShowSwitches({ follow, onFollow, surface }: ShowSwitchesProps) {
   const t = useT();
-  const id = useId();
   const { changeSettings } = useProjectStore();
-  const { beatMarker = true } = useOpenProject().project.settings;
-  const switches = [
-    { name: t('beatMarker.title'), on: beatMarker, change: (on: boolean) => changeSettings({ beatMarker: on }) },
-    { name: t('practice.follow'), on: follow, change: onFollow },
-  ];
+  const { beatMarker = true, strings = true, fingers = true } = useOpenProject().project.settings;
   return (
-    <ul className={styles.switches}>
-      {switches.map(({ name, on, change }, i) => (
-        <li key={name}>
-          <span id={`${id}-${i}`}>{name}</span>
-          <Switch on={on} labelledBy={`${id}-${i}`} surface={surface} onChange={change} />
-        </li>
-      ))}
-    </ul>
+    <SwitchList
+      surface={surface}
+      switches={[
+        { name: t('help.strings'), on: strings, onChange: (on) => changeSettings({ strings: on }) },
+        { name: t('help.fingers'), on: fingers, onChange: (on) => changeSettings({ fingers: on }) },
+        { name: t('beatMarker.title'), on: beatMarker, onChange: (on) => changeSettings({ beatMarker: on }) },
+        { name: t('practice.follow'), on: follow, onChange: onFollow },
+      ]}
+    />
   );
 }

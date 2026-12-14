@@ -3,8 +3,21 @@ import { MAX_SECONDS } from '@/core/audio/decode';
 import { EngineError } from '@/core/engine/types';
 import { barFinder, totalLength } from './bars';
 import { endOf } from './items';
+import { STRINGS } from './strings';
 import { TICKS_PER_QUARTER, WHOLE } from './ticks';
-import type { Finger, Grace, Key, Loudness, Mark, MeasureSign, Meter, Score, Tuplet, WrittenNote } from './types';
+import type {
+  Finger,
+  Grace,
+  Key,
+  Loudness,
+  Mark,
+  MeasureSign,
+  Meter,
+  Score,
+  Tuplet,
+  ViolinString,
+  WrittenNote,
+} from './types';
 
 const BEAT_TYPES: Meter['beatType'][] = [1, 2, 4, 8, 16, 32];
 
@@ -157,6 +170,7 @@ interface Event {
   tied: boolean;
   marks: Mark[];
   finger?: Finger;
+  string?: ViolinString;
   loudness?: Loudness;
 }
 
@@ -271,7 +285,7 @@ function readPart(part: Element) {
           const isRest = Boolean(child.querySelector(':scope > rest'));
           if ((midi === undefined && !isRest) || duration <= 0) break;
           const toTicks = (d: number) => barStart + (d * TICKS_PER_QUARTER) / divisions;
-          const finger = Number(child.querySelector('technical > fingering')?.textContent);
+          const { finger, string } = playedWith(child);
           const modification = child.querySelector(':scope > time-modification');
           const ratio = modification && ratioOf(modification);
           const graces = midi === undefined ? undefined : waiting.get(`${staff}/${voice}`);
@@ -290,7 +304,8 @@ function readPart(part: Element) {
             marks: Object.entries(MARKS)
               .filter(([name]) => child.querySelector(`notations ${name}`))
               .map(([, mark]) => mark),
-            ...(finger >= 0 && finger <= 4 && Number.isInteger(finger) && { finger: finger as Finger }),
+            ...(finger !== undefined && { finger }),
+            ...(string && { string }),
             ...(loudness && { loudness }),
           });
           loudness = undefined;
@@ -344,6 +359,16 @@ function readPart(part: Element) {
     measures: count,
   };
   return { score, all, melody: notes };
+}
+
+/** The finger and string written with a note. An open string is the finger 0. */
+function playedWith(note: Element): { finger?: Finger; string?: ViolinString } {
+  // An empty number would be read as 0, which is an open string.
+  const fingering = note.querySelector('technical > fingering')?.textContent?.trim();
+  const digit = /^[0-4]$/.test(fingering ?? '') ? (Number(fingering) as Finger) : undefined;
+  const finger = fingering ? digit : note.querySelector('technical > open-string') ? 0 : undefined;
+  const string = STRINGS[Number(note.querySelector('technical > string')?.textContent) - 1];
+  return { finger, string };
 }
 
 function midiOf(pitch: Element | null) {
@@ -427,6 +452,7 @@ function topLine(events: Event[]): LineItem[] {
       ...(e.tied && { tied: true }),
       ...(e.marks.length > 0 && { marks: e.marks }),
       ...(e.finger !== undefined && { finger: e.finger }),
+      ...(e.string && { string: e.string }),
       ...(e.loudness && { loudness: e.loudness }),
     });
   });

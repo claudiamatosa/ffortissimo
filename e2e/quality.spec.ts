@@ -149,6 +149,11 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await reachPractice(page);
     await page.getByRole('button', { name: 'Export', exact: true }).click();
   },
+  printing: async (page) => {
+    await screens.export(page);
+    await page.getByRole('button', { name: 'To print PDF' }).click();
+    await page.getByRole('dialog').waitFor();
+  },
   repeats: async (page) => {
     await screens.editor(page);
     if (test.info().project.name === 'phone') return;
