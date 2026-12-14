@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect } from 'react';
-import { type ScoreEditor, useScoreEditor } from '@/app/pages/edit/useScoreEditor';
+import { type ScoreEditor, useScoreEditor } from '@/app/components/editor/useScoreEditor';
 
 interface WithEditorProps {
   /** Written position to select first, in sixteenths. */
