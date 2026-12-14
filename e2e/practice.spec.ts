@@ -61,8 +61,8 @@ test('keeps the level that was chosen before practice', async ({ page, isMobile 
   await reachPractice(page);
   await chooseLevel(page, 'Intermediate');
   await toPractice(page);
-  if (isMobile) await openSetting(page, 'Sound');
-  if (isMobile) await expect(page.getByRole('radio', { name: 'Intermediate' })).toBeChecked();
+  if (isMobile) await page.getByRole('button', { name: 'More', exact: true }).click();
+  if (isMobile) await expect(page.getByRole('button', { name: /^Level ?Intermediate$/ })).toBeVisible();
   else await expect(page.getByTestId('difficulty')).toHaveText('Intermediate');
 });
 

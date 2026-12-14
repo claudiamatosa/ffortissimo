@@ -18,6 +18,10 @@ export interface PracticeSettings {
   /** Whether finger numbers and string names are on the music. They are, unless these are false. */
   fingers?: boolean;
   strings?: boolean;
+  /** Whether the name of every note is below it. It isn't, unless this is true. */
+  noteNames?: boolean;
+  /** Whether the fingerboard is in Playing help. It is, unless this is false. */
+  fingerboard?: boolean;
   /** Whether pencil marks are shown. They are, unless this is false. */
   pencil?: boolean;
   /** Whether notes are heard as they are written. They are, unless this is false. */
@@ -30,6 +34,8 @@ export interface PracticeSettings {
   /** Only the open one is on the page in Practice. Both are, unless this is true. */
   onlyOpen?: boolean;
   muted?: Violin[];
+  /** Whether the violin that isn't open is heard while recording. It needs headphones, so it isn't, unless this is true. */
+  hearOther?: boolean;
   /** How loud each sound is, where that was changed. */
   volumes?: Partial<Volumes>;
   /** How warm (below 0) or bright (above 0) the violin sounds. 0 is the default. */

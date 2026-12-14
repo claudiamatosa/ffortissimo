@@ -13,8 +13,18 @@
 }
 
 /* The string to play on, quieter than the notes. The notation library draws it as the words of a song. */
+.view :is([class~='osmd-lyrics'], [class~='osmd-fingering']) text {
+  font-family: 'Cabin Variable', sans-serif;
+}
+
 .view [class~='osmd-lyrics'] text {
   fill: var(--text-secondary);
+}
+
+/* The name of a note, in words of its own below it. */
+.view [data-name] text {
+  fill: var(--text-primary);
+  font-weight: 600;
 }
 
 .view [data-glow] {

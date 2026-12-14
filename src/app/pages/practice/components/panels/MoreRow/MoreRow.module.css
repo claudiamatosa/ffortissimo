@@ -1,0 +1,28 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: 54px;
+  padding: 0 var(--space-12) 0 var(--space-14);
+  border: 0;
+  border-radius: var(--radius-8);
+  background: var(--surface-selected);
+  font: var(--type-body-default);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.row strong {
+  flex: 1;
+  font: var(--type-label-button);
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.row svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--text-primary);
+}

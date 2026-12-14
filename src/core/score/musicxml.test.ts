@@ -94,11 +94,20 @@ test('writes the finger of every note, and the string where it changes', () => {
   expect(texts(doc, 'string')).toEqual(['3', '2']);
 });
 
-test('writes strings as letters below the music where it is shown', () => {
+test('writes strings as letters below every note where it is shown', () => {
   const xml = toMusicXml(score(THREE), 'Song', 'Violin', { letters: true });
   const doc = new DOMParser().parseFromString(xml, 'text/xml');
-  expect(texts(doc, 'lyric text')).toEqual(['D', 'A']);
+  expect(texts(doc, 'lyric text')).toEqual(['D', 'A', 'A']);
   expect(doc.querySelector('string')).toBeNull();
+  const named = toMusicXml(score(THREE), 'Song', 'Violin', { letters: true, names: (note) => `n${note.midi}` });
+  const words = new DOMParser().parseFromString(named, 'text/xml');
+  expect(texts(words, 'lyric[number="1"] text')).toEqual(['n67', 'n69', 'n71']);
+  expect(texts(words, 'lyric[number="2"] text')).toEqual(['D', 'A', 'A']);
+  const tied = score([
+    { ...THREE[0], tied: true },
+    { ...THREE[1], midi: 67 },
+  ]);
+  expect(toMusicXml(tied, 'Song', 'Violin', { letters: true }).match(/<lyric/g)).toHaveLength(1);
 });
 
 test('leaves out fingers or strings, also those someone chose', () => {

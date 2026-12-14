@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { mixedMeters } from '@/test/projects';
 import { itemAt, itemsOf, soundingNotes, split, VALUES } from './items';
 import { SIXTEENTH as S } from './ticks';
@@ -72,4 +72,27 @@ test('fills odd gaps with lengths that can be drawn, where there are any', () =>
   const pieces = split(920, 1220, mixedMeters());
   expect(pieces.every(({ length }) => VALUES.some(([value]) => value === length) || length < 60)).toBe(true);
   expect(pieces.reduce((sum, p) => sum + p.length, 0)).toBe(300);
+});
+
+describe('a beat and a half that starts between beats', () => {
+  const bar = { meters: [{ measure: 0, beats: 4, beatType: 4 as const }], measures: 2 };
+  const E = 480;
+  const lengths = (start: number, length: number, isNote = true, score: Parameters<typeof split>[2] = bar) =>
+    split(start * E, (start + length) * E, score, isNote).map((piece) => piece.length / E);
+
+  test('is one dotted note, not two that are joined', () => {
+    expect(lengths(1, 3)).toEqual([3]);
+    expect(lengths(5, 3)).toEqual([3]);
+    expect(lengths(1, 5)).toEqual([3, 2]);
+  });
+
+  test('still shows the middle of the measure', () => {
+    expect(lengths(3, 3)).toEqual([2, 1]);
+  });
+
+  test('stays in pieces for rests, and where beats are dotted themselves', () => {
+    expect(lengths(1, 3, false)).toEqual([2, 1]);
+    const six = { meters: [{ measure: 0, beats: 6, beatType: 8 as const }], measures: 2 };
+    expect(lengths(1, 3, true, six)).toEqual([2, 1]);
+  });
 });

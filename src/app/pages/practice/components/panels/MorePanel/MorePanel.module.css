@@ -1,42 +1,91 @@
 .more {
-  position: static;
   flex: 0 0 48px;
 }
 
-.more .button {
+.button {
+  display: grid;
+  place-items: center;
+  width: 100%;
   min-height: 68px;
   padding: 0;
+  border: 0;
   border-radius: var(--radius-10);
   background: var(--surface-bar-control);
   color: var(--text-on-dark);
 }
 
-.more .button[aria-expanded='true'] {
+.button:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+.button svg {
+  rotate: 90deg;
+}
+
+/* Over the playback bar, up to a little of the music. */
+.sheet {
+  width: 100%;
+  max-width: none;
+  height: calc(100dvh - 74px);
+  max-height: none;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 18px 18px 0 0;
   background: var(--surface-paper);
   color: var(--text-primary);
 }
 
-.more .button svg {
-  rotate: 90deg;
+.sheet::backdrop {
+  background: var(--surface-shade);
+  opacity: 0.6;
 }
 
-.more .sheet {
-  right: var(--space-14);
-  bottom: 80px;
-  left: var(--space-14);
+.content {
   display: grid;
-  gap: var(--space-8);
-  width: auto;
-  max-width: none;
-  padding: var(--space-16) var(--space-12);
-  border-radius: var(--radius-10);
+  gap: var(--space-6);
+  padding: 0 var(--space-12) var(--space-16);
 }
 
-.sheet h2 {
-  padding: 0 var(--space-12);
-  font: var(--type-heading-item);
+.content > header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  padding-left: var(--space-8);
+  background: var(--surface-paper);
 }
 
-.sheet > ul {
-  padding: 0 var(--space-12);
+.content > header h2 {
+  flex: 1;
+  font: var(--type-heading-section);
+}
+
+.content > header h2:focus {
+  outline: none;
+}
+
+.content > header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: none;
+}
+
+.content > header button:first-child {
+  margin-left: calc(-1 * var(--space-12));
+}
+
+.show {
+  padding: var(--space-6) var(--space-8);
+}
+
+.show h3 {
+  font: var(--type-heading-panel);
 }

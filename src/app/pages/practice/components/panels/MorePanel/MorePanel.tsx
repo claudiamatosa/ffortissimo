@@ -1,14 +1,14 @@
+import { useId, useRef, useState } from 'react';
 import { ShowSwitches } from '@/app/components/playback/ShowSwitches/ShowSwitches';
 import { SoundControls } from '@/app/components/playback/SoundControls/SoundControls';
-import { DifficultyChoice } from '@/app/components/score/DifficultyChoice/DifficultyChoice';
 import { ViolinChoice } from '@/app/components/score/ViolinChoice/ViolinChoice';
 import { useShownViolins } from '@/app/hooks/useShownViolins';
+import { MoreRow } from '@/app/pages/practice/components/panels/MoreRow/MoreRow';
 import { songPath } from '@/app/paths';
-import { useOpenProject } from '@/core/project/projectStore';
-import { Button } from '@/design-system/components/actions/Button/Button';
-import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
+import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
+import { DIFFICULTIES } from '@/core/score/score';
+import { Choice } from '@/design-system/components/forms/Choice/Choice';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
-import { Opener } from '@/design-system/components/navigation/Opener/Opener';
 import { useT } from '@/i18n/useT';
 import styles from './MorePanel.module.css';
 
@@ -22,38 +22,112 @@ interface MorePanelProps {
 /** On phones: the sound, the level, what is shown, the pencil and the other modes, which have no room of their own. */
 export function MorePanel({ follow, onFollow, onPencil }: MorePanelProps) {
   const t = useT();
-  const { project } = useOpenProject();
+  const id = useId();
+  const { changeSettings } = useProjectStore();
+  const { project, fromSheet, written } = useOpenProject();
+  const { difficulty, accompaniment } = project.settings;
   const violins = useShownViolins();
+  const sheet = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [view, setView] = useState<'closed' | 'more' | 'sound' | 'level'>('closed');
+  const isInside = view === 'sound' || view === 'level';
+  const title = { closed: '', more: t('more.title'), sound: t('sound.title'), level: t('difficulty.label') }[view];
+
+  const open = () => {
+    setView('more');
+    sheet.current!.showModal();
+  };
+  const close = () => sheet.current!.close();
+  /** What was pressed is gone, so the name of what opened is next for the keyboard and screen readers. */
+  const show = (next: typeof view) => {
+    setView(next);
+    heading.current!.focus();
+  };
   return (
-    <Opener
-      up
-      name={t('more.title')}
-      button={<Icon name="more" />}
-      className={styles.more}
-      buttonClass={styles.button}
-      sheetClass={styles.sheet}
-    >
-      {(close) => (
-        <>
-          <h2>{t('sound.title')}</h2>
-          <SoundControls />
-          <DifficultyChoice />
-          {violins.areTwo && (
-            <ViolinChoice withBoth={violins.canShowBoth} value={violins.shown} onChange={violins.show} />
-          )}
-          <h2>{t('help.show')}</h2>
-          <ShowSwitches follow={follow} onFollow={onFollow} />
-          <Button
-            onClick={() => {
-              close();
-              onPencil();
-            }}
-          >
-            {t('pencil.open')}
-          </Button>
-          <ButtonLink to={songPath(project.id, 'edit')}>{t('mode.arrange')}</ButtonLink>
-        </>
-      )}
-    </Opener>
+    <div className={styles.more}>
+      <button
+        type="button"
+        className={styles.button}
+        aria-label={t('more.title')}
+        aria-haspopup="dialog"
+        onClick={open}
+      >
+        <Icon name="more" />
+      </button>
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: pressing outside is a shortcut; the keyboard has Escape and the button. */}
+      <dialog
+        ref={sheet}
+        className={styles.sheet}
+        aria-labelledby={id}
+        onClose={() => setView('closed')}
+        onClick={(event) => {
+          if (event.target === sheet.current) close();
+        }}
+      >
+        {view !== 'closed' && (
+          <div className={styles.content}>
+            <header>
+              {isInside && (
+                <button type="button" aria-label={t('more.back')} onClick={() => show('more')}>
+                  <Icon name="left" />
+                </button>
+              )}
+              <h2 ref={heading} id={id} tabIndex={-1}>
+                {title}
+              </h2>
+              <button type="button" aria-label={t('more.close')} onClick={close}>
+                <Icon name="close" />
+              </button>
+            </header>
+            {view === 'sound' && <SoundControls />}
+            {view === 'level' && (
+              <Choice
+                layout="menu"
+                label={t('difficulty.label')}
+                options={DIFFICULTIES.map((value) => ({ value, label: t(`difficulty.${value}`) }))}
+                value={difficulty}
+                onChange={(next) => changeSettings({ difficulty: next })}
+              />
+            )}
+            {view === 'more' && (
+              <>
+                <MoreRow name={t('sound.title')} detail={t(`track.${accompaniment}`)} onClick={() => show('sound')} />
+                {/* Sheet music is played as written. */}
+                {!fromSheet && (
+                  <MoreRow
+                    name={t('difficulty.label')}
+                    detail={t(`difficulty.${difficulty}`)}
+                    onClick={() => show('level')}
+                  />
+                )}
+                {violins.areTwo && (
+                  <ViolinChoice withBoth={violins.canShowBoth} value={violins.shown} onChange={violins.show} />
+                )}
+                <div className={styles.show}>
+                  <h3>{t('help.show')}</h3>
+                  <ShowSwitches follow={follow} onFollow={onFollow} />
+                </div>
+                <MoreRow
+                  name={t('pencil.open')}
+                  detail={t('more.pencil')}
+                  onClick={() => {
+                    close();
+                    onPencil();
+                  }}
+                />
+                <MoreRow name={t('mode.arrange')} detail={t('more.biggerScreen')} to={songPath(project.id, 'edit')} />
+                {written && (
+                  <MoreRow
+                    name={t('mode.compose')}
+                    detail={t('more.biggerScreen')}
+                    to={songPath(project.id, 'compose')}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </dialog>
+    </div>
   );
 }

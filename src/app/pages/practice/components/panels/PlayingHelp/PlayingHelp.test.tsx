@@ -46,3 +46,20 @@ test('chooses which of two violins are on the page', async () => {
   expect(one.store.changeSettings).toHaveBeenLastCalledWith({ onlyOpen: false });
   vi.unstubAllGlobals();
 });
+
+test('collapses the fingerboard, and keeps the note in words', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  const help = <PlayingHelp position={0} follow onFollow={vi.fn()} />;
+  const { user, store, unmount } = renderInApp(help, { open: sampleOpen() });
+  await user.click(screen.getByRole('button', { name: 'Fingerboard', expanded: true }));
+  expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ fingerboard: false });
+  unmount();
+
+  const { settings } = sampleOpen().project;
+  const collapsed = renderInApp(help, { open: sampleOpen({ settings: { ...settings, fingerboard: false } }) });
+  expect(screen.queryByTestId('fingerboard')).toBeNull();
+  expect(screen.getByText('G, third finger')).toBeInTheDocument();
+  await collapsed.user.click(screen.getByRole('button', { name: 'Fingerboard', expanded: false }));
+  expect(collapsed.store.changeSettings).toHaveBeenCalledExactlyOnceWith({ fingerboard: true });
+  vi.unstubAllGlobals();
+});

@@ -271,7 +271,8 @@ test('zooms the score and still finds the right note', async ({ page }) => {
     await page.getByRole('radio', { name: size, exact: true }).click({ force: true });
     await expect(page.getByRole('button', { name: `Size, ${size}` })).toBeVisible();
   };
-  const widthOf = async () => (await page.locator('.vf-notehead').nth(2).boundingBox())!.width;
+  // While it is drawn again there is nothing to measure, and then this is neither more nor less.
+  const widthOf = async () => (await page.locator('.vf-notehead').nth(2).boundingBox())?.width ?? Number.NaN;
   const before = await widthOf();
   await zoomTo('175%');
   await expect.poll(widthOf).toBeGreaterThan(before * 1.5);

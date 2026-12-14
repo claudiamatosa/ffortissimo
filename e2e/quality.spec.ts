@@ -158,7 +158,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   writing: async (page) => {
     await reachSheet(page);
     await toPractice(page);
-    const pencil = page.getByRole('button', { name: 'Pencil', exact: true });
+    const pencil = page.getByRole('button', { name: /^Pencil( ?Write on the music)?$/ });
     if (!(await pencil.isVisible())) await page.getByRole('button', { name: 'More', exact: true }).click();
     await pencil.click();
     await page.getByRole('application').press('ArrowRight');
@@ -219,11 +219,17 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('button', { name: 'Mute Violin 1' }).click();
     await page.getByRole('button', { name: 'Mute Violin 1', pressed: true }).waitFor();
   },
+  'hearing the other violin': async (page) => {
+    if (test.info().project.name === 'phone') return screens['no songs'](page);
+    await screens['two violins'](page);
+    await openSetting(page, 'Sound');
+    await page.getByRole('switch', { name: 'Hear the other violin' }).waitFor();
+  },
   'practising two violins': async (page) => {
     if (test.info().project.name === 'phone') return screens['no songs'](page);
     await screens['two violins'](page);
     await toPractice(page);
-    await page.getByRole('button', { name: 'Mute Violin 1', pressed: true }).waitFor();
+    await page.getByRole('heading', { level: 1, name: 'Practice New song' }).waitFor();
     await openShow(page);
     await page.getByRole('radio', { name: 'Both' }).waitFor();
   },

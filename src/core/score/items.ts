@@ -1,4 +1,4 @@
-import { barLength, barStart, clickLength, measureAt, meterAt, totalLength } from './bars';
+import { barLength, barStart, clickLength, isCompound, measureAt, meterAt, totalLength } from './bars';
 import type { Score, ScoreItem, WrittenNote } from './types';
 
 /** Lengths one note or rest can be written as, in ticks, longest first. */
@@ -26,9 +26,15 @@ export const endOf = ({ start, length }: { start: number; length: number }) => s
 
 /**
  * Breaks a stretch at bar lines, and wherever needed to keep the beats easy to see. Leaves out time inside tuplets,
- * where every rest is listed.
+ * where every rest is listed. A note of a beat and a half can start between beats, as a dotted note is easier to read
+ * than two that are joined. A rest can't, and neither hides the middle of a measure.
  */
-export function split(start: number, end: number, score: Pick<Score, 'meters' | 'measures' | 'tuplets'>) {
+export function split(
+  start: number,
+  end: number,
+  score: Pick<Score, 'meters' | 'measures' | 'tuplets'>,
+  isNote = false,
+) {
   const pieces: { start: number; length: number }[] = [];
   const tuplets = score.tuplets ?? [];
   for (let at = start; at < end; ) {
@@ -45,8 +51,13 @@ export function split(start: number, end: number, score: Pick<Score, 'meters' | 
     const beat = clickLength(meter);
     const into = (at - bar) % beat;
     const toBeat = into === 0 ? 0 : beat - into;
+    const isBetween = into !== 0 && into % (beat / 2) === 0;
+    const half = meter.beats % 4 === 0 ? barLength(meter) / 2 : barLength(meter);
+    const canBeDotted = isNote && isBetween && !isCompound(meter) && ((at - bar) % half) + 1.5 * beat <= half;
     const found = VALUES.find(
-      ([value]) => value <= left && (toBeat === 0 || value <= toBeat || (into % (beat / 2) === 0 && value === beat)),
+      ([value]) =>
+        value <= left &&
+        (toBeat === 0 || value <= toBeat || (isBetween && value === beat) || (canBeDotted && value === 1.5 * beat)),
     );
     // Past the beat rule, the longest value that fits; only time shorter than any value is left as it is.
     const length = (found ?? VALUES.find(([value]) => value <= left))?.[0] ?? left;

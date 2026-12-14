@@ -19,6 +19,8 @@ const {
     beatMarker: false,
     fingers: false,
     strings: true,
+    noteNames: true,
+    fingerboard: false,
     pencil: false,
     volumes: { violin: 55 },
     tone: -2,
@@ -404,9 +406,10 @@ test('checks which violin recordings and settings are for', () => {
     expect(() => read(pieces)).toThrow();
 
   const settings = (over: object) => readDetails({ ...details, settings: { ...details.settings, ...over } }).settings;
-  expect(settings({ violin: 2, onlyOpen: true, muted: [1], volumes: { second: 40 } })).toMatchObject({
+  expect(settings({ violin: 2, hearOther: true, onlyOpen: true, muted: [1], volumes: { second: 40 } })).toMatchObject({
     violin: 2,
     onlyOpen: true,
+    hearOther: true,
     muted: [1],
     volumes: { second: 40 },
   });

@@ -63,6 +63,8 @@ test('translates every page of a song', async ({ page, isMobile }) => {
   await page.getByTestId('score-view').locator('svg').first().waitFor();
   expect(await untranslated(page)).toEqual([]);
   for (const opener of await page.locator('button[aria-expanded]:visible').all()) {
+    // One of them closes the panel that others are in.
+    if (!(await opener.isVisible())) continue;
     await opener.click();
     expect(await untranslated(page)).toEqual([]);
     await page.keyboard.press('Escape');

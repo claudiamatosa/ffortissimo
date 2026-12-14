@@ -29,7 +29,8 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-.match > p {
+.match > p,
+.hint {
   padding: 0 var(--space-12);
   font: var(--type-body-compact);
   color: var(--text-secondary);

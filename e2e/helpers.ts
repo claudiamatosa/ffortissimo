@@ -35,11 +35,16 @@ export async function reachPractice(page: Page) {
 async function toPage(page: Page, name: 'practice' | 'edit') {
   // A song that has just been opened takes a moment to have an address.
   await page.waitForURL(/\/(practice|edit|compose)$/);
+  if (page.url().endsWith(`/${name}`)) return;
+  // The tabs are drawn with the page. Going to the address instead loads the app again, before the song may be saved.
+  await page.getByRole('heading', { level: 1 }).waitFor();
   const tab = { practice: 'Practice', edit: 'Arrange' }[name];
   const link = page.getByRole('navigation', { name: 'Modes' }).getByRole('link', { name: tab });
   if (await link.isVisible()) await link.click();
   else await page.goto(page.url().replace(/\/(practice|edit)\b.*$/, `/${name}`));
   await page.waitForURL(new RegExp(`/${name}$`));
+  // The page before is there until this one has been loaded.
+  await page.getByRole('heading', { level: 1, name: new RegExp(`^${tab} `) }).waitFor();
 }
 export const toPractice = (page: Page) => toPage(page, 'practice');
 export const toArrange = (page: Page) => toPage(page, 'edit');
@@ -48,8 +53,9 @@ export const toArrange = (page: Page) => toPage(page, 'edit');
 export async function openSetting(page: Page, name: 'Speed' | 'Repeat' | 'Sound') {
   const button = page.getByRole('button', { name: new RegExp(`^${name}, `) });
   await page.getByRole('slider', { name: 'Position' }).waitFor();
-  const isThere = await button.isVisible();
-  await (isThere ? button : page.getByRole('button', { name: 'More', exact: true })).click();
+  if (await button.isVisible()) return button.click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: /^Sound/ }).click();
 }
 /** The switches for what is shown on the music: beside it, behind a tab, or under More on phones. */
 export async function openShow(page: Page) {
@@ -65,7 +71,11 @@ export const close = (page: Page) => page.keyboard.press('Escape');
 export async function chooseLevel(page: Page, level: string) {
   const button = page.getByRole('button', { name: /^Level, / });
   const isThere = await button.isVisible();
-  await (isThere ? button : page.getByRole('button', { name: 'More', exact: true })).click();
+  if (isThere) await button.click();
+  else {
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('button', { name: /^Level/ }).click();
+  }
   // Choosing closes the list above the music, so there is nothing left to check afterwards.
   await page.getByRole('radio', { name: level }).click({ force: true });
   if (isThere) await page.getByRole('button', { name: `Level, ${level}` }).waitFor();
@@ -78,7 +88,7 @@ export async function showsLevel(page: Page, level: string) {
   const more = page.getByRole('button', { name: 'More', exact: true });
   if (!(await more.isVisible())) return expect(page.getByRole('button', { name: `Level, ${level}` })).toBeVisible();
   await more.click();
-  await expect(page.getByRole('radio', { name: level })).toBeChecked();
+  await expect(page.getByRole('button', { name: new RegExp(`^Level ?${level}$`) })).toBeVisible();
   return close(page);
 }
 

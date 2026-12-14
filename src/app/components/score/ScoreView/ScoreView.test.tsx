@@ -12,6 +12,7 @@ vi.mock('opensheetmusicdisplay', () => ({
   OpenSheetMusicDisplay: class {
     zoom = 1;
     xml = '';
+    EngravingRules = { LyricsHeight: 0 };
     GraphicSheet = { MeasureList: [] as unknown[] };
     constructor(
       private sheet: HTMLElement,

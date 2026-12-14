@@ -1,5 +1,6 @@
 import { barLength, barStart, measureAt, meterAt, totalLength } from '@/core/score/bars';
 import { addMeasure, type Edit, place, setKey } from '@/core/score/edit';
+import { split } from '@/core/score/items';
 import { usualLateness, writeRhythm } from '@/core/score/rhythm';
 import { findKey, violinRange } from '@/core/score/score';
 import { LOWEST } from '@/core/score/spelling';
@@ -65,6 +66,16 @@ export function toViolin(pitches: number[]) {
   return shift === undefined ? violinRange(pitches, HIGHEST) : (pitch: number) => pitch + shift;
 }
 
+/** The longest end of a note that is left out, so that it is one note and not two that are joined. */
+const TAIL = 2 * SIXTEENTH;
+
+/** Ends a note a little earlier where only its last moment would have to be joined on, as after a bar line. */
+function simpler(score: Score, { start, length }: { start: number; length: number }) {
+  const pieces = split(start, start + length, score, true);
+  const last = pieces.at(-1)!.length;
+  return pieces.length > 1 && last <= TAIL && length - last >= 2 * TAIL ? length - last : length;
+}
+
 /**
  * Writes a recording into the score. It takes the place of what was in its measures, up to the last one it has a note
  * in, and the score gets as many measures as it needs. `canGrow` says whether there can be one more.
@@ -99,7 +110,11 @@ export function writeTake(
   // One long rest takes everything out, and the notes are written over it.
   const cleared = place(next, { start, length: until - start });
   const { removed, shortened } = cleared;
-  next = written.reduce((now, note) => (note.start < end ? place(now, note).score : now), cleared.score);
+  const page = next;
+  next = written
+    .filter((note) => note.start < end)
+    .map((note) => (style === 'easy' ? { ...note, length: simpler(page, note) } : note))
+    .reduce((now, note) => place(now, note).score, cleared.score);
   return {
     score: { ...next, rests: (next.rests ?? []).filter((r) => r.start < start || r.start >= until) },
     at: start,

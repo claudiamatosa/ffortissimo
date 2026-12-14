@@ -2,7 +2,7 @@
 
 **Goal:** write a second violin under the first one, hear both together, and practise or print either of them.
 
-**Status:** approved on 2026-12-14. Steps 1 and 2 are built. Recording with the other violin (step 3) is next. This is part 4 of Compose (`2026-12-14-compose-design.md`), and the last one.
+**Status:** built on 2026-12-14, in all three steps. This is part 4 of Compose (`2026-12-14-compose-design.md`), and the last one.
 
 **Not included:** more than two violins, other instruments, a second violin that is made up automatically, songs that came from a recording or a file (sheet music with two violins still opens with the first one only), and ideas with two violins.
 
@@ -31,7 +31,7 @@ It is built in three steps, and each one is useful without the ones after it.
 ## 3. Record it with the first one
 
 - Recording goes into the open violin, as it does now.
-- **Hear the other violin** is a switch for recording, and is off at first. It needs headphones, and says so: without them, the microphone hears the other violin too, and its notes get written.
+- **Hear the other violin** is a switch in Sound, and is off at first. It needs headphones, and says so: without them, the microphone hears the other violin too, and its notes get written.
 - With it on, the other violin plays from the measure that is counted to the end, together with the clicks.
 - The voice is drawn over the staff that it was sung for.
 
@@ -66,7 +66,7 @@ F1 to F4 show an earlier idea, with some differences:
 
 ## Figma
 
-Done before the code of each step. New screens after F14: adding the second violin, writing in it, printing two violins, and recording with the other one. Practice gets a screen with two violins. F15 and F16 are drawn (step 1), and C14 to C17 and C14 on the phone (step 2). F1 to F4 move to "Earlier ideas" with the last step, as nothing in them is still to come. "Catching an idea" on the phone is marked as not planned.
+Done before the code of each step. New screens after F14: adding the second violin, writing in it, printing two violins, and recording with the other one. Practice gets a screen with two violins. F15 and F16 (step 1), C14 to C17 and C14 on the phone (step 2), and F17 and F18 (step 3). F1 to F4 and "Catching an idea" are under "Earlier ideas" now, and the tablet and phone show Compose as it is.
 
 ## Tests
 

@@ -162,7 +162,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
         >
           <SpeedPanel composing={composing} />
           <RepeatPanel repeat={repeat} />
-          <SoundPanel voice={voice.isThere} />
+          <SoundPanel voice={voice.isThere} recording={composing} />
         </PlaybackBar>
       }
     >

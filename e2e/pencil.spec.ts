@@ -10,7 +10,7 @@ const tool = (page: Page, name: string) =>
 
 /** On phones, the pencil is under More. */
 async function takePencil(page: Page) {
-  const pencil = page.getByRole('button', { name: 'Pencil', exact: true });
+  const pencil = page.getByRole('button', { name: /^Pencil( ?Write on the music)?$/ });
   if (!(await pencil.isVisible())) await page.getByRole('button', { name: 'More', exact: true }).click();
   await pencil.click();
   await surface(page).waitFor();

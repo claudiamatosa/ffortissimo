@@ -11,7 +11,6 @@ import { beatAt } from '@/core/score/bars';
 import type { Section } from '@/core/score/section';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
-import { formatTime } from '@/shared/format';
 import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
 
 interface ScoreReaderProps {
@@ -56,7 +55,7 @@ export function ScoreReader({
   pencil,
 }: ScoreReaderProps) {
   const t = useT();
-  const { project, score, performance } = useOpenProject();
+  const { project, score } = useOpenProject();
   const { musicXml, areBoth } = useShownViolins();
   const violins = useViolins();
   const { title } = project;
@@ -106,12 +105,7 @@ export function ScoreReader({
         label={t('score.full')}
         title={title}
         start={<LevelChoice />}
-        end={
-          <>
-            {!pencil?.on && t('score.length', { measures: score.measures, time: formatTime(performance.duration) })}
-            {pencil && <PencilTools pencil={pencil} />}
-          </>
-        }
+        end={pencil && <PencilTools pencil={pencil} />}
         writing={pencil?.on}
         scroll={t('practice.scroll')}
         onKeyDown={onKeyDown}

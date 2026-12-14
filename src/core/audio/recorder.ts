@@ -22,8 +22,8 @@ interface RecorderOptions {
   measure: ClickedMeasure;
   /** How loud the clicks are, from 0 to 1. */
   volume: number;
-  /** The measure before, to play once while the clicks count. It ends with the first beat. */
-  before?: (sampleRate: number) => Float32Array;
+  /** Music to play once, from the beginning of the measure that is counted. */
+  along?: (sampleRate: number) => Float32Array;
   /** The next piece of sound. */
   onSound: (piece: Float32Array, sampleRate: number) => void;
   /** The microphone was taken away, such as by a call. */
@@ -64,7 +64,7 @@ export class Recorder {
   ) {}
 
   /** Asks for the microphone, where the browser hasn't done that before. */
-  static async start({ measure, volume, before, onSound, onEnd }: RecorderOptions): Promise<Recorder> {
+  static async start({ measure, volume, along, onSound, onEnd }: RecorderOptions): Promise<Recorder> {
     const stream = await openMicrophone();
     const context = new AudioContext();
     try {
@@ -84,9 +84,11 @@ export class Recorder {
       const gain = new GainNode(context, { gain: volume });
       clicks.connect(gain);
       gain.connect(context.destination);
-      const music = before?.(sampleRate);
+      // Enough for a violin, at half the memory, as it can last as long as the song.
+      const rate = sampleRate / 2;
+      const music = along?.(rate);
       const lead = music?.length
-        ? new AudioBuffer({ length: music.length, numberOfChannels: 1, sampleRate })
+        ? new AudioBuffer({ length: music.length, numberOfChannels: 1, sampleRate: rate })
         : undefined;
       if (lead) lead.copyToChannel(music as Float32Array<ArrayBuffer>, 0);
       const from = context.currentTime + SOON;

@@ -22,7 +22,7 @@
 }
 
 .place strong {
-  font: var(--type-heading-panel);
+  font: var(--type-heading-section);
 }
 
 .place span {

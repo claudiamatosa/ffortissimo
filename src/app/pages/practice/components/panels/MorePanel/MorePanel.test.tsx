@@ -6,20 +6,27 @@ import { MorePanel } from './MorePanel';
 
 test('has what the bar of a phone has no room for', async () => {
   const onPencil = vi.fn();
-  const { user, path } = renderInApp(<MorePanel follow onFollow={vi.fn()} onPencil={onPencil} />, {
+  const { user, path, store } = renderInApp(<MorePanel follow onFollow={vi.fn()} onPencil={onPencil} />, {
     open: sampleOpen(),
     path: '/songs/winter/practice',
   });
   await user.click(screen.getByRole('button', { name: 'More' }));
-  expect(screen.getByRole('slider', { name: 'Violin volume' })).toBeInTheDocument();
-  expect(screen.getByRole('radio', { name: 'Expert' })).toBeInTheDocument();
   expect(screen.getByRole('switch', { name: 'Beat marker' })).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Pencil' }));
+  await user.click(screen.getByRole('button', { name: /^Sound/ }));
+  expect(screen.getByRole('heading', { name: 'Sound' })).toHaveFocus();
+  expect(screen.getByRole('slider', { name: 'Violin volume' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Back to More' }));
+  await user.click(screen.getByRole('button', { name: /^Level/ }));
+  await user.click(screen.getByRole('radio', { name: 'Expert' }));
+  expect(store.changeSettings).toHaveBeenLastCalledWith({ difficulty: 'Expert' });
+  await user.click(screen.getByRole('button', { name: 'Back to More' }));
+  await user.click(screen.getByRole('button', { name: /^Pencil/ }));
   expect(onPencil).toHaveBeenCalledOnce();
   // Out of the way of the music.
-  expect(screen.queryByRole('radio', { name: 'Expert' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('switch', { name: 'Beat marker' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'More' }));
-  await user.click(screen.getByRole('link', { name: 'Arrange' }));
+  expect(screen.queryByRole('link', { name: /^Compose/ })).toBeNull();
+  await user.click(screen.getByRole('link', { name: /^Arrange/ }));
   expect(path()).toBe('/songs/winter/edit');
 });
 
@@ -35,6 +42,8 @@ test('shows one of two violins at a time on a phone', async () => {
   await user.click(screen.getByRole('radio', { name: 'Violin 2' }));
   // A computer still shows both of them.
   expect(store.changeSettings).toHaveBeenLastCalledWith({ violin: 2 });
+  expect(screen.getByRole('link', { name: /^Compose/ })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /^Sound/ }));
   await user.click(screen.getByRole('switch', { name: 'Violin 1' }));
   expect(store.changeSettings).toHaveBeenLastCalledWith({ muted: [1] });
   vi.unstubAllGlobals();

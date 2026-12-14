@@ -1,5 +1,5 @@
 import { changes, openPanel, panel, pressDetail, score, shows } from './editor';
-import { close, exported, openShow, reachEditor, reachPractice, reachSheet, toPractice } from './helpers';
+import { close, exported, openShow, reachEditor, reachPractice, reachSheet, saved, toPractice } from './helpers';
 import { expect, type Page, test } from './test';
 
 /** The example song starts G4 A4 B4 C5 D5, and goes on in the same way. */
@@ -28,6 +28,47 @@ test('shows strings and finger numbers on the music, until they are switched off
   await expect(strings(page)).toHaveCount(0);
 });
 
+test('says the string again at the beginning of every line of music', async ({ page }) => {
+  // Too narrow for the whole song on one line.
+  await page.setViewportSize({ width: 620, height: 900 });
+  await reachPractice(page);
+  const letters = await strings(page).evaluateAll((all) =>
+    all.map((text) => {
+      const { top, left } = text.getBoundingClientRect();
+      return { text: text.textContent, top: Math.round(top), left };
+    }),
+  );
+  const notes = await page
+    .locator('.vf-stavenote')
+    .evaluateAll((all) => all.map((note) => note.getBoundingClientRect().left));
+  const lines = [...new Set(letters.map(({ top }) => top))].map((top) => letters.filter((l) => l.top === top));
+  expect(lines.length).toBeGreaterThan(1);
+  for (const line of lines) {
+    // Under the first note, and after that only where the string changes.
+    expect(Math.min(...line.map((l) => l.left)) - Math.min(...notes)).toBeLessThan(60);
+    for (const [i, letter] of line.entries()) expect(letter.text).not.toBe(line[i - 1]?.text);
+  }
+});
+
+test('writes the name of every note below it, and keeps that', async ({ page }) => {
+  await reachPractice(page);
+  const names = page.getByTestId('score-view').locator('[data-name] text');
+  await expect(names).toHaveCount(0);
+  await openShow(page);
+  await page.getByRole('switch', { name: 'Note names' }).click();
+  await expect(names.first()).toHaveText('G');
+  await expect(names.nth(3)).toHaveText('C');
+  // The strings are still there, in a line of their own.
+  const [name, string] = [
+    (await names.first().boundingBox())!,
+    (await strings(page).getByText('D', { exact: true }).last().boundingBox())!,
+  ];
+  expect(name.height).toBeGreaterThan(5);
+  expect(string.height).toBeGreaterThan(5);
+  await page.reload();
+  await expect(names.first()).toHaveText('G');
+});
+
 test('says how the note that is played is played', async ({ page }) => {
   test.skip(test.info().project.name === 'phone', 'Phones have no room for Playing help.');
   await reachPractice(page);
@@ -38,6 +79,25 @@ test('says how the note that is played is played', async ({ page }) => {
   await page.getByRole('region', { name: /^Score, scrollable/ }).press('ArrowRight');
   await expect(help).toContainText('A, open string');
   await expect(help.getByTestId('fingerboard')).toBeVisible();
+});
+
+test('collapses the fingerboard, also for the next visit', async ({ page }) => {
+  test.skip(test.info().project.name === 'phone', 'Phones have no room for Playing help.');
+  await reachPractice(page);
+  await openShow(page);
+  const board = page.getByTestId('fingerboard');
+  await expect(board).toBeVisible();
+  const arrow = page.getByRole('button', { name: 'Fingerboard' });
+  await arrow.click();
+  await expect(board).toBeHidden();
+  await expect(page.getByText('G, third finger')).toBeVisible();
+  await saved(page);
+  await page.reload();
+  await page.locator('.vf-note').first().waitFor();
+  await openShow(page);
+  await expect(arrow).toHaveAttribute('aria-expanded', 'false');
+  await arrow.press('Enter');
+  await expect(board).toBeVisible();
 });
 
 test('chooses another string for a note, with the keyboard or in the panel', async ({ page }) => {

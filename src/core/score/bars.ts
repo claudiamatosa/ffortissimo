@@ -35,7 +35,7 @@ export function measureAt({ meters, measures }: Pick<Score, 'meters' | 'measures
 }
 
 /** 6/8, 9/8 and 12/8 are felt in dotted quarters. */
-const isCompound = ({ beats, beatType }: Pick<Meter, 'beats' | 'beatType'>) =>
+export const isCompound = ({ beats, beatType }: Pick<Meter, 'beats' | 'beatType'>) =>
   beatType >= 8 && beats % 3 === 0 && beats > 3;
 
 /** How far apart the metronome's clicks are in a meter, in ticks. */

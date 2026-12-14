@@ -1,24 +1,52 @@
 .note {
   display: grid;
-  gap: var(--space-12);
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-12) var(--space-4);
   padding-bottom: var(--space-14);
   border-bottom: 1px solid var(--border-on-dark);
   font: var(--type-body-compact);
   color: var(--text-on-dark-secondary);
 }
 
+/* The fingerboard, across the whole panel. */
+.note > div {
+  grid-column: 1 / -1;
+}
+
 .note p {
   display: grid;
 }
 
+.note button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: none;
+  color: var(--text-on-dark);
+}
+
+.note button:hover {
+  background: var(--action-primary);
+}
+
+.note button[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+
 .note strong {
-  font: var(--type-label-action);
+  font: var(--type-label-value);
   color: var(--text-on-dark);
 }
 
 .heading {
   margin: var(--space-16) 0 var(--space-4);
-  font: var(--type-heading-item);
+  font: var(--type-heading-panel);
   color: var(--text-on-dark-heading);
 }
 

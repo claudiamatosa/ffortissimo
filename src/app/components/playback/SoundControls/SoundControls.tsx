@@ -11,7 +11,7 @@ import { useT } from '@/i18n/useT';
 import styles from './SoundControls.module.css';
 
 /** What plays with the violin, how loud each sound is, and how warm or bright the violin is. */
-export function SoundControls({ voice = false }: { voice?: boolean }) {
+export function SoundControls({ voice = false, canRecord = false }: { voice?: boolean; canRecord?: boolean }) {
   const t = useT();
   const id = useId();
   const { changeSettings } = useProjectStore();
@@ -23,6 +23,7 @@ export function SoundControls({ voice = false }: { voice?: boolean }) {
     followScore = false,
     voice: isHeard = true,
     voiceLine = true,
+    hearOther = false,
   } = project.settings;
   const violins = useViolins();
   const recording = recordingIn(accompaniment);
@@ -88,6 +89,15 @@ export function SoundControls({ voice = false }: { voice?: boolean }) {
           onChange={(on) => changeSettings({ accompaniment: accompanimentFor(recording, on) })}
         />
       </div>
+      {canRecord && violins.areTwo && (
+        <div>
+          <div className={styles.switch}>
+            <span id={`${id}-other`}>{t('sound.hearOther')}</span>
+            <Switch on={hearOther} labelledBy={`${id}-other`} onChange={(on) => changeSettings({ hearOther: on })} />
+          </div>
+          <p className={styles.hint}>{t('sound.hearOtherHint')}</p>
+        </div>
+      )}
       <div className={styles.volumes}>
         {!violins.areTwo && volume('violin', t('sound.violin'))}
         {violins.areTwo && !violins.isMuted(1) && volume('violin', violins.nameOf(1))}

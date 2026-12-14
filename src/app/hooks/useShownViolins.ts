@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { Shown } from '@/app/components/score/ViolinChoice/ViolinChoice';
+import { shownHelp } from '@/app/shownHelp';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { toMusicXml } from '@/core/score/musicxml';
 import { openViolin } from '@/core/score/violins';
@@ -13,14 +14,19 @@ export function useShownViolins() {
   const { project, score, musicXml } = useOpenProject();
   const isSmall = useMediaQuery(SMALL_SCREEN);
   const { title, settings } = project;
-  const { fingers = true, strings = true, onlyOpen = false } = settings;
+  const { fingers, strings, noteNames, onlyOpen = false } = settings;
   const open = openViolin(score);
   const isOne = Boolean(score.other) && (onlyOpen || isSmall);
   const one = useMemo(() => {
     if (!isOne) return undefined;
     const { other: _, ...alone } = score;
-    return toMusicXml(alone, title, t('violins.name', { violin: open }), { fingers, strings, letters: true });
-  }, [isOne, score, title, open, fingers, strings, t]);
+    return toMusicXml(
+      alone,
+      title,
+      t('violins.name', { violin: open }),
+      shownHelp(t, alone, { fingers, strings, noteNames }),
+    );
+  }, [isOne, score, title, open, fingers, strings, noteNames, t]);
   return {
     musicXml: one ?? musicXml,
     areTwo: Boolean(score.other),

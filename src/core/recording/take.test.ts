@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { EMPTY_SCORE } from '@/core/project/newSong';
 import type { Score } from '@/core/score/types';
 import { writeTake } from './take';
@@ -117,4 +117,68 @@ test('evens out a delay in a few notes, and not a rhythm between the beats', () 
     writeTake(EMPTY_SCORE, written, 'sung', always).score.notes.map((n) => n.start / Q);
   expect(starts(late(0.2, [0, 1, 2, 3]))).toEqual([0, 1, 2, 3]);
   expect(starts(late(0, [0.25, 1.25, 2.25]))).toEqual([0.25, 1.25, 2.25]);
+});
+
+describe('notes that are held a little too long', () => {
+  /** Quarter notes last a second, and `held` are the ends in quarters. */
+  const write = (notes: [start: number, end: number][], style: 'easy' | 'sung') =>
+    writeTake(
+      EMPTY_SCORE,
+      { start: 0, bpm: 60, notes: notes.map(([start, end], i) => ({ start, end, midi: 62 + i })) },
+      style,
+      () => true,
+    ).score.notes.map((n) => n.length / 960);
+
+  test('are one note that is easy to read, instead of two that are joined', () => {
+    // Half a beat more than a half note, and half a beat over the bar line.
+    expect(
+      write(
+        [
+          [0, 2.5],
+          [2.5, 3],
+          [3, 4],
+        ],
+        'easy',
+      )[0],
+    ).toBe(2);
+    expect(
+      write(
+        [
+          [0, 1],
+          [1, 2],
+          [2, 4.5],
+          [4.5, 5],
+        ],
+        'easy',
+      )[2],
+    ).toBe(2);
+  });
+
+  test('stay as long as they were in the rhythm that was sung', () => {
+    expect(
+      write(
+        [
+          [0, 2.5],
+          [2.5, 3],
+          [3, 4],
+        ],
+        'sung',
+      )[0],
+    ).toBe(2.5);
+  });
+
+  test('keep a note that is really held into the next measure', () => {
+    expect(
+      write(
+        [
+          [0, 1],
+          [1, 2],
+          [2, 3],
+          [3, 5],
+          [5, 6],
+        ],
+        'easy',
+      )[3],
+    ).toBe(2);
+  });
 });
