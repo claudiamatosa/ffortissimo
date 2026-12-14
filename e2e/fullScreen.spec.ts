@@ -25,7 +25,8 @@ test('goes on playing while the score opens on the full screen and closes', asyn
   await closeButton(page).click();
   await expect(openButton(page)).toBeFocused();
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
-  expect(await position(page)).toBeGreaterThan(before);
+  // The slider moves in steps, so it can show the same number for a moment.
+  await expect.poll(() => position(page)).toBeGreaterThan(before);
 });
 
 test('fills the window with the score, between the two bars', async ({ page }) => {
