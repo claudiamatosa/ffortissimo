@@ -60,6 +60,21 @@ test('plays and compares the original with the backing', async ({ page }) => {
   await expect(time).toHaveText(stopped!);
 });
 
+test('marks the note that is played, and keeps it in view', async ({ page }) => {
+  await reachReady(page);
+  const current = page.locator('[data-current]');
+  await expect(page.locator('.vf-note').first()).toBeAttached();
+  await expect(current).toHaveCount(0);
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(current).toHaveCount(1);
+  await expect(current).toBeInViewport();
+  const place = async () => (await current.boundingBox())?.x;
+  const before = await place();
+  await expect.poll(place).not.toBe(before);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(current).toHaveCount(1);
+});
+
 test('saves a song to the computer and reopens it with the same settings', async ({ page }) => {
   await reachPractice(page);
   await openSetting(page, 'Sound');

@@ -14,7 +14,7 @@ interface ReadyPanelProps {
   onListen: (listening: Listening) => void;
 }
 
-/** What the new score is like, what to listen to, and what to do next. */
+/** What to do next, then what the new score is like and what to listen to. */
 export function ReadyPanel({ listening, onListen }: ReadyPanelProps) {
   const t = useT();
   const { project, score, fromSheet } = useOpenProject();
@@ -42,6 +42,14 @@ export function ReadyPanel({ listening, onListen }: ReadyPanelProps) {
   return (
     <aside className={styles.ready} aria-labelledby="ready-title">
       <h2 id="ready-title">{t('ready.title')}</h2>
+      <div className={styles.next}>
+        <ButtonLink appearance="on-dark" to={songPath(id, 'practice')}>
+          {t('mode.practice')}
+        </ButtonLink>
+        <ButtonLink appearance="quiet" className={styles.arrange} to={songPath(id, 'edit')}>
+          {t('mode.arrange')}
+        </ButtonLink>
+      </div>
       <dl>
         {facts.map(({ name, value, isName }) => (
           <div key={name}>
@@ -64,14 +72,6 @@ export function ReadyPanel({ listening, onListen }: ReadyPanelProps) {
         </>
       )}
       <p>{t(!backing ? 'ready.noPiano' : fromSheet ? 'ready.check' : 'ready.overlap')}</p>
-      <div className={styles.next}>
-        <ButtonLink appearance="on-dark" to={songPath(id, 'practice')}>
-          {t('mode.practice')}
-        </ButtonLink>
-        <ButtonLink appearance="quiet" className={styles.arrange} to={songPath(id, 'edit')}>
-          {t('mode.arrange')}
-        </ButtonLink>
-      </div>
     </aside>
   );
 }

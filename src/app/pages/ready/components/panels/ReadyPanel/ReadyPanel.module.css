@@ -58,9 +58,10 @@
 
 .next {
   display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   gap: var(--space-8);
-  margin-top: auto;
-  padding-top: var(--space-12);
+  padding-bottom: var(--space-4);
 }
 
 .next > a {
@@ -71,16 +72,6 @@
   .ready {
     width: auto;
     overflow: visible;
-  }
-
-  /* Stays in view while the rest scrolls. */
-  .next {
-    position: sticky;
-    bottom: 0;
-    padding-bottom: var(--space-10);
-    /* Covers the faint line that browsers leave around what stays in view. */
-    box-shadow: 0 0 0 1px var(--surface-panel);
-    background: var(--surface-panel);
   }
 
   /* Arranging needs a bigger screen. */

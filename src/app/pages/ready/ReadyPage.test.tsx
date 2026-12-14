@@ -25,6 +25,12 @@ test('says what the song is like, and leads on', async () => {
   expect(path()).toBe('/songs/winter/practice');
 });
 
+test('leads on before anything else in the panel', () => {
+  renderInApp(<ReadyPage />, { open: sampleOpen(), path: '/songs/winter/ready' });
+  const [link, facts] = [panel().getByRole('link', { name: 'Practice' }), panel().getAllByRole('term')[0]];
+  expect(link.compareDocumentPosition(facts)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
 test('plays the excerpt with the backing, only the backing, or as it was', async () => {
   const { user } = renderInApp(<ReadyPage />, { open: sampleOpen(), path: '/songs/winter/ready' });
   await user.click(screen.getByRole('button', { name: 'Play' }));

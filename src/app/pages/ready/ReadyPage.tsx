@@ -13,6 +13,7 @@ import { useOpenProject } from '@/core/project/projectStore';
 import { barStart } from '@/core/score/bars';
 import { previewBars } from '@/core/score/score';
 import { useT } from '@/i18n/useT';
+import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
 import { type Listening, ReadyPanel } from './components/panels/ReadyPanel/ReadyPanel';
 import styles from './ReadyPage.module.css';
 
@@ -51,6 +52,10 @@ export function ReadyPage() {
     { startAt: excerpt.from, loop: excerpt },
   );
   useShortcuts({ ' ': playback.toggle });
+  // Nothing is marked before the first play. A pause keeps the place.
+  const hasStarted = playback.playing || playback.position !== excerpt.from;
+  // On phones the whole page scrolls, so that is what follows the notes.
+  const isSmall = useMediaQuery(SMALL_SCREEN);
   return (
     <SongShell
       isNew
@@ -58,19 +63,25 @@ export function ReadyPage() {
       shortcuts={[{ keys: t('shortcuts.spaceKey'), does: t('shortcuts.play') }]}
       bar={<PlaybackBar playback={playback} place={t('ready.listen')} />}
     >
-      <div className={styles.page}>
+      <div className={styles.page} data-score-viewport={isSmall || undefined}>
         <section className={styles.sheet} aria-label={t('ready.excerpt', { first, last })}>
           <header>
             <LevelChoice />
             <h2 translate="no">{project.title}</h2>
             <p>{t('ready.excerpt', { first, last })}</p>
           </header>
-          {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard needs to reach an area that scrolls. */}
-          <section className={styles.music} tabIndex={0} aria-label={t('practice.scroll')}>
+          <section
+            className={styles.music}
+            data-score-viewport={!isSmall || undefined}
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard needs to reach an area that scrolls.
+            tabIndex={0}
+            aria-label={t('practice.scroll')}
+          >
             <ScoreView
               musicXml={musicXml}
               firstBar={first}
               lastBar={last}
+              position={hasStarted ? Math.max(0, performance.writtenAt(playback.position)) : undefined}
               expectHeight={(width) => expectedHeight(score, first, last, width)}
               label={t('ready.excerptLabel', { first, last })}
             />
