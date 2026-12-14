@@ -37,3 +37,8 @@
   color: var(--text-on-dark);
   pointer-events: none;
 }
+
+/* Room at the left for the names of two violins. */
+.duet {
+  margin-left: 56px;
+}

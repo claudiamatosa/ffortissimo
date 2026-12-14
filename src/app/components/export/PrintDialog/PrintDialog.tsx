@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { scorePdf } from '@/app/components/export/scorePdf';
 import { useScoreFile } from '@/app/components/export/useScoreFile';
+import { type Shown, ViolinChoice } from '@/app/components/score/ViolinChoice/ViolinChoice';
 import { useOpenProject } from '@/core/project/projectStore';
+import { forViolin, isOf } from '@/core/score/violins';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { Dialog } from '@/design-system/components/feedback/Dialog/Dialog';
 import { SwitchList } from '@/design-system/components/forms/SwitchList/SwitchList';
@@ -15,7 +17,8 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
   const { name, write } = useScoreFile();
   const [strings, setStrings] = useState(true);
   const [fingers, setFingers] = useState(true);
-  const { marks } = useOpenProject();
+  const { score, marks } = useOpenProject();
+  const [shown, setShown] = useState<Shown>('both');
   const [pencil, setPencil] = useState(true);
   const [state, setState] = useState<'idle' | 'working' | 'failed'>('idle');
   const isWorking = state === 'working';
@@ -23,9 +26,12 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
   const save = async () => {
     setState('working');
     try {
-      const music = write({ strings, fingers, letters: true });
-      const pdf = await scorePdf(music, pencil ? marks : []);
-      download(`${name}.pdf`, pdf);
+      const violin = score.other && shown !== 'both' ? shown : undefined;
+      const music = write({ strings, fingers, letters: true }, violin);
+      // Alone, either one is the first on the paper.
+      const own = violin ? marks.filter(isOf(violin)).map((mark) => forViolin(mark, 1)) : marks;
+      const pdf = await scorePdf(music, pencil ? own : []);
+      download(`${name}${violin ? `-violin-${violin}` : ''}.pdf`, pdf);
       onClose();
     } catch {
       setState('failed');
@@ -38,6 +44,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
       onCancel={onClose}
       details={
         <div className={styles.options}>
+          {score.other && <ViolinChoice value={shown} onChange={setShown} />}
           <SwitchList
             switches={[
               { name: t('help.strings'), on: strings, onChange: setStrings },

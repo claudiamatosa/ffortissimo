@@ -243,6 +243,8 @@ test('adds repeats, endings and jumps, which reach the exports', async ({ page }
   for (const words of ['D.S. al Fine', 'Fine']) {
     await expect(page.getByTestId('score-view').getByText(words, { exact: true })).toBeVisible();
   }
+  await expect(changes(page)).toHaveText('9 changes');
+  await saved(page);
   await page.reload();
   await expect(changes(page)).toHaveText('9 changes');
   await page.locator('.vf-note').first().waitFor();

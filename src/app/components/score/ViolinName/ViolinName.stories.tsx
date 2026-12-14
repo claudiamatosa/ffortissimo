@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ViolinName } from './ViolinName';
 
 const meta = {
-  title: 'App/Editor/ViolinName',
+  title: 'App/Score/ViolinName',
   component: ViolinName,
   args: { name: 'Violin 1', open: true, muted: false, onOpen: () => {}, onMute: () => {} },
   parameters: { width: 84 },

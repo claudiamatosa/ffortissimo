@@ -5,8 +5,6 @@ import { ScoreDraft } from '@/app/components/editor/ScoreDraft/ScoreDraft';
 import { SpanHandle } from '@/app/components/editor/SpanHandle/SpanHandle';
 import { useItemText } from '@/app/components/editor/useItemText';
 import { type ScoreEditor, stepFor } from '@/app/components/editor/useScoreEditor';
-import type { Violins } from '@/app/components/editor/useViolins';
-import { ViolinNames } from '@/app/components/editor/ViolinNames/ViolinNames';
 import { VoiceLines } from '@/app/components/editor/VoiceLines/VoiceLines';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
@@ -26,7 +24,9 @@ import { highlight, keepInView } from '@/app/components/score/ScoreView/highligh
 import { useAnchors } from '@/app/components/score/ScoreView/useAnchors';
 import { type DrawnItem, useDrawnScore } from '@/app/components/score/ScoreView/useDrawnScore';
 import scoreStyles from '@/app/components/score/score.module.css';
+import { ViolinNames } from '@/app/components/score/ViolinNames/ViolinNames';
 import type { Pencil } from '@/app/hooks/usePencil';
+import type { Violins } from '@/app/hooks/useViolins';
 import { useOpenProject } from '@/core/project/projectStore';
 import type { VoicePoint } from '@/core/recording/voice';
 import { beatAt } from '@/core/score/bars';
@@ -327,7 +327,7 @@ export function EditableScore({
   const dragged = note && drag && (drag.steps ? shiftPitch(note, drag.steps, score.key.fifths) : note);
 
   return (
-    <div className={cx(styles.paper, score.other && styles.duet)}>
+    <div className={cx(styles.paper, score.other && scoreStyles.duet)}>
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: an application handles its own input. */}
       <div
         ref={canvas}

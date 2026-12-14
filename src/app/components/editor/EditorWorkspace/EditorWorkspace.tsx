@@ -13,7 +13,7 @@ import { useIdeas } from '@/app/components/editor/useIdeas';
 import { usePanels } from '@/app/components/editor/usePanels';
 import { useRecording } from '@/app/components/editor/useRecording';
 import { useScoreEditor } from '@/app/components/editor/useScoreEditor';
-import { useViolins } from '@/app/components/editor/useViolins';
+import { useSecondViolin } from '@/app/components/editor/useSecondViolin';
 import { useVoice } from '@/app/components/editor/useVoice';
 import { ZoomChoice } from '@/app/components/editor/ZoomChoice/ZoomChoice';
 import { SongShell } from '@/app/components/layout/SongShell/SongShell';
@@ -59,7 +59,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
   const { playback, written, place, repeat, marked, goTo } = useScorePlayback({ voices: voice.tracks });
   const { playing } = playback;
   const editor = useScoreEditor({ playing, writing: composing && score.notes.length === 0 });
-  const violins = useViolins(editor);
+  const violins = useSecondViolin(editor);
   const start = editor.item?.start;
 
   // Play starts from what is selected. Choosing something while the music plays doesn't interrupt it.

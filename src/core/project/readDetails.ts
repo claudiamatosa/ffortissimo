@@ -144,6 +144,7 @@ export function readDetails(value: unknown): Details {
       ...(settings.voice !== undefined && { voice: settings.voice === true }),
       ...(settings.voiceLine !== undefined && { voiceLine: settings.voiceLine === true }),
       ...(settings.violin !== undefined && { violin: oneOf(VIOLINS, settings.violin) }),
+      ...(settings.onlyOpen !== undefined && { onlyOpen: settings.onlyOpen === true }),
       ...(settings.muted !== undefined && {
         muted: list(settings.muted, VIOLINS.length, (violin) => oneOf(VIOLINS, violin)),
       }),

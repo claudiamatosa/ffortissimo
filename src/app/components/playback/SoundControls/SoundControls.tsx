@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { SoundSlider } from '@/app/components/playback/SoundSlider/SoundSlider';
+import { useViolins } from '@/app/hooks/useViolins';
 import { BRIGHTEST, VOLUMES, type Volumes, WARMEST } from '@/core/audio/sound';
 import { accompanimentFor, hasMetronome, type Recording, recordingIn } from '@/core/project/accompaniment';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
@@ -14,7 +15,7 @@ export function SoundControls({ voice = false }: { voice?: boolean }) {
   const t = useT();
   const id = useId();
   const { changeSettings } = useProjectStore();
-  const { project, score, leavesRecording, fromSheet } = useOpenProject();
+  const { project, leavesRecording, fromSheet } = useOpenProject();
   const {
     accompaniment,
     volumes,
@@ -23,6 +24,7 @@ export function SoundControls({ voice = false }: { voice?: boolean }) {
     voice: isHeard = true,
     voiceLine = true,
   } = project.settings;
+  const violins = useViolins();
   const recording = recordingIn(accompaniment);
   const metronome = hasMetronome(accompaniment);
   const recordings: Recording[] = [
@@ -57,6 +59,17 @@ export function SoundControls({ voice = false }: { voice?: boolean }) {
           onChange={(next) => changeSettings({ accompaniment: accompanimentFor(next, metronome) })}
         />
       )}
+      {violins.areTwo && (
+        <div className={styles.voice}>
+          <SwitchList
+            switches={([1, 2] as const).map((violin) => ({
+              name: violins.nameOf(violin),
+              on: !violins.isMuted(violin),
+              onChange: () => violins.toggleMute(violin),
+            }))}
+          />
+        </div>
+      )}
       {voice && (
         <div className={styles.voice}>
           <SwitchList
@@ -76,8 +89,9 @@ export function SoundControls({ voice = false }: { voice?: boolean }) {
         />
       </div>
       <div className={styles.volumes}>
-        {volume('violin', score.other ? t('violins.name', { violin: 1 }) : t('sound.violin'))}
-        {score.other && volume('second', t('violins.name', { violin: 2 }))}
+        {!violins.areTwo && volume('violin', t('sound.violin'))}
+        {violins.areTwo && !violins.isMuted(1) && volume('violin', violins.nameOf(1))}
+        {violins.areTwo && !violins.isMuted(2) && volume('second', violins.nameOf(2))}
         {recording !== 'none' && volume('recording', t(`track.${recording}`))}
         {voice && isHeard && volume('voice', t('sound.voice'))}
         {metronome && volume('metronome', t('sound.metronome'))}

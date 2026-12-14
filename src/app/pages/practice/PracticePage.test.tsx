@@ -58,7 +58,11 @@ test.each([
   await user.click(screen.getByRole('button', { name: 'Play' }));
   await waitFor(() => expect(audio.gains.map((g) => g.level)).toEqual(levels));
   await user.click(screen.getByRole('button', { name: /^Sound, / }));
-  expect(screen.getByRole('slider', { name: 'Violin 2 volume' })).toHaveValue('40');
+  for (const violin of [1, 2]) {
+    const isHeard = !(muted as readonly number[]).includes(violin);
+    expect(screen.getByRole('switch', { name: `Violin ${violin}` })).toHaveAttribute('aria-checked', String(isHeard));
+    expect(screen.queryAllByRole('slider', { name: `Violin ${violin} volume` })).toHaveLength(Number(isHeard));
+  }
 });
 
 test('starts at the saved place and says where that is in the score', () => {

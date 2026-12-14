@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
-import type { Violins } from '@/app/components/editor/useViolins';
+import type { Violins } from '@/app/hooks/useViolins';
 import english from '@/i18n/en.json';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { ViolinNames } from './ViolinNames';
@@ -13,8 +13,6 @@ const violins = {
   choose: vi.fn(),
   goToOther: vi.fn(),
   toggleMute: vi.fn(),
-  add: vi.fn(),
-  remove: vi.fn(),
 } satisfies Violins;
 const measure = (start: number, top: number) => ({
   start,

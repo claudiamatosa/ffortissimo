@@ -1,6 +1,8 @@
 import { ShowSwitches } from '@/app/components/playback/ShowSwitches/ShowSwitches';
 import { SoundControls } from '@/app/components/playback/SoundControls/SoundControls';
 import { DifficultyChoice } from '@/app/components/score/DifficultyChoice/DifficultyChoice';
+import { ViolinChoice } from '@/app/components/score/ViolinChoice/ViolinChoice';
+import { useShownViolins } from '@/app/hooks/useShownViolins';
 import { songPath } from '@/app/paths';
 import { useOpenProject } from '@/core/project/projectStore';
 import { Button } from '@/design-system/components/actions/Button/Button';
@@ -21,6 +23,7 @@ interface MorePanelProps {
 export function MorePanel({ follow, onFollow, onPencil }: MorePanelProps) {
   const t = useT();
   const { project } = useOpenProject();
+  const violins = useShownViolins();
   return (
     <Opener
       up
@@ -35,6 +38,9 @@ export function MorePanel({ follow, onFollow, onPencil }: MorePanelProps) {
           <h2>{t('sound.title')}</h2>
           <SoundControls />
           <DifficultyChoice />
+          {violins.areTwo && (
+            <ViolinChoice withBoth={violins.canShowBoth} value={violins.shown} onChange={violins.show} />
+          )}
           <h2>{t('help.show')}</h2>
           <ShowSwitches follow={follow} onFollow={onFollow} />
           <Button

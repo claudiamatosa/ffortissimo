@@ -2,11 +2,6 @@
   position: relative;
 }
 
-/* Room for the names at the left. */
-.duet {
-  margin-left: 56px;
-}
-
 .canvas {
   position: relative;
   cursor: default;

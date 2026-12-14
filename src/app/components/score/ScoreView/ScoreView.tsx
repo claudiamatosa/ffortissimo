@@ -1,13 +1,16 @@
-import { type MouseEvent, useEffect, useEffectEvent, useRef } from 'react';
+import { type MouseEvent, useEffect, useEffectEvent, useMemo, useRef } from 'react';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
 import { SectionPegs } from '@/app/components/playback/SectionPegs/SectionPegs';
 import { PencilLayer } from '@/app/components/score/PencilLayer/PencilLayer';
 import scoreStyles from '@/app/components/score/score.module.css';
+import { ViolinNames } from '@/app/components/score/ViolinNames/ViolinNames';
 import type { Pencil } from '@/app/hooks/usePencil';
+import type { Violins } from '@/app/hooks/useViolins';
 import type { Section } from '@/core/score/section';
+import type { Violin } from '@/core/score/types';
 import { cx } from '@/shared/cx';
-import { anchorAt, measureAt, measureOf } from './geometry';
+import { anchorAt, anchorsOfBoth, isOnOther, measureAt, measureOf } from './geometry';
 import { highlight, keepInView } from './highlight';
 import styles from './ScoreView.module.css';
 import { useAnchors } from './useAnchors';
@@ -34,6 +37,10 @@ interface ScoreViewProps {
   onChoose?: (start: number) => void;
   /** What is written with the pencil: to read, or to write more where the pencil is given. */
   pencil?: Pencil | 'read';
+  /** Whose music it is, where only one of two violins is drawn. */
+  violin?: Violin;
+  /** Where both are drawn: names beside the staves, and pressing the staff of the other one opens it. */
+  violins?: Violins;
 }
 
 export function ScoreView({
@@ -48,19 +55,29 @@ export function ScoreView({
   onSection,
   onChoose,
   pencil,
+  violin,
+  violins,
 }: ScoreViewProps) {
-  const { host, drawn } = useDrawnScore(musicXml, { zoom, centred });
+  const open = violins?.open ?? 1;
+  const { host, drawn, beside, both } = useDrawnScore(musicXml, { zoom, centred, violin: open });
   const canvas = useRef<HTMLDivElement>(null);
   const anchors = useAnchors(drawn, canvas);
-  const sounding =
-    position === undefined ? undefined : drawn.items.find((n) => !n.isRest && n.start <= position && position < n.end);
+  const besideAnchors = useAnchors(beside, canvas);
+  const beats = useMemo(() => anchorsOfBoth(both, anchors, besideAnchors), [both, anchors, besideAnchors]);
+  const soundingIn = ({ items }: typeof drawn) =>
+    position === undefined ? undefined : items.find((n) => !n.isRest && n.start <= position && position < n.end);
+  const sounding = soundingIn(drawn);
+  const soundingBeside = soundingIn(beside);
   useEffect(() => {
-    if (!sounding) return;
-    const clear = highlight(sounding.element, 'current');
-    const line = measureOf(drawn, sounding.start);
-    if (line) keepInView(sounding.element, canvas.current!, line);
-    return clear;
-  }, [sounding, drawn]);
+    const first = sounding ?? soundingBeside;
+    if (!first) return;
+    const clear = [sounding, soundingBeside].map((n) => n && highlight(n.element, 'current'));
+    const line = measureOf({ measures: both }, first.start);
+    if (line) keepInView(first.element, canvas.current!, line);
+    return () => {
+      for (const undo of clear) undo?.();
+    };
+  }, [sounding, soundingBeside, both]);
 
   // Also without following, as a new size puts every line somewhere else.
   const showPlace = useEffectEvent(() => {
@@ -75,9 +92,12 @@ export function ScoreView({
   const choose = (event: MouseEvent) => {
     const origin = canvas.current!.getBoundingClientRect();
     const point = { x: event.clientX - origin.left, y: event.clientY - origin.top };
-    const measure = measureAt(drawn, point);
-    const notes = anchors.filter((a) => !a.isRest);
+    const isOther = isOnOther(drawn, beside, point);
+    const [staff, places] = isOther ? [beside, besideAnchors] : [drawn, anchors];
+    const measure = measureAt(staff, point);
+    const notes = places.filter((a) => !a.isRest);
     const note = measure && anchorAt(measure, notes, point.x);
+    if (isOther) violins?.goToOther();
     if (note) onChoose?.(note.start);
   };
 
@@ -93,17 +113,25 @@ export function ScoreView({
     >
       <div ref={host} className={scoreStyles.view} data-testid="score-view" />
       {beat !== undefined && position !== undefined && (
-        <BeatMarker position={position} measures={drawn.measures} anchors={anchors} beat={beat} />
+        <BeatMarker position={position} measures={both} anchors={beats} beat={beat} />
       )}
-      {marked && <SectionMarks {...marked} measures={drawn.measures} />}
-      {marked && onSection && <SectionPegs {...marked} measures={drawn.measures} onChange={onSection} />}
+      {marked && <SectionMarks {...marked} measures={both} />}
+      {marked && onSection && <SectionPegs {...marked} measures={both} onChange={onSection} />}
     </div>
   );
   if (!pencil) return music;
+  const own = { measures: drawn.measures, anchors };
+  const other = { measures: beside.measures, anchors: besideAnchors };
   return (
-    <div className={styles.paper}>
+    <div className={cx(styles.paper, violins && scoreStyles.duet)}>
       {music}
-      <PencilLayer measures={drawn.measures} anchors={anchors} pencil={pencil === 'read' ? undefined : pencil} />
+      <PencilLayer
+        {...(open === 1 ? own : other)}
+        violin={violin}
+        second={violins && (open === 1 ? other : own)}
+        pencil={pencil === 'read' ? undefined : pencil}
+      />
+      {violins && <ViolinNames violins={violins} measures={both} />}
     </div>
   );
 }

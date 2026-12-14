@@ -6,6 +6,7 @@ import {
   openApp,
   openForSheet,
   openSetting,
+  openShow,
   openWithoutGpu,
   reachEditor,
   reachPractice,
@@ -217,6 +218,21 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.keyboard.type('ec');
     await page.getByRole('button', { name: 'Mute Violin 1' }).click();
     await page.getByRole('button', { name: 'Mute Violin 1', pressed: true }).waitFor();
+  },
+  'practising two violins': async (page) => {
+    if (test.info().project.name === 'phone') return screens['no songs'](page);
+    await screens['two violins'](page);
+    await toPractice(page);
+    await page.getByRole('button', { name: 'Mute Violin 1', pressed: true }).waitFor();
+    await openShow(page);
+    await page.getByRole('radio', { name: 'Both' }).waitFor();
+  },
+  'printing two violins': async (page) => {
+    if (test.info().project.name === 'phone') return screens['no songs'](page);
+    await screens['two violins'](page);
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'To print PDF' }).click();
+    await page.getByRole('radio', { name: 'Both' }).waitFor();
   },
   ideas: async (page) => {
     if (test.info().project.name === 'phone') return screens['no songs'](page);

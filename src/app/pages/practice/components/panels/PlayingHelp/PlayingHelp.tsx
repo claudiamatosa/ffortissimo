@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { ShowSwitches } from '@/app/components/playback/ShowSwitches/ShowSwitches';
 import { Fingerboard } from '@/app/components/score/Fingerboard/Fingerboard';
+import { ViolinChoice } from '@/app/components/score/ViolinChoice/ViolinChoice';
 import { usePitchText } from '@/app/hooks/usePitchText';
+import { useShownViolins } from '@/app/hooks/useShownViolins';
 import { useOpenProject } from '@/core/project/projectStore';
 import { fingerings } from '@/core/score/strings';
 import { SidePanel } from '@/design-system/components/navigation/SidePanel/SidePanel';
@@ -20,6 +22,7 @@ interface PlayingHelpProps {
 export function PlayingHelp({ position, follow, onFollow }: PlayingHelpProps) {
   const t = useT();
   const { score } = useOpenProject();
+  const violins = useShownViolins();
   const { letter } = usePitchText();
   const places = useMemo(() => fingerings(score), [score]);
   const isLarge = useMediaQuery('(min-width: 1101px)');
@@ -40,6 +43,9 @@ export function PlayingHelp({ position, follow, onFollow }: PlayingHelpProps) {
             <span>{t('help.onString', { string: place.string })}</span>
           </p>
         </div>
+      )}
+      {violins.areTwo && (
+        <ViolinChoice surface="dark" className={styles.violins} value={violins.shown} onChange={violins.show} />
       )}
       <h3 className={styles.heading}>{t('help.show')}</h3>
       <ShowSwitches surface="dark" follow={follow} onFollow={onFollow} />

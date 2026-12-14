@@ -27,6 +27,8 @@ export interface PracticeSettings {
   voiceLine?: boolean;
   /** In a song with two violins, the one that is open, and those that aren't heard. */
   violin?: Violin;
+  /** Only the open one is on the page in Practice. Both are, unless this is true. */
+  onlyOpen?: boolean;
   muted?: Violin[];
   /** How loud each sound is, where that was changed. */
   volumes?: Partial<Volumes>;

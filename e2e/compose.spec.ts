@@ -128,7 +128,7 @@ test('is a song like any other, to practise, print and list', async ({ page }) =
   await expect(page.getByTestId('measure')).toContainText(/Measure [12] of 4/);
   await toSongs(page);
   await expect(songRows(page)).toHaveCount(1);
-  await expect(songRows(page)).toContainText('Written here');
+  await expect(songRows(page)).toContainText('Composed here');
   await withSong(page, 'New song', 'Compose');
   await expect(page.getByRole('heading', { level: 1, name: 'Compose New song' })).toBeVisible();
 });

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { decodeSound } from '@/core/audio/opus';
 import { decodeOwnWav } from '@/core/audio/wav';
 import { remove } from '@/core/score/edit';
-import { sampleOpen, sampleProject, sheetProject } from '@/test/projects';
+import { duetSong, sampleOpen, sampleProject, sheetProject } from '@/test/projects';
 import { record } from './history';
 import { browserLibrary } from './library';
 import { newSong } from './newSong';
@@ -122,6 +122,15 @@ test('keeps songs from sheet music, with only the recordings they have', async (
   expect(violin.backing).toBeUndefined();
   const sizes = Object.fromEntries((await library.list()).map((song) => [song.id, song.bytes]));
   expect(sizes).toEqual({ piano: 76, violin: 0 });
+});
+
+test('keeps two violins, and says so in the list', async () => {
+  const library = browserLibrary();
+  await library.save(duetSong());
+  await library.save(sheetProject({}, { id: 'alone' }));
+  const song = (await browserLibrary().open('winter'))!;
+  expect(song.edits!.Beginner!.present!.second!.notes.map((n) => n.midi)).toEqual([60, 64]);
+  expect((await library.list()).filter((s) => s.duet).map((s) => s.id)).toEqual(['winter']);
 });
 
 test('converts songs saved before scores counted in ticks', async () => {

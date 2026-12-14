@@ -28,7 +28,7 @@ export function useSongText() {
       const at = place(song);
       return at ? t('songs.dayAndPlace', { day: day(song), place: at }) : day(song);
     },
-    source: (song: SavedSong) => t(`songs.from.${sourceOf(song)}`),
+    source: (song: SavedSong) => t(song.duet ? 'songs.from.duet' : `songs.from.${sourceOf(song)}`),
     key: (song: SavedSong) => keyName(t, song.key),
     speed: ({ bpm }: SavedSong) => t('songs.speed', { name: t(`tempo.${tempoName(bpm)}`), bpm: Math.round(bpm) }),
     length: (song: SavedSong) => formatTime(song.duration),

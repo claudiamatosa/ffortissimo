@@ -1,7 +1,7 @@
-import type { Violins } from '@/app/components/editor/useViolins';
-import { ViolinName } from '@/app/components/editor/ViolinName/ViolinName';
 import { bottomOf } from '@/app/components/score/ScoreView/geometry';
 import type { DrawnMeasure } from '@/app/components/score/ScoreView/useDrawnScore';
+import { ViolinName } from '@/app/components/score/ViolinName/ViolinName';
+import type { Violins } from '@/app/hooks/useViolins';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 import styles from './ViolinNames.module.css';

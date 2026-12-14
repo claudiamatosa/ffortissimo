@@ -1,6 +1,8 @@
 import { partNames } from '@/app/partNames';
 import { useOpenProject } from '@/core/project/projectStore';
 import { type Help, toMusicXml } from '@/core/score/musicxml';
+import type { Violin } from '@/core/score/types';
+import { withViolin } from '@/core/score/violins';
 import { useT } from '@/i18n/useT';
 import { fileSlug } from '@/shared/format';
 
@@ -12,6 +14,11 @@ export function useScoreFile() {
   return {
     /** Without the ending. */
     name: `${fileSlug(title)}-${settings.difficulty.toLowerCase()}`,
-    write: (help?: Help) => toMusicXml(score, title, partNames(t, score), help),
+    /** Both violins, or only one of them. */
+    write: (help?: Help, violin?: Violin) => {
+      if (!violin) return toMusicXml(score, title, partNames(t, score), help);
+      const { other: _, ...alone } = withViolin(score, violin);
+      return toMusicXml(alone, title, t('violins.name', { violin }), help);
+    },
   };
 }

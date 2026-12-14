@@ -67,6 +67,13 @@ export const writtenOpen = (over: Partial<Score> = {}): OpenProject => {
   return sampleOpen({}, { ...project, id: 'winter', sheet: { ...project.sheet!, ...over } });
 };
 
+/** The same for two violins: C5 and D5 over C4, in quarter notes. */
+export const duetOpen = (settings: Partial<Project['settings']> = {}): OpenProject => {
+  const line = (pitches: number[]) => pitches.map((midi, i) => ({ start: i * 960, length: 960, midi }));
+  const open = writtenOpen({ notes: line([72, 74]), other: { violin: 2, notes: line([60]) } });
+  return { ...open, project: { ...open.project, settings: { ...open.project.settings, ...settings } } };
+};
+
 /** An open song whose recordings say when they are read, as reading one makes a copy of it once the score has cuts. */
 export function countingOpen(over: Partial<Project> = {}) {
   const open = sampleOpen(over);

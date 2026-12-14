@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { scorePdf } from '@/app/components/export/scorePdf';
 import type { PencilMark } from '@/core/score/marks';
 import { download } from '@/shared/download';
-import { sampleOpen } from '@/test/projects';
+import { duetOpen, sampleOpen } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
 import { PrintDialog } from './PrintDialog';
 
@@ -64,4 +64,25 @@ test('makes one PDF at a time, and stays open when it fails', async () => {
   expect(save()).toBeEnabled();
   expect(download).not.toHaveBeenCalled();
   expect(onClose).not.toHaveBeenCalled();
+});
+
+test('prints both of two violins, or one with its own pencil marks', async () => {
+  vi.mocked(scorePdf).mockResolvedValue(new Blob());
+  const second: PencilMark = { ...marks[0], id: 2, violin: 2 };
+  const show = () =>
+    renderInApp(<PrintDialog onClose={vi.fn()} />, { open: { ...duetOpen(), marks: [...marks, second] } });
+  const { user, unmount } = show();
+  const parts = () => [...printed().matchAll(/<part-name>(.*?)</g)].map(([, name]) => name);
+  await user.click(save());
+  expect(parts()).toEqual(['Violin 1', 'Violin 2']);
+  expect(vi.mocked(scorePdf).mock.lastCall![1]).toHaveLength(2);
+  unmount();
+  show();
+  await user.click(screen.getByRole('radio', { name: 'Violin 2' }));
+  await user.click(save());
+  expect(parts()).toEqual(['Violin 2']);
+  expect(printed()).toContain('<octave>4</octave>');
+  expect(printed()).not.toContain('<octave>5</octave>');
+  expect(vi.mocked(scorePdf).mock.lastCall![1]).toEqual([{ ...marks[0], id: 2 }]);
+  expect(vi.mocked(download).mock.lastCall![0]).toBe('new-song-beginner-violin-2.pdf');
 });

@@ -7,27 +7,29 @@ import type { DrawnMeasure } from '@/app/components/score/ScoreView/useDrawnScor
 import type { Pencil } from '@/app/hooks/usePencil';
 import { useOpenProject } from '@/core/project/projectStore';
 import { drawMark } from '@/core/score/marks';
+import type { Violin } from '@/core/score/types';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 
 interface PencilLayerProps {
-  /** Of the first violin. */
   measures: DrawnMeasure[];
   anchors: DrawnAnchor[];
-  /** The staff of the second one, where there is one. */
+  /** Whose staff that is. */
+  violin?: Violin;
+  /** The staff of the second violin, where both are drawn. */
   second?: { measures: DrawnMeasure[]; anchors: DrawnAnchor[] };
   /** Without it, marks can only be read. */
   pencil?: Pencil;
 }
 
 /** What is written on the music, and the pencil to write more. Goes over the score, at the same size. */
-export function PencilLayer({ measures, anchors, second, pencil }: PencilLayerProps) {
+export function PencilLayer({ measures, anchors, violin = 1, second, pencil }: PencilLayerProps) {
   const t = useT();
   const { project, marks } = useOpenProject();
   const [lower, lowerAnchors] = [second?.measures, second?.anchors];
   const rows = useMemo(
-    () => [...rowsOf(measures, anchors), ...(lower && lowerAnchors ? rowsOf(lower, lowerAnchors, 2) : [])],
-    [measures, anchors, lower, lowerAnchors],
+    () => [...rowsOf(measures, anchors, violin), ...(lower && lowerAnchors ? rowsOf(lower, lowerAnchors, 2) : [])],
+    [measures, anchors, violin, lower, lowerAnchors],
   );
   const drawn = useMemo(() => {
     const edge = Math.max(0, ...rows.map((row) => row.right));

@@ -20,6 +20,8 @@ export interface SavedSong {
   fromSheet: boolean;
   /** Started here from an empty page. */
   written?: boolean;
+  /** For two violins. */
+  duet?: boolean;
   key: Key;
   /** Quarter notes a minute, at the speed chosen for practice. */
   bpm: number;
@@ -332,6 +334,7 @@ function describe(saved: Saved): SavedSong {
     ...(composer && { composer }),
     fromSheet: Boolean(sheet),
     ...(written && { written }),
+    ...(sheet?.other && { duet: true }),
     key: sheet?.key ?? findKey(melody),
     bpm: (sheet?.bpm ?? grid.bpm) * speed,
     openedAt: openedAt ?? changedAt,

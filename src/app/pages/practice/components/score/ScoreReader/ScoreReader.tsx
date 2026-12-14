@@ -4,6 +4,8 @@ import { PencilTools } from '@/app/components/score/PencilTools/PencilTools';
 import { ScoreSheet } from '@/app/components/score/ScoreSheet/ScoreSheet';
 import { ScoreView } from '@/app/components/score/ScoreView/ScoreView';
 import type { Pencil } from '@/app/hooks/usePencil';
+import { useShownViolins } from '@/app/hooks/useShownViolins';
+import { useViolins } from '@/app/hooks/useViolins';
 import { useOpenProject } from '@/core/project/projectStore';
 import { beatAt } from '@/core/score/bars';
 import type { Section } from '@/core/score/section';
@@ -54,7 +56,9 @@ export function ScoreReader({
   pencil,
 }: ScoreReaderProps) {
   const t = useT();
-  const { project, score, musicXml, performance } = useOpenProject();
+  const { project, score, performance } = useOpenProject();
+  const { musicXml, areBoth } = useShownViolins();
+  const violins = useViolins();
   const { title } = project;
   const [chosen, setChosen] = useState<number>();
   const isAtChosen = !playing && chosen !== undefined && Math.abs(position - chosen) < AT_NOTE;
@@ -91,6 +95,8 @@ export function ScoreReader({
       onSection={onSection}
       onChoose={choose}
       pencil={pencil ?? 'read'}
+      violin={areBoth ? undefined : violins.open}
+      violins={areBoth ? violins : undefined}
     />
   );
   return (

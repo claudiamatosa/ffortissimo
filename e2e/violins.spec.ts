@@ -1,4 +1,4 @@
-import { close, exported, newSong, saved } from './helpers';
+import { close, exported, newSong, openSetting, openShow, saved, songRows, toPractice, toSongs } from './helpers';
 import { singInto } from './microphone';
 import { expect, type Page, test } from './test';
 
@@ -154,6 +154,75 @@ test('keeps pencil marks on the staff they were written on', async ({ page }) =>
   await expect(mark).toHaveCount(1);
 });
 
+test('practises both violins or one, and the next visit is the same', async ({ page }) => {
+  await duet(page);
+  await page.keyboard.type('ga');
+  await page.keyboard.press('Escape');
+  await toPractice(page);
+  const notes = notesOf(page);
+  await expect(notes).toHaveCount(6);
+  await opened(page, 'Violin 2');
+  // Pressing a note of the first one opens it, and the fingerboard follows.
+  const first = (await notes.first().boundingBox())!;
+  await page.mouse.click(first.x + first.width / 2, first.y + first.height / 2);
+  await opened(page, 'Violin 1');
+  await openShow(page);
+  const help = page.getByRole('complementary', { name: 'Playing help' });
+  await expect(help).toContainText('C, second finger');
+  await help.getByRole('radio', { name: 'Violin 2' }).click({ force: true });
+  await expect(notes).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Mute Violin 1' })).toBeHidden();
+  await expect(help).toContainText('G, third finger');
+  await saved(page);
+  await page.reload();
+  await expect(notes).toHaveCount(2);
+  await openShow(page);
+  await help.getByRole('radio', { name: 'Both' }).click({ force: true });
+  await expect(notes).toHaveCount(6);
+});
+
+test('plays one violin without the other, from the sound of the song', async ({ page }) => {
+  await duet(page);
+  await page.keyboard.type('c');
+  await toPractice(page);
+  await openSetting(page, 'Sound');
+  await page.getByRole('switch', { name: 'Violin 2' }).click();
+  await expect(page.getByRole('slider', { name: 'Violin 2 volume' })).toBeHidden();
+  await close(page);
+  await expect(page.getByRole('button', { name: 'Mute Violin 2' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(page.getByTestId('beat-marker')).toBeVisible();
+  // The band is over both staves.
+  const [band, top, low] = await Promise.all([
+    page.getByTestId('beat-marker').boundingBox(),
+    notesOf(page).first().boundingBox(),
+    notesOf(page).nth(4).boundingBox(),
+  ]);
+  expect(band!.y).toBeLessThan(top!.y);
+  expect(band!.y + band!.height).toBeGreaterThan(low!.y);
+});
+
+test('prints one violin or both, and says in the list that it is a duet', async ({ page }) => {
+  await duet(page);
+  await page.keyboard.type('ga');
+  await page.keyboard.press('Escape');
+  const print = async (name: string) => {
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'To print PDF' }).click();
+    await page.getByRole('radio', { name }).click({ force: true });
+    const started = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save as PDF' }).click();
+    const file = (await started).suggestedFilename();
+    await close(page);
+    return file;
+  };
+  expect(await print('Both')).toBe('new-song-beginner.pdf');
+  expect(await print('Violin 2')).toBe('new-song-beginner-violin-2.pdf');
+  await saved(page);
+  await toSongs(page);
+  await expect(songRows(page)).toContainText('Composed duet');
+});
+
 test('tries another ending for both violins', async ({ page }) => {
   await duet(page);
   await page.keyboard.type('cdefg');
@@ -166,4 +235,24 @@ test('tries another ending for both violins', async ({ page }) => {
   expect(before['Violin 2']).not.toContain('G5');
   await page.getByRole('button', { name: /^Ending 1/ }).click();
   expect(await parts(page)).toEqual({ 'Violin 1': 'C5 D5 E5 F5', 'Violin 2': 'C5 D5 E5 F5 G5' });
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('shows one violin at a time', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await duet(page);
+    await page.keyboard.type('ga');
+    await toPractice(page);
+    await saved(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const notes = notesOf(page);
+    await expect(notes).toHaveCount(2);
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await expect(page.getByRole('radio', { name: 'Both' })).toBeHidden();
+    await page.getByRole('radio', { name: 'Violin 1' }).click({ force: true });
+    await close(page);
+    await expect(notes).toHaveCount(4);
+  });
 });
