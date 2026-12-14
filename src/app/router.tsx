@@ -4,7 +4,6 @@ import { EditPage } from '@/app/pages/edit/EditPage';
 import { ImportPage } from '@/app/pages/import/ImportPage';
 import { PracticePage } from '@/app/pages/practice/PracticePage';
 import { ProcessingPage } from '@/app/pages/processing/ProcessingPage';
-import { ReadyPage } from '@/app/pages/ready/ReadyPage';
 import { SongsPage } from '@/app/pages/songs/SongsPage';
 import type { Engine } from '@/core/engine/types';
 import type { Library } from '@/core/project/library';
@@ -27,12 +26,13 @@ export const createRouter = (engine: Engine, library: Library, reader: SheetRead
         {
           element: <RequireProject />,
           children: [
-            { path: PATHS.ready, element: <ReadyPage /> },
             { path: PATHS.edit, element: <EditPage /> },
             { path: PATHS.compose, element: <ComposePage /> },
             { path: PATHS.practice, element: <PracticePage /> },
           ],
         },
+        // Where new songs opened once, which may still be in someone's history.
+        { path: '/songs/:id/ready', element: <Navigate to="../practice" relative="path" replace /> },
         { path: '*', element: <Navigate to={PATHS.songs} replace /> },
       ],
     },

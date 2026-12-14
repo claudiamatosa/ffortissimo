@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { findKey, makeScore, previewBars } from './score';
+import { findKey, makeScore } from './score';
 import type { BeatGrid, Difficulty, Score, SungNote } from './types';
 
 const notes = (pitches: number[]) => pitches.map((midi, i) => ({ start: i * 0.5, end: i * 0.5 + 0.5, midi }));
@@ -34,24 +34,6 @@ test('counts whole bars', () => {
 
 test('explains when there is nothing to write', () => {
   expect(() => makeScore([], grid, 'Beginner')).toThrow('No clear melody');
-});
-
-test('previews from where the melody starts, not the instrumental intro', () => {
-  const later = notes([67, 69, 71, 72]).map((n) => ({ ...n, start: n.start + 20, end: n.end + 20 }));
-  const long = [...later, { start: 45, end: 46, midi: 67 }];
-  const longGrid = { ...grid, beats: Array.from({ length: 120 }, (_, i) => i * 0.5) };
-  expect(previewBars(makeScore(long, longGrid, 'Beginner'), 8)).toEqual({ first: 11, last: 18 });
-});
-
-test('previews no further than the end of the score', () => {
-  expect(previewBars(makeScore(notes([67, 69, 71, 72, 74]), grid, 'Beginner'), 8)).toEqual({ first: 1, last: 2 });
-});
-
-test('is not fooled by one stray note before the singing starts', () => {
-  const stray = { start: 2, end: 2.5, midi: 60 };
-  const verse = Array.from({ length: 24 }, (_, i) => ({ start: 24 + i * 0.5, end: 24.5 + i * 0.5, midi: 67 }));
-  const longGrid = { ...grid, beats: Array.from({ length: 120 }, (_, i) => i * 0.5) };
-  expect(previewBars(makeScore([stray, ...verse], longGrid, 'Beginner'), 8).first).toBe(13);
 });
 
 test('recording songs keep their score, in ticks', () => {

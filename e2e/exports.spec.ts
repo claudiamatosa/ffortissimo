@@ -1,18 +1,8 @@
-import {
-  chooseLevel,
-  close,
-  download,
-  exported,
-  openApp,
-  openSetting,
-  reachPractice,
-  reachReady,
-  SAVE_FILE,
-} from './helpers';
+import { chooseLevel, close, download, exported, openApp, openSetting, reachPractice, SAVE_FILE } from './helpers';
 import { expect, test } from './test';
 
 test('exports the score at the chosen difficulty', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   const beginner = await exported(page, 'For other music apps MusicXML');
   expect(beginner.name).toBe('northbound-beginner.musicxml');
   await chooseLevel(page, 'Expert');
@@ -23,7 +13,7 @@ test('exports the score at the chosen difficulty', async ({ page }) => {
 });
 
 test('exports a PDF', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   const pdf = await exported(page, 'To print PDF');
   expect(pdf.name).toBe('northbound-beginner.pdf');
   expect(pdf.bytes.subarray(0, 5).toString()).toBe('%PDF-');
@@ -31,7 +21,7 @@ test('exports a PDF', async ({ page }) => {
 });
 
 test('exports three different audio tracks', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   const files = [
     await exported(page, 'Backing WAV'),
     await exported(page, 'Backing and metronome WAV'),
@@ -45,34 +35,6 @@ test('exports three different audio tracks', async ({ page }) => {
   for (const { bytes } of files) expect(bytes.subarray(0, 4).toString()).toBe('RIFF');
   expect(files[0].bytes.equals(files[1].bytes)).toBe(false);
   expect(files[1].bytes.equals(files[2].bytes)).toBe(false);
-});
-
-test('plays and compares the original with the backing', async ({ page }) => {
-  await reachReady(page);
-  await page.getByRole('button', { name: 'Play', exact: true }).click();
-  const time = page.getByTestId('playback-time');
-  await expect(time).not.toHaveText(/^0:00/);
-  await page.getByRole('radio', { name: 'Original mix' }).check({ force: true });
-  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
-  await page.getByRole('button', { name: 'Pause' }).click();
-  const stopped = await time.textContent();
-  await page.waitForTimeout(1200);
-  await expect(time).toHaveText(stopped!);
-});
-
-test('marks the note that is played, and keeps it in view', async ({ page }) => {
-  await reachReady(page);
-  const current = page.locator('[data-current]');
-  await expect(page.locator('.vf-note').first()).toBeAttached();
-  await expect(current).toHaveCount(0);
-  await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(current).toHaveCount(1);
-  await expect(current).toBeInViewport();
-  const place = async () => (await current.boundingBox())?.x;
-  const before = await place();
-  await expect.poll(place).not.toBe(before);
-  await page.getByRole('button', { name: 'Pause' }).click();
-  await expect(current).toHaveCount(1);
 });
 
 test('saves a song to the computer and reopens it with the same settings', async ({ page }) => {
@@ -95,14 +57,4 @@ test('saves a song to the computer and reopens it with the same settings', async
   await expect(page.getByRole('radio', { name: 'No backing' })).toBeChecked();
   await expect(page.getByRole('switch', { name: 'Metronome' })).toBeChecked();
   await expect(page.getByTestId('playback-time')).toHaveText(/^0:06/);
-});
-
-test('fits the score and the panel at every width, with the way on in view', async ({ page }) => {
-  await reachReady(page);
-  for (const width of [360, 701, 834, 1280, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    const practice = page.getByRole('complementary').getByRole('link', { name: 'Practice' });
-    await expect(practice, `${width} pixels wide`).toBeInViewport({ ratio: 1 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  }
 });

@@ -93,11 +93,10 @@ test('writes the finger of every note, and the string where it changes', () => {
   expect(texts(doc, 'string')).toEqual(['3', '2']);
 });
 
-test('names the strings below the music where it is shown', () => {
-  const stringName = (string: string) => `${string} <string>`;
-  const xml = toMusicXml(score(THREE), 'Song', 'Violin', { stringName });
+test('writes strings as letters below the music where it is shown', () => {
+  const xml = toMusicXml(score(THREE), 'Song', 'Violin', { letters: true });
   const doc = new DOMParser().parseFromString(xml, 'text/xml');
-  expect(texts(doc, 'lyric text')).toEqual(['D <string>', 'A <string>']);
+  expect(texts(doc, 'lyric text')).toEqual(['D', 'A']);
   expect(doc.querySelector('string')).toBeNull();
 });
 

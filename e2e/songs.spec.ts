@@ -10,13 +10,14 @@ import {
   keptRecordings,
   likeness,
   openApp,
+  openSetting,
   reachPractice,
-  reachReady,
   SAVE_FILE,
   saved,
+  showsLevel,
   shrunk,
   songRows,
-  toReady,
+  toPractice,
   toSongs,
   withSong,
 } from './helpers';
@@ -26,12 +27,12 @@ const importTitle = 'Add music';
 const welcomeTitle = 'Interactive violin practice';
 
 test('opens the same song after a refresh', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await chooseLevel(page, 'Expert');
   await saved(page);
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Level, Expert' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+  await showsLevel(page, 'Expert');
 });
 
 test('keeps every backing track, in the browser and in saved files', async ({ page, browserName }) => {
@@ -44,7 +45,7 @@ test('keeps every backing track, in the browser and in saved files', async ({ pa
   const expectSame = (after: Buffer[]) => {
     for (const [i, bytes] of after.entries()) expect(likeness(bytes, before[i]), `track ${i}`).toBeGreaterThan(0.99);
   };
-  await reachReady(page);
+  await reachPractice(page);
   const before = await tracks(page);
   await shrunk(page, browserName);
   await page.reload();
@@ -62,10 +63,12 @@ test('keeps every backing track, in the browser and in saved files', async ({ pa
   await page
     .getByLabel('Open a saved file')
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
-  await toReady(page);
+  await toPractice(page);
   expectSame(await tracks(page));
   await shrunk(page, browserName);
+  await openSetting(page, 'Sound');
   await page.getByRole('radio', { name: 'Original mix' }).check({ force: true });
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByTestId('playback-time')).not.toHaveText(/^0:00/);
 });
@@ -126,7 +129,7 @@ test('makes a song in WAV smaller when it is opened, with the sound at the same 
     for (const [i, { bytes }] of (await keptRecordings(page)).entries())
       expect(bytes).toBeLessThan(before[i].bytes / 5);
   await page.reload();
-  await toReady(page);
+  await toPractice(page);
   const { bytes } = await exported(page, 'Backing WAV');
   let first = 44;
   while (Math.abs(bytes.readInt16LE(first)) < 3000) first += 4;
@@ -135,7 +138,7 @@ test('makes a song in WAV smaller when it is opened, with the sound at the same 
 });
 
 test('renames a song, also in the name of the file', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await saved(page);
   await toSongs(page);
   await withSong(page, 'northbound', 'Edit details');
@@ -157,10 +160,10 @@ test('remembers the place in a practice', async ({ page }) => {
 });
 
 test('opens, renames and deletes earlier songs', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await addAnother(page);
   await chooseFile(page, 'tone.wav');
-  await expect(page.getByText('Your song is ready')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Practice / })).toBeVisible();
   await toSongs(page);
   const songs = songRows(page);
   await expect(songs).toHaveCount(2);
@@ -190,7 +193,7 @@ test('opens, renames and deletes earlier songs', async ({ page }) => {
 });
 
 test('continues a recent song from the first page', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await saved(page);
   await page.goto('/?engine=ok');
   await page.getByRole('region', { name: 'Recent songs' }).getByRole('link', { name: 'northbound' }).click();
@@ -203,7 +206,7 @@ test('finds, filters and sorts songs, and says where practice stopped', async ({
   await saved(page);
   await openApp(page);
   await chooseFile(page, 'ode-to-joy.musicxml');
-  await expect(page.getByText('Your song is ready')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Practice / })).toBeVisible();
   await saved(page);
   await toSongs(page);
   const songs = songRows(page);
@@ -227,7 +230,7 @@ test('finds, filters and sorts songs, and says where practice stopped', async ({
 });
 
 test('saves a copy from the list, and adds music from the keyboard', async ({ page, isMobile }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await saved(page);
   await toSongs(page);
   const started = page.waitForEvent('download');
@@ -251,7 +254,7 @@ test.describe('with a full disk', { tag: '@chrome' }, () => {
   test.use({ expectedErrors: /^QuotaExceededError: Full/ });
 
   test('says when there is no room, and saves once there is', async ({ page }) => {
-    await reachReady(page);
+    await reachPractice(page);
     await saved(page);
     await addAnother(page);
     await page.evaluate(() => {
@@ -284,13 +287,13 @@ test.describe('with storage turned off', { tag: '@chrome' }, () => {
     await openApp(page);
     await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
     await chooseFile(page);
-    await expect(page.getByText('Your song is ready')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^Practice / })).toBeVisible();
     await expect(page.getByRole('alert')).toContainText('Songs can’t be kept in this browser');
   });
 });
 
 test('keeps the name when renaming is cancelled or left empty', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await saved(page);
   await toSongs(page);
   const name = page.getByLabel('Song name');
@@ -312,7 +315,7 @@ test('keeps the name when renaming is cancelled or left empty', async ({ page })
 });
 
 test('says when each song was open last', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await saved(page);
   const DAY = 86_400_000;
   for (const [days, words] of [
@@ -342,18 +345,18 @@ test('removes the downloaded audio tools', async ({ page }) => {
 });
 
 test('shows two songs without mixing them up', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await chooseLevel(page, 'Expert');
   await saved(page);
   const first = page.url();
   await addAnother(page);
   await chooseFile(page, 'tone.wav');
   await expect(page.getByRole('heading', { level: 1, name: 'tone' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Level, Beginner' })).toBeVisible();
+  await showsLevel(page, 'Beginner');
   await saved(page);
   await page.goto(first);
-  await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Level, Expert' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+  await showsLevel(page, 'Expert');
 });
 
 test.describe('with a song that could not be saved', { tag: '@chrome' }, () => {
@@ -385,7 +388,7 @@ test.describe('with a song that could not be saved', { tag: '@chrome' }, () => {
 });
 
 test('goes straight to a mode from the menu for a song', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await toSongs(page);
   await withSong(page, 'northbound', 'Arrange');
   await expect(page.getByRole('heading', { level: 1, name: 'Arrange northbound' })).toBeVisible();
@@ -395,7 +398,7 @@ test('goes straight to a mode from the menu for a song', async ({ page }) => {
 });
 
 test('changes who a song is by, and finds it by that', async ({ page, isMobile }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await saved(page);
   await toSongs(page);
   await withSong(page, 'northbound', 'Edit details');
@@ -415,7 +418,7 @@ test('changes who a song is by, and finds it by that', async ({ page, isMobile }
 
 test('edits a song in its row, with nothing else moving', async ({ page, isMobile }) => {
   test.skip(isMobile, 'The composer is only shown on phones while it is edited');
-  await reachReady(page);
+  await reachPractice(page);
   await saved(page);
   await toSongs(page);
   const row = songRows(page);

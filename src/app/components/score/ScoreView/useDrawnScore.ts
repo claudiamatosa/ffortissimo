@@ -1,8 +1,7 @@
 import type { GraphicalNote, OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { WHOLE } from '@/core/score/ticks';
 import { drawable } from './drawable';
-import { sizeFor } from './expectedHeight';
 
 export interface DrawnItem {
   /** Written position in ticks. */
@@ -31,20 +30,18 @@ export interface DrawnScore {
 }
 
 interface DrawOptions {
-  /** Show only these bars, counted from 1. */
-  firstBar?: number;
-  lastBar?: number;
   zoom?: number;
   /** Draw empty bars one by one, instead of joining them into one long rest. */
   everyBar?: boolean;
   /** Centre the music when one line does not fill the width. */
   centred?: boolean;
-  /** About how tall the score will be at a width, so that what is below does not move when it is drawn. */
-  expectHeight?: (width: number) => number;
 }
 
 /** The library's units, at full size. */
 const PIXELS = 10;
+
+/** Scores are drawn a little smaller where there is little room. */
+const sizeFor = (width: number) => (width < 420 ? 0.7 : 0.9);
 
 /** Tries twice, because a connection can drop for a moment, and leaving the page stops what is loading. */
 async function loadLibrary() {
@@ -56,23 +53,13 @@ async function loadLibrary() {
 }
 
 /** Draws the score inside `host`, and again when the notes or the space for them change. */
-export function useDrawnScore(
-  musicXml: string,
-  { firstBar, lastBar, zoom = 1, everyBar = false, centred = false, expectHeight }: DrawOptions,
-) {
+export function useDrawnScore(musicXml: string, { zoom = 1, everyBar = false, centred = false }: DrawOptions) {
   const host = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState<DrawnScore>({ items: [], measures: [] });
   const [width, setWidth] = useState(0);
   const [failure, setFailure] = useState<{ error: unknown }>();
   // Shows the crash page, which starts the app again. A tab left open since an older version needs that.
   if (failure) throw failure.error;
-
-  // Before the first paint, so the empty space is never seen changing.
-  useLayoutEffect(() => {
-    const { current } = host;
-    if (current && expectHeight && !current.firstChild)
-      current.style.minHeight = `${expectHeight(current.clientWidth)}px`;
-  });
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
@@ -98,8 +85,6 @@ export function useDrawnScore(
         // Inside a line they could be taken for finger numbers.
         drawMeasureNumbersOnlyAtSystemStart: true,
         autoGenerateMultipleRestMeasuresFromRestMeasures: !everyBar,
-        ...(firstBar && { drawFromMeasureNumber: firstBar }),
-        ...(lastBar && { drawUpToMeasureNumber: lastBar }),
       });
       await osmd.load(drawable(musicXml));
       const target = host.current;
@@ -111,7 +96,6 @@ export function useDrawnScore(
       osmd.zoom = sizeFor(width) * zoom;
       osmd.render();
       target.style.height = '';
-      target.style.minHeight = '';
       const score = readDrawing(osmd);
       setDrawn(centred ? centre(score, sheet, width) : score);
     })().catch((error) => {
@@ -120,7 +104,7 @@ export function useDrawnScore(
     return () => {
       stale = true;
     };
-  }, [musicXml, firstBar, lastBar, width, zoom, everyBar, centred]);
+  }, [musicXml, width, zoom, everyBar, centred]);
 
   return { host, drawn };
 }

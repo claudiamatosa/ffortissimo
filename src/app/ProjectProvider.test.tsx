@@ -147,7 +147,7 @@ test('follows a song from import to review', async () => {
 
   await act(async () => engine.finish({ melody, grid, backing }));
   const { id } = store().open!.project;
-  expect(path()).toBe(`/songs/${id}/ready`);
+  expect(path()).toBe(`/songs/${id}/practice`);
   expect(library.kept.get(id)).toMatchObject({ title: 'Winter Song' });
   expect(store().saving).toBe('saved');
   expect(store().job).toBeUndefined();
@@ -423,7 +423,7 @@ test('opens sheet music straight on review, without processing', async () => {
   await act(() => store().process(sheet('ode-to-joy.musicxml', () => odeToJoy())));
   expect(store().problem).toBeUndefined();
   const open = store().open!;
-  expect(path()).toBe(`/songs/${open.project.id}/ready`);
+  expect(path()).toBe(`/songs/${open.project.id}/practice`);
   expect(store().job).toBeUndefined();
   expect(open).toMatchObject({ fromSheet: true, project: { title: 'Ode to Joy', fileName: 'ode-to-joy.musicxml' } });
   expect(open.score.notes).toHaveLength(62);
@@ -489,7 +489,7 @@ test('reads a PDF on the reading screen, then opens it on review', async () => {
   expect(store().job!.progress).toEqual({ step: 'pages', fraction: 0.5, pages: 2 });
   expect(store().job!.log.map((l) => l.id)).toEqual(['log.readingTools', 'log.openedSheet']);
   await act(async () => reading.finish({ musicXml: odeXml(), hardToRead: false }));
-  expect(path()).toMatch(/^\/songs\/.+\/ready$/);
+  expect(path()).toMatch(/^\/songs\/.+\/practice$/);
   expect(store().open).toMatchObject({ fromSheet: true, project: { fileName: 'ode.pdf' } });
   expect(store().job).toBeUndefined();
 });
@@ -502,7 +502,7 @@ test('warns after reading when a page is hard to read, and opens it when asked',
   expect(store().hardToRead).toBe('ode.pdf');
   expect(store().open).toBeUndefined();
   await act(async () => store().readAnyway());
-  expect(path()).toMatch(/^\/songs\/.+\/ready$/);
+  expect(path()).toMatch(/^\/songs\/.+\/practice$/);
   expect(store().hardToRead).toBeUndefined();
 });
 

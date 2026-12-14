@@ -3,7 +3,7 @@ import {
   download,
   openSetting,
   reachEditor,
-  reachReady,
+  reachPractice,
   SAVE_FILE,
   saved,
   songRows,
@@ -58,7 +58,7 @@ test('asks once for each song', async ({ page, isMobile }) => {
 });
 
 test('reminds on Your songs after a week, and saves the songs that are chosen', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await saved(page);
   await toSongs(page);
   await songRows(page).first().waitFor();
@@ -83,7 +83,7 @@ test('reminds on Your songs after a week, and saves the songs that are chosen', 
 });
 
 test('leaves the reminder for a month after "Not now"', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await saved(page);
   await toSongs(page);
   const start = Date.now();
@@ -101,7 +101,7 @@ test('leaves the reminder for a month after "Not now"', async ({ page }) => {
 });
 
 test('counts a song opened from a file as saved', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   const file = await download(page, SAVE_FILE);
   await page.goto('/?engine=ok#/add');
   await page
@@ -111,7 +111,7 @@ test('counts a song opened from a file as saved', async ({ page }) => {
 });
 
 test('opens a song with its play button', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await saved(page);
   await toSongs(page);
   const row = songRows(page).first();

@@ -117,6 +117,88 @@ test('keeps ties, fingering, dynamics and articulations', () => {
   expect(score.notes[1].marks).toEqual(['up-bow']);
 });
 
+describe('slurs', () => {
+  const slur = (...ends: [type: 'start' | 'stop', number?: number][]) =>
+    `<notations>${ends.map(([type, number]) => `<slur type="${type}"${number ? ` number="${number}"` : ''}/>`).join('')}</notations>`;
+  const slurs = (...measures: string[]) =>
+    read(violin(...measures)).score.notes.flatMap((n) => (n.spans ? [[n.start / 960, n.spans.slur! / 960]] : []));
+
+  test('go from their first note to their last, also over a bar line', () => {
+    expect(
+      slurs(
+        note('C5', 1, slur(['start'])) +
+          note('D5', 1) +
+          note('E5', 1, slur(['stop'])) +
+          note('F5', 1, slur(['start', 1])),
+        note('G5', 4, slur(['stop', 1])),
+      ),
+    ).toEqual([
+      [0, 2],
+      [3, 4],
+    ]);
+  });
+
+  test('can end where the next one begins', () => {
+    const both = slur(['stop'], ['start']);
+    expect(slurs(note('C5', 1, slur(['start'])) + note('D5', 1, both) + note('E5', 1, both) + note('F5', 1))).toEqual([
+      [0, 1],
+      [1, 2],
+    ]);
+  });
+
+  test('are told apart by number, and the shorter of two that begin together is kept', () => {
+    expect(
+      slurs(
+        note('C5', 1, slur(['start', 1], ['start', 2])) +
+          note('D5', 1, slur(['stop', 2])) +
+          note('E5', 1, slur(['start', 2])) +
+          note('F5', 1, slur(['stop', 1], ['stop', 2])),
+      ),
+    ).toEqual([
+      [0, 1],
+      [2, 3],
+    ]);
+  });
+
+  test('on one note of a chord belong to the note that is kept', () => {
+    const chord = (extra: string) => note('E5', 2) + note('C5', 2, extra, { chord: true });
+    expect(slurs(chord(slur(['start'])) + chord(slur(['stop'])))).toEqual([[0, 2]]);
+  });
+
+  test('from a grace note begin on the note after it, unless they end there', () => {
+    const grace = (pitch: string) =>
+      note(pitch, 1, slur(['start']))
+        .replace(/<duration>\d<\/duration>/, '')
+        .replace('<note>', '<note><grace/>');
+    expect(slurs(grace('B4') + note('C5', 2, slur(['stop'])) + note('D5', 2))).toEqual([]);
+    expect(slurs(grace('B4') + note('C5', 2) + note('D5', 2, slur(['stop'])))).toEqual([[0, 2]]);
+  });
+
+  test('without both ends are left out', () => {
+    expect(slurs(note('C5', 2, slur(['stop'])) + note('D5', 2, slur(['start'])))).toEqual([]);
+  });
+
+  test('in another voice or staff are not mixed in', () => {
+    const backup = '<backup><duration>4</duration></backup>';
+    expect(
+      slurs(
+        note('C5', 2, slur(['start'])) +
+          note('D5', 2) +
+          backup +
+          note('C4', 4, slur(['stop']), { voice: 2 }) +
+          backup +
+          note('C3', 4, slur(['stop']), { staff: 2 }),
+      ),
+    ).toEqual([]);
+  });
+
+  test('come back from a score that was exported', () => {
+    const { score } = read(violin(note('C5', 2, slur(['start'])) + note('D5', 2, slur(['stop']))));
+    const again = read(toMusicXml(score, 'Song', 'Violin')).score;
+    expect(again.notes[0].spans).toEqual({ slur: 2 * 960 });
+  });
+});
+
 test('reads strings, open strings and fingers, and nothing else in their place', () => {
   const technical = (xml: string) => note('A4', 1, `<notations><technical>${xml}</technical></notations>`);
   const { score } = read(

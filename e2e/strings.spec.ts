@@ -1,18 +1,9 @@
 import { changes, openPanel, panel, pressDetail, score, shows } from './editor';
-import {
-  close,
-  exported,
-  openShow,
-  reachEditor,
-  reachPractice,
-  reachReady,
-  reachSheetReady,
-  toPractice,
-} from './helpers';
+import { close, exported, openShow, reachEditor, reachPractice, reachSheet, toPractice } from './helpers';
 import { expect, type Page, test } from './test';
 
 /** The example song starts G4 A4 B4 C5 D5, and goes on in the same way. */
-const strings = (page: Page) => page.getByTestId('score-view').getByText(/^[GDAE] string$/);
+const strings = (page: Page) => page.getByTestId('score-view').locator('[class~="osmd-lyrics"] text');
 const numbers = (page: Page) =>
   page
     .getByTestId('score-view')
@@ -22,8 +13,8 @@ const needsEditor = () => test.skip(test.info().project.name === 'phone', 'The e
 
 test('shows strings and finger numbers on the music, until they are switched off', async ({ page }) => {
   await reachPractice(page);
-  await expect(strings(page).first()).toHaveText('D string');
-  await expect(strings(page).nth(1)).toHaveText('A string');
+  await expect(strings(page).first()).toHaveText('D');
+  await expect(strings(page).nth(1)).toHaveText('A');
   const before = await numbers(page).count();
   expect(before).toBeGreaterThan(5);
   await openShow(page);
@@ -84,7 +75,7 @@ test('chooses a string for every later note of the same pitch', async ({ page })
 });
 
 test('asks what to print', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   const all = await exported(page, 'To print PDF');
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   await page.getByRole('button', { name: 'To print PDF' }).click();
@@ -102,7 +93,7 @@ test('asks what to print', async ({ page }) => {
 });
 
 test('leaves printing with Escape, back where it was opened', async ({ page }) => {
-  await reachReady(page);
+  await reachPractice(page);
   const button = page.getByRole('button', { name: 'Export', exact: true });
   await button.click();
   await page.getByRole('button', { name: 'To print PDF' }).click();
@@ -112,10 +103,10 @@ test('leaves printing with Escape, back where it was opened', async ({ page }) =
 });
 
 test('works out strings for sheet music, and writes them in the exported file', async ({ page }) => {
-  await reachSheetReady(page);
+  await reachSheet(page);
   await toPractice(page);
   // Starts on F sharp above the open E string.
-  await expect(strings(page).first()).toHaveText('E string');
+  await expect(strings(page).first()).toHaveText('E');
   const xml = (await exported(page, 'For other music apps MusicXML')).bytes.toString();
   expect(xml).toContain('<fingering>1</fingering><string>1</string>');
 });

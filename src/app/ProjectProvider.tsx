@@ -145,7 +145,7 @@ export function ProjectProvider({
       const music = readMusicXml(await source.load(new AbortController().signal), source.fileName);
       const song = sheetSong(music, source);
       setProject(song);
-      void navigate(songPath(song.id, 'ready'));
+      void navigate(songPath(song.id, 'practice'));
     } catch (error) {
       console.error(error);
       const reason = reasonFor(error);
@@ -192,7 +192,7 @@ export function ProjectProvider({
         return;
       }
       setProject(song);
-      void navigate(songPath(song.id, 'ready'), { replace: true });
+      void navigate(songPath(song.id, 'practice'), { replace: true });
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);
@@ -235,7 +235,7 @@ export function ProjectProvider({
       const { title, fileName } = source;
       const id = crypto.randomUUID();
       setProject({ id, title, fileName, duration, original, ...analysis, settings: DEFAULT_SETTINGS });
-      void navigate(songPath(id, 'ready'), { replace: true });
+      void navigate(songPath(id, 'practice'), { replace: true });
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);
@@ -336,7 +336,7 @@ export function ProjectProvider({
       const { song } = hardToRead;
       setHardToRead(undefined);
       setProject(song);
-      void navigate(songPath(song.id, 'ready'));
+      void navigate(songPath(song.id, 'practice'));
     },
     leaveHardToRead: () => setHardToRead(undefined),
     speed: () => engine.speed(),
@@ -424,8 +424,7 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
   const score = written?.score;
   const { fingers = true, strings = true } = project?.settings ?? {};
   const sheet = useMemo(() => {
-    const stringName = (string: string) => t('string.name', { string });
-    return score && { musicXml: toMusicXml(score, title, t('score.part'), { fingers, strings, stringName }) };
+    return score && { musicXml: toMusicXml(score, title, t('score.part'), { fingers, strings, letters: true }) };
   }, [score, title, fingers, strings, t]);
 
   // Most edits leave the recordings as they are, so they are only cut again when the cuts change.

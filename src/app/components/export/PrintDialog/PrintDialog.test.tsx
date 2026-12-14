@@ -28,7 +28,7 @@ test('prints strings and finger numbers, named after the song and level', async 
   vi.mocked(scorePdf).mockResolvedValue(made);
   const { user, onClose } = setUp();
   await user.click(save());
-  expect(printed()).toContain('D string');
+  expect(printed()).toContain('<text>D</text>');
   expect(printed()).toContain('<fingering>');
   expect(vi.mocked(scorePdf).mock.lastCall![1]).toEqual(marks);
   expect(download).toHaveBeenCalledExactlyOnceWith('winter-song-expert.pdf', made);
@@ -42,7 +42,7 @@ test('leaves out what is switched off', async () => {
   await user.click(screen.getByRole('switch', { name: 'Finger numbers' }));
   await user.click(screen.getByRole('switch', { name: 'Pencil marks' }));
   await user.click(save());
-  expect(printed()).not.toContain('D string');
+  expect(printed()).not.toContain('<text>D</text>');
   expect(printed()).not.toContain('<fingering>');
   expect(vi.mocked(scorePdf).mock.lastCall![1]).toEqual([]);
   // Only for this print, not on the music.

@@ -4,7 +4,6 @@ import {
   openSetting,
   openShow,
   reachPractice,
-  reachReady,
   recordText,
   saved,
   toArrange,
@@ -59,7 +58,7 @@ test('turns note following off', async ({ page }) => {
 });
 
 test('keeps the level that was chosen before practice', async ({ page, isMobile }) => {
-  await reachReady(page);
+  await reachPractice(page);
   await chooseLevel(page, 'Intermediate');
   await toPractice(page);
   if (isMobile) await openSetting(page, 'Sound');

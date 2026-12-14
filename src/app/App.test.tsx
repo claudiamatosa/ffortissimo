@@ -32,13 +32,18 @@ test.each(['/', '/unknown', '/songs'])('opens %s at the songs', async (path) => 
   expect(location.hash).toBe('#/');
 });
 
+test('opens practice from where new songs were shown before', async () => {
+  visit('/songs/gone/ready');
+  expect(await screen.findByRole('alert')).toHaveTextContent('That song isn’t in this browser');
+});
+
 test('goes to import when nothing is being processed', async () => {
   visit('/processing');
   expect(await screen.findByText('Import page')).toBeInTheDocument();
   expect(location.hash).toBe('#/add');
 });
 
-test.each(['ready', 'edit', 'practice'])('explains when the song at /songs/…/%s is not here', async (page) => {
+test.each(['edit', 'practice', 'compose'])('explains when the song at /songs/…/%s is not here', async (page) => {
   visit(`/songs/gone/${page}`);
   expect(await screen.findByRole('alert')).toHaveTextContent('That song isn’t in this browser');
   expect(location.hash).toBe('#/');

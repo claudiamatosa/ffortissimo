@@ -1,4 +1,4 @@
-import { chooseFile, openApp, reachPractice, reachReady, songRows, toPractice } from './helpers';
+import { chooseFile, openApp, reachPractice, songRows, toSongs } from './helpers';
 import { expect, test } from './test';
 
 const importTitle = 'Add music';
@@ -6,20 +6,23 @@ const importTitle = 'Add music';
 test('gives every page its own address', async ({ page }) => {
   await openApp(page);
   await chooseFile(page);
-  await expect(page).toHaveURL(/#\/songs\/[\w-]+\/ready$/);
-  await toPractice(page);
   await expect(page).toHaveURL(/#\/songs\/[\w-]+\/practice$/);
 });
 
 test('moves between pages with the browser’s back and forward buttons', async ({ page }) => {
   await reachPractice(page);
-  await page.goBack();
-  await expect(page.getByText('Your song is ready')).toBeVisible();
   // Processing is finished, so Back skips it.
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
   await page.goForward();
-  await expect(page.getByText('Your song is ready')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+});
+
+test('opens practice from an address of before, where new songs were shown', async ({ page }) => {
+  await reachPractice(page);
+  await page.goto(page.url().replace(/practice$/, 'ready'));
+  await expect(page).toHaveURL(/practice$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
 });
 
 test('stops processing when leaving with the back button', async ({ page }) => {
@@ -48,10 +51,12 @@ test.describe('with a broken page', { tag: '@chrome' }, () => {
   test.use({ expectedErrors: /ResizeObserver is not defined/ });
 
   test('offers a way back if a page crashes', async ({ page }) => {
-    // Breaks drawing on the practice page, which needs the browser’s size observer.
-    await reachReady(page);
+    // Breaks drawing the score, which needs the browser’s size observer.
+    await reachPractice(page);
     await page.evaluate(() => Reflect.deleteProperty(window, 'ResizeObserver'));
-    await toPractice(page);
+    // Going to the songs and back draws it again, on phones too.
+    await toSongs(page);
+    await songRows(page).getByRole('link', { name: 'northbound' }).click();
     await expect(page.getByRole('alert')).toContainText('Something went wrong');
     await page.getByRole('link', { name: 'Start again' }).click();
     await expect(songRows(page)).toHaveCount(1);
@@ -60,17 +65,15 @@ test.describe('with a broken page', { tag: '@chrome' }, () => {
 
 test('skips to the content from the keyboard', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Phones have no keyboard');
-  await reachReady(page);
+  await reachPractice(page);
   await page.locator('a[href="#content"]').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
-  await expect(page).toHaveURL(/ready$/);
+  await expect(page).toHaveURL(/practice$/);
 });
 
 test('moves between the modes of a song', async ({ page, isMobile }) => {
-  await reachReady(page);
-  await page.getByRole('complementary').getByRole('link', { name: 'Practice' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+  await reachPractice(page);
   // Phones have the other mode under More.
   if (isMobile) await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('link', { name: 'Arrange' }).click();
@@ -79,14 +82,9 @@ test('moves between the modes of a song', async ({ page, isMobile }) => {
 
 test('reaches the songs from every page', async ({ page }) => {
   const link = page.getByRole('banner').getByRole('link', { name: 'Your songs' });
-  await reachReady(page);
-  const ready = page.url();
-  for (const address of [
-    ready,
-    ready.replace('ready', 'edit'),
-    ready.replace('ready', 'practice'),
-    '/?engine=ok#/add',
-  ]) {
+  await reachPractice(page);
+  const practice = page.url();
+  for (const address of [practice, practice.replace('practice', 'edit'), '/?engine=ok#/add']) {
     await page.goto(address);
     await expect(link).toBeInViewport();
     await link.click();

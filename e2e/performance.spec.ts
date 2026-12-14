@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import { keptRecordings, openApp, shrunk, toArrange, toPractice, toReady, toSongs, withSong } from './helpers';
+import { keptRecordings, openApp, shrunk, toArrange, toPractice, toSongs, withSong } from './helpers';
 import { expect, type Page, test } from './test';
 
 const SECONDS = 120;
@@ -56,8 +56,6 @@ test('does not collect copies of a song while it is used, and lets go of it at t
     const score = page.getByRole('application');
     await score.press('ArrowRight');
     for (let n = 0; n < 8; n++) await score.press(n % 2 ? 'ArrowUp' : 'ArrowDown');
-    await toReady(page);
-    await page.locator('.vf-note').first().waitFor();
     await toPractice(page);
     await drawn.waitFor();
   }

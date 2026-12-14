@@ -23,7 +23,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
   const save = async () => {
     setState('working');
     try {
-      const music = write({ strings, fingers, stringName: (string) => t('string.name', { string }) });
+      const music = write({ strings, fingers, letters: true });
       const pdf = await scorePdf(music, pencil ? marks : []);
       download(`${name}.pdf`, pdf);
       onClose();
@@ -47,7 +47,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
           />
           {state === 'failed' && (
             <p role="alert" className={styles.error}>
-              {t('ready.pdfFailed')}
+              {t('print.failed')}
             </p>
           )}
         </div>

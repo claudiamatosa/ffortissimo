@@ -1,4 +1,3 @@
-import { measureAt } from './bars';
 import { writeRhythm } from './rhythm';
 import { LOWEST } from './spelling';
 import { SIXTEENTH } from './ticks';
@@ -60,15 +59,6 @@ export function makeScore(melody: SungNote[], grid: BeatGrid, level: Difficulty)
     bpm: grid.bpm,
     measures: Math.ceil((last.start + last.length) / (grid.beatsPerBar * 4)),
   };
-}
-
-/** The first stretch where most bars have something to play. Bars count from 1. */
-export function previewBars(score: Score, count: number) {
-  const { notes, measures } = score;
-  const played = [...new Set(notes.map((n) => measureAt(score, n.start) + 1))];
-  const isBusy = (first: number) => played.filter((bar) => bar >= first && bar < first + count).length > count / 2;
-  const first = played.find(isBusy) ?? played[0] ?? 1;
-  return { first, last: Math.min(measures, first + count - 1) };
 }
 
 /** One octave shift for the whole tune, so its shape survives; only stragglers move alone. */

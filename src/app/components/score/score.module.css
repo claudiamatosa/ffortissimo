@@ -12,6 +12,11 @@
   stroke: var(--score-current-note);
 }
 
+/* The string to play on, quieter than the notes. The notation library draws it as the words of a song. */
+.view [class~='osmd-lyrics'] text {
+  fill: var(--text-secondary);
+}
+
 .view [data-glow] {
   fill: var(--score-current-note-background);
 }

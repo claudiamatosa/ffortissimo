@@ -162,8 +162,8 @@ test('arranges other songs instead', async ({ page }) => {
   test.skip(isPhone(), 'The editor needs a bigger screen.');
   await page.goto('/?engine=ok#/add');
   await page.getByLabel('Choose a file').setInputFiles('e2e/fixtures/ode-to-joy.musicxml');
-  await page.waitForURL(/ready/);
-  await page.goto(page.url().replace('/ready', '/compose'));
+  await page.waitForURL(/practice/);
+  await page.goto(page.url().replace('/practice', '/compose'));
   await expect(page.getByRole('heading', { level: 1, name: 'Arrange Ode to Joy' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Compose' })).toHaveCount(0);
 });

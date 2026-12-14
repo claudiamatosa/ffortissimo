@@ -19,7 +19,7 @@ import {
   openApp,
   openSetting,
   reachEditor,
-  reachReady,
+  reachPractice,
   SAVE_FILE,
   saved,
   toArrange,
@@ -185,8 +185,8 @@ test('shows a volume only for the sounds that are heard', async ({ page }) => {
 
 test('works by touch', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'Needs a touch screen');
-  await reachReady(page);
-  await page.getByRole('complementary').getByRole('link', { name: 'Arrange' }).tap();
+  await reachPractice(page);
+  await page.getByRole('link', { name: 'Arrange' }).tap();
   await page.locator('.vf-note').first().waitFor();
   const { x, y } = await note(page, 2);
   await page.touchscreen.tap(x, y);

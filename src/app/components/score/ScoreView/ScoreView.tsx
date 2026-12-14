@@ -16,15 +16,10 @@ import { useDrawnScore } from './useDrawnScore';
 interface ScoreViewProps {
   musicXml: string;
   label: string;
-  /** Show only these bars, counted from 1. */
-  firstBar?: number;
-  lastBar?: number;
   /** 1 is the usual size. */
   zoom?: number;
   /** Centre the music when one line does not fill the width. */
   centred?: boolean;
-  /** About how tall the score will be at a width, to keep room for it. */
-  expectHeight?: (width: number) => number;
   /** Written position in sixteenths; the note sounding there is highlighted and kept in view. */
   position?: number;
   /** Where to scroll to whenever the score is drawn, such as when it opens. */
@@ -44,11 +39,8 @@ interface ScoreViewProps {
 export function ScoreView({
   musicXml,
   label,
-  firstBar,
-  lastBar,
   zoom,
   centred,
-  expectHeight,
   position,
   openAt,
   beat,
@@ -57,7 +49,7 @@ export function ScoreView({
   onChoose,
   pencil,
 }: ScoreViewProps) {
-  const { host, drawn } = useDrawnScore(musicXml, { firstBar, lastBar, zoom, centred, expectHeight });
+  const { host, drawn } = useDrawnScore(musicXml, { zoom, centred });
   const canvas = useRef<HTMLDivElement>(null);
   const anchors = useAnchors(drawn, canvas);
   const sounding =

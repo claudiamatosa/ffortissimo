@@ -17,8 +17,6 @@ interface SongShellProps {
   title: string;
   /** Before undo, such as the button for the full screen. */
   actions?: ReactNode;
-  /** A new song has nothing to undo yet, and its page leads to the modes itself. */
-  isNew?: boolean;
   onUndo?: () => void;
   onRedo?: () => void;
   shortcuts?: Shortcut[];
@@ -28,7 +26,7 @@ interface SongShellProps {
 }
 
 /** What every mode of a song has around it. The page never scrolls; the music and the panels do. */
-export function SongShell({ title, actions, isNew, onUndo, onRedo, shortcuts = [], bar, children }: SongShellProps) {
+export function SongShell({ title, actions, onUndo, onRedo, shortcuts = [], bar, children }: SongShellProps) {
   const t = useT();
   const { project, written } = useOpenProject();
   useWindowTitle(title);
@@ -39,7 +37,7 @@ export function SongShell({ title, actions, isNew, onUndo, onRedo, shortcuts = [
         actions={
           <>
             {actions}
-            {!isNew && <UndoRedo onUndo={onUndo} onRedo={onRedo} />}
+            <UndoRedo onUndo={onUndo} onRedo={onRedo} />
             <ExportPanel />
           </>
         }
@@ -50,14 +48,14 @@ export function SongShell({ title, actions, isNew, onUndo, onRedo, shortcuts = [
             <span translate="no">{project.title}</span>
           </h1>
         </div>
-        {!isNew && <ModeTabs songId={project.id} written={written} />}
+        <ModeTabs songId={project.id} written={written} />
       </TopBar>
       <main id="content" className={styles.main} tabIndex={-1}>
         <SaveProblem />
         {children}
       </main>
       {bar}
-      <ShortcutsBar shortcuts={isNew ? shortcuts : [...shortcuts, undo]}>
+      <ShortcutsBar shortcuts={[...shortcuts, undo]}>
         <SaveStatus />
       </ShortcutsBar>
     </div>

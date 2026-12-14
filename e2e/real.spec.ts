@@ -8,7 +8,9 @@ test('makes a score with the real audio models @real', async ({ page }) => {
   await page.goto('/?engine=real#/add');
   await page.getByLabel('Choose a file').setInputFiles(process.env.SONG!);
   // Whichever comes first, so a failure is reported at once.
-  await expect(page.getByText('Your song is ready').or(page.getByRole('alert'))).toBeVisible({ timeout: 14 * 60_000 });
+  await expect(page.getByRole('heading', { level: 1, name: /^Practice / }).or(page.getByRole('alert'))).toBeVisible({
+    timeout: 14 * 60_000,
+  });
   await expect(page.getByRole('alert')).toHaveCount(0);
   // The models' memory goes with their worker.
   expect(page.workers()).toHaveLength(0);
@@ -45,7 +47,9 @@ test('makes a score without WebGPU, after the warning @real @slow', async ({ pag
   await expect(page.getByRole('dialog', { name: 'Making the score here will be slow' })).toBeVisible();
   await page.getByRole('button', { name: 'Make it anyway' }).click();
   await expect(page.getByText('This may take a long time.')).toBeVisible({ timeout: 10 * 60_000 });
-  await expect(page.getByText('Your song is ready').or(page.getByRole('alert'))).toBeVisible({ timeout: 85 * 60_000 });
+  await expect(page.getByRole('heading', { level: 1, name: /^Practice / }).or(page.getByRole('alert'))).toBeVisible({
+    timeout: 85 * 60_000,
+  });
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(page.workers()).toHaveLength(0);
 });

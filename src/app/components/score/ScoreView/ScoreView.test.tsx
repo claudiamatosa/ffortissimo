@@ -79,14 +79,13 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 test('draws the score once it knows its width', async () => {
-  render(<ScoreView musicXml="<xml/>" label="Full score" firstBar={3} lastBar={10} />);
+  render(<ScoreView musicXml="<xml/>" label="Full score" />);
   expect(sheets.made).toHaveLength(0);
   await resize(800);
   expect(screen.getByRole('img', { name: 'Full score' }).querySelectorAll('svg')).toHaveLength(1);
   expect(sheets.made[0]).toMatchObject({
     xml: '<xml/>',
     zoom: 0.9,
-    options: { drawFromMeasureNumber: 3, drawUpToMeasureNumber: 10 },
   });
 });
 
@@ -182,12 +181,4 @@ test('centres music that does not fill the width', async () => {
   // The measure is 360 pixels wide, at nine tenths of full size.
   const sheet = screen.getByTestId('score-view').firstElementChild as HTMLElement;
   expect(sheet.style.transform).toBe('translateX(320px)');
-});
-
-test('keeps room for the score until it is drawn', async () => {
-  render(<ScoreView musicXml="<xml/>" label="Full score" expectHeight={() => 304} />);
-  const view = screen.getByTestId('score-view');
-  expect(view.style.minHeight).toBe('304px');
-  await resize(500);
-  expect(view.style.minHeight).toBe('');
 });

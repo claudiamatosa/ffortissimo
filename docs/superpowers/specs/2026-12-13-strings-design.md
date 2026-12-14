@@ -28,7 +28,7 @@ The finger follows from the string and the spelling of the note: one line or spa
 ## What people see
 
 - **Playing help** (Practice) shows the fingerboard with the current note, its string and its finger, and two new switches: "Strings" and "Finger numbers". Both are on at first.
-- **On the music,** finger numbers are above the notes. The name of the string is below only where it changes.
+- **On the music,** finger numbers are above the notes. The string is below as one gray letter, only where it changes, so that it doesn't get in the way of reading.
 - **Selected note** (Arrange) shows the fingerboard and every string the note can be played on, with the finger for each. "The next A too" applies the choice to every later A that nobody has changed, and to those that were played like this one. It is off at first, and for each note that is selected.
 - `G`, `D`, `A` and `E` choose a string while the score has the keyboard.
 - **Printing** asks what to include, with a switch each for strings and finger numbers. Both are on whenever it opens, and change only the PDF. Pencil marks join them in step 8.

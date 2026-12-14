@@ -37,7 +37,7 @@ export default defineConfig({
       { name: 'safari', use: devices['Desktop Safari'] },
     ].map((browser) => ({
       ...browser,
-      testMatch: /(compose|copies|edit\w*|fullScreen|import|navigation|pencil|practice|ready|songs)\.spec/,
+      testMatch: /(compose|copies|edit\w*|fullScreen|import|navigation|pencil|practice|exports|songs)\.spec/,
       grepInvert: /@real|@chrome/,
     })),
     // Downloads about 260 MB. 'real' needs a graphics chip; 'real-slow' runs without one: npm run e2e:real

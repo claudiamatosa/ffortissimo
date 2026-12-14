@@ -19,7 +19,8 @@ vi.mock('opensheetmusicdisplay', () => ({
     load = sheet.load;
     constructor(private host: HTMLElement) {}
     render() {
-      this.host.innerHTML = '<svg><text font-size="15pt">= 120</text><text font-size="15px">3</text></svg><svg></svg>';
+      this.host.innerHTML =
+        '<svg><text font-size="15pt">= 120</text><text font-size="15px">3</text><g class="osmd-lyrics"><text>D</text></g></svg><svg></svg>';
     }
   },
 }));
@@ -40,7 +41,15 @@ test('puts each page of the score on its own page', async () => {
 test('gives every text a size that the PDF library can read', async () => {
   await scorePdf('<xml/>');
   const page = pdf.svg.mock.calls[0][0] as SVGElement;
-  expect([...page.querySelectorAll('text')].map((t) => t.getAttribute('font-size'))).toEqual(['20px', '15px']);
+  expect([...page.querySelectorAll('text')].map((t) => t.getAttribute('font-size'))).toEqual(['20px', '15px', null]);
+});
+
+test('prints strings in gray', async () => {
+  document.documentElement.style.setProperty('--text-secondary', '#445555');
+  await scorePdf('<xml/>');
+  const page = pdf.svg.mock.calls[0][0] as SVGElement;
+  expect([...page.querySelectorAll('text')].map((t) => t.getAttribute('fill'))).toEqual([null, null, '#445555']);
+  document.documentElement.removeAttribute('style');
 });
 
 test('cleans up after a failure', async () => {

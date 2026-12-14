@@ -17,13 +17,13 @@ import { expect, type Page, test } from './test';
 async function openWaltz(page: Page) {
   await openApp(page);
   await chooseFile(page, 'exact-rhythm.musicxml');
-  await expect(page.getByRole('heading', { level: 1, name: 'Triplet Waltz' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice Triplet Waltz' })).toBeVisible();
   await page.locator('.vf-note').first().waitFor();
 }
 
 test('draws triplets, grace notes and time changes as written', async ({ page }) => {
   await openWaltz(page);
-  await expect(page.getByText('4 measures', { exact: false })).toBeVisible();
+  await expect(page.getByTestId('measure')).toContainText('of 4');
   const drawn = page.getByTestId('score-view').locator('svg').first();
   await expect(drawn.locator('.vf-tuplet, .vf-tupletbracket').first()).toBeAttached();
   // Ten notes and the grace note before the F. The grace note has no class of its own.

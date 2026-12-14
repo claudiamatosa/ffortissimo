@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { changes, score } from './editor';
-import { close, exported, openShow, reachPractice, reachSheetReady, saved, toArrange, toPractice } from './helpers';
+import { close, exported, openShow, reachPractice, reachSheet, saved, toArrange, toPractice } from './helpers';
 import { expect, type Page, test } from './test';
 
 const marks = (page: Page) => page.getByTestId('pencil-marks').first().locator('[data-mark]');
@@ -50,7 +50,7 @@ async function type(page: Page, words: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await reachSheetReady(page);
+  await reachSheet(page);
   await toPractice(page);
   await page.locator('.vf-note').first().waitFor();
 });

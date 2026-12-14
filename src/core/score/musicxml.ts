@@ -35,8 +35,8 @@ const JUMPS: Record<Jump, [words: string, sound: string]> = {
 export interface Help {
   fingers?: boolean;
   strings?: boolean;
-  /** Writes the string in words below the music, as it is shown and printed, and not as a sign for other apps. */
-  stringName?: (string: ViolinString) => string;
+  /** Writes strings as letters below the music, as they are shown and printed, and not as signs for other apps. */
+  letters?: boolean;
 }
 
 interface Line {
@@ -51,7 +51,7 @@ export function toMusicXml(
   score: Score,
   title: string,
   part: string,
-  { fingers = true, strings = true, stringName }: Help = {},
+  { fingers = true, strings = true, letters = false }: Help = {},
 ) {
   const bars: string[][] = Array.from({ length: Math.max(1, score.measures) }, () => []);
   const lines = linesOf(score.notes);
@@ -80,10 +80,10 @@ export function toMusicXml(
         (note ? ties.map((type) => `<tied type="${type}"/>`).join('') : '') +
         (isFirst ? (line?.onFirst ?? '') : '') +
         (isLast ? (line?.onLast ?? '') : '') +
-        marksXml(item, isFirst, isLast, finger, stringName ? undefined : change) +
+        marksXml(item, isFirst, isLast, finger, letters ? undefined : change) +
         (tuplet && item.start === tuplet.start ? '<tuplet type="start" bracket="yes"/>' : '') +
         (tuplet && endOf(item) === tuplet.end ? '<tuplet type="stop"/>' : '');
-      const named = isFirst && change ? stringName?.(change) : undefined;
+      const named = isFirst && letters ? change : undefined;
       bar.push(noteXml(piece.length, note, note ? ties : [], notations, score.key.fifths, tuplet, named));
       if (isLast && line) bar.push(line.after);
     });

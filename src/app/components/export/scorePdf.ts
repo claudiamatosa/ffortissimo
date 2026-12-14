@@ -10,6 +10,12 @@ function inPixels(page: SVGElement) {
     text.setAttribute('font-size', `${(Number.parseFloat(text.getAttribute('font-size')!) * 4) / 3}px`);
 }
 
+/** The string to play on is quieter than the notes, as on the page. */
+function quieten(page: SVGElement) {
+  const gray = getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim();
+  if (gray) for (const text of page.querySelectorAll('[class~="osmd-lyrics"] text')) text.setAttribute('fill', gray);
+}
+
 export async function scorePdf(musicXml: string, marks: PencilMark[] = []): Promise<Blob> {
   const [{ OpenSheetMusicDisplay }, { jsPDF }] = await Promise.all([
     import('opensheetmusicdisplay'),
@@ -36,6 +42,7 @@ export async function scorePdf(musicXml: string, marks: PencilMark[] = []): Prom
     for (const [i, page] of [...sheet.querySelectorAll('svg')].entries()) {
       if (i) pdf.addPage();
       inPixels(page);
+      quieten(page);
       const words = marks.length ? writeOn(page, marks, rowsOn(osmd.GraphicSheet.MusicPages[i])) : [];
       await pdf.svg(page, { x: 0, y: 0, ...A4 });
       for (const typed of words) await typeOn(pdf, typed, A4.width / page.viewBox.baseVal.width);

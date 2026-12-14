@@ -22,32 +22,25 @@ export const openForSheet = (page: Page, scenario: SheetScenario = 'ok') => open
 export const chooseFile = (page: Page, name = 'northbound.mp3') =>
   page.getByLabel('Choose a file').setInputFiles(fixture(name));
 
-export async function reachReady(page: Page) {
+/** A new song, which opens in practice. */
+export async function reachPractice(page: Page) {
   await openApp(page);
   await chooseFile(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
-  await expect(page.getByText('Your song is ready')).toBeVisible();
-  // The buttons below the score move when it is drawn, and a click at that moment can miss.
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+  // The music takes a moment to be drawn, and a click at that moment can miss.
   await page.locator('.vf-note').first().waitFor();
 }
 
-export async function reachPractice(page: Page) {
-  await reachReady(page);
-  await page.getByRole('main').getByRole('link', { name: 'Practice', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
-}
-
 /** Another page of the open song. Phones have no tabs for them, so the address changes instead. */
-async function toPage(page: Page, name: 'ready' | 'practice' | 'edit') {
+async function toPage(page: Page, name: 'practice' | 'edit') {
   // A song that has just been opened takes a moment to have an address.
-  await page.waitForURL(/\/(ready|practice|edit|compose)$/);
-  const tab = { practice: 'Practice', edit: 'Arrange', ready: '' }[name];
+  await page.waitForURL(/\/(practice|edit|compose)$/);
+  const tab = { practice: 'Practice', edit: 'Arrange' }[name];
   const link = page.getByRole('navigation', { name: 'Modes' }).getByRole('link', { name: tab });
-  if (tab && (await link.isVisible())) await link.click();
-  else await page.goto(page.url().replace(/\/(ready|practice|edit)\b.*$/, `/${name}`));
+  if (await link.isVisible()) await link.click();
+  else await page.goto(page.url().replace(/\/(practice|edit)\b.*$/, `/${name}`));
   await page.waitForURL(new RegExp(`/${name}$`));
 }
-export const toReady = (page: Page) => toPage(page, 'ready');
 export const toPractice = (page: Page) => toPage(page, 'practice');
 export const toArrange = (page: Page) => toPage(page, 'edit');
 
@@ -68,12 +61,25 @@ export async function openShow(page: Page) {
 }
 export const close = (page: Page) => page.keyboard.press('Escape');
 
-/** Changes the level above the music on the page for a new song. */
+/** Changes the level above the music, or under More on phones. */
 export async function chooseLevel(page: Page, level: string) {
-  await page.getByRole('button', { name: /^Level, / }).click();
-  // Choosing closes the list, so there is nothing left to check afterwards.
+  const button = page.getByRole('button', { name: /^Level, / });
+  const isThere = await button.isVisible();
+  await (isThere ? button : page.getByRole('button', { name: 'More', exact: true })).click();
+  // Choosing closes the list above the music, so there is nothing left to check afterwards.
   await page.getByRole('radio', { name: level }).click({ force: true });
-  await page.getByRole('button', { name: `Level, ${level}` }).waitFor();
+  if (isThere) await page.getByRole('button', { name: `Level, ${level}` }).waitFor();
+  else await close(page);
+}
+
+/** Checks the level above the music, or under More on phones. */
+export async function showsLevel(page: Page, level: string) {
+  await page.locator('.vf-note').first().waitFor();
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  if (!(await more.isVisible())) return expect(page.getByRole('button', { name: `Level, ${level}` })).toBeVisible();
+  await more.click();
+  await expect(page.getByRole('radio', { name: level })).toBeChecked();
+  return close(page);
 }
 
 /** Downloads something from Export, such as "To print PDF". */
@@ -95,16 +101,16 @@ export async function addAnother(page: Page) {
 }
 
 /** A new song read from sheet music, with its score drawn. */
-export async function reachSheetReady(page: Page, name = 'ode-to-joy.musicxml') {
+export async function reachSheet(page: Page, name = 'ode-to-joy.musicxml') {
   await openApp(page);
   await chooseFile(page, name);
-  await expect(page.getByRole('heading', { level: 1, name: 'Ode to Joy' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' })).toBeVisible();
   await page.locator('.vf-note').first().waitFor();
 }
 
 /** The editor, on screens big enough for it. */
 export async function reachEditor(page: Page) {
-  await reachReady(page);
+  await reachPractice(page);
   await toArrange(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Arrange northbound' })).toBeVisible();
   await page.locator('.vf-note').first().waitFor();

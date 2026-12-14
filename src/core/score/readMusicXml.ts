@@ -168,6 +168,8 @@ interface Event {
   staff: string;
   chord: boolean;
   tied: boolean;
+  /** The note where a slur that begins here ends. */
+  slurTo?: Event;
   marks: Mark[];
   finger?: Finger;
   string?: ViolinString;
@@ -191,6 +193,10 @@ function readPart(part: Element) {
   const waiting = new Map<string, Grace[]>();
   let loudness: Loudness | undefined;
   const events: Event[] = [];
+  /** Slurs waiting for their last note, by voice and number. */
+  const slurs = new Map<string, Event>();
+  /** Slurs that begin on a grace note, and so on the note it leads into. */
+  const leading = new Map<string, string[]>();
   const signs: Record<number, MeasureSign[]> = {};
   const sign = (index: number, value: MeasureSign) => {
     signs[index] ??= [];
@@ -274,6 +280,10 @@ function readPart(part: Element) {
                   { midi, ...(grace.getAttribute('slash') === 'yes' && { slash: true }) },
                 ].slice(-MOST_GRACES),
               );
+            leading.set(`${staff}/${voice}`, [
+              ...(leading.get(`${staff}/${voice}`) ?? []),
+              ...slurNumbers(child, 'start'),
+            ]);
             break;
           }
           const duration = amount(child.querySelector(':scope > duration'));
@@ -290,7 +300,7 @@ function readPart(part: Element) {
           const ratio = modification && ratioOf(modification);
           const graces = midi === undefined ? undefined : waiting.get(`${staff}/${voice}`);
           if (graces) waiting.delete(`${staff}/${voice}`);
-          events.push({
+          const event: Event = {
             start: toTicks(start),
             end: toTicks(start + duration),
             midi,
@@ -307,7 +317,21 @@ function readPart(part: Element) {
             ...(finger !== undefined && { finger }),
             ...(string && { string }),
             ...(loudness && { loudness }),
-          });
+          };
+          events.push(event);
+          if (midi !== undefined) {
+            const key = (number: string) => `${staff}/${voice}/${number}`;
+            // One can end where the next begins, with the same number.
+            for (const number of slurNumbers(child, 'stop')) {
+              const from = slurs.get(key(number));
+              slurs.delete(key(number));
+              // Of two that begin together, the shorter one, as that is a bow and the other a phrase.
+              if (from && from.start < event.start) from.slurTo ??= event;
+            }
+            for (const number of [...(leading.get(`${staff}/${voice}`) ?? []), ...slurNumbers(child, 'start')])
+              slurs.set(key(number), event);
+            leading.delete(`${staff}/${voice}`);
+          }
           loudness = undefined;
           if (events.length > MOST_NOTES) throw unreadable('too many notes');
           break;
@@ -341,8 +365,8 @@ function readPart(part: Element) {
   const line = topLine(inside);
   const tuplets = tupletsOf(line, bars);
   const inTuplet = (item: { start: number }) => tuplets.some((t) => t.start <= item.start && item.start < t.end);
-  const notes = line.flatMap(({ midi, ratio: _, bracket: __, ...item }) =>
-    midi === undefined ? [] : [{ ...item, midi }],
+  const notes = withSlurEnds(
+    line.flatMap(({ midi, ratio: _, bracket: __, ...item }) => (midi === undefined ? [] : [{ ...item, midi }])),
   );
   // Rests inside a tuplet are listed: the gaps there cannot be worked out.
   const rests = line.flatMap(({ midi, start, length }) =>
@@ -360,6 +384,10 @@ function readPart(part: Element) {
   };
   return { score, all, melody: notes };
 }
+
+/** The numbers of the slurs that begin or end on a note, which tell those that overlap apart. */
+const slurNumbers = (note: Element, type: 'start' | 'stop') =>
+  [...note.querySelectorAll(`:scope > notations > slur[type="${type}"]`)].map((s) => s.getAttribute('number') ?? '1');
 
 /** The finger and string written with a note. An open string is the finger 0. */
 function playedWith(note: Element): { finger?: Finger; string?: ViolinString } {
@@ -423,6 +451,13 @@ function tupletsOf(line: LineItem[], bars: Pick<Score, 'meters' | 'measures'>): 
   return tuplets;
 }
 
+/** Slurs end on a note of the line that is kept: the one they ended on, or the last before it. */
+const withSlurEnds = (notes: WrittenNote[]) =>
+  notes.map(({ spans, ...note }) => {
+    const last = spans && notes.findLast((n) => n.start <= spans.slur!);
+    return last && last.start > note.start ? { ...note, spans: { slur: last.start } } : note;
+  });
+
 /** The highest note of each chord in the first voice of the first staff, and its rests, without overlaps. */
 function topLine(events: Event[]): LineItem[] {
   const first = events.find((e) => e.staff === '1' && e.midi !== undefined);
@@ -432,10 +467,12 @@ function topLine(events: Event[]): LineItem[] {
     const now = tops.get(e.start);
     if (!now || (e.midi !== undefined && (now.midi === undefined || now.midi < e.midi))) tops.set(e.start, e);
   }
-  // Grace notes come before the whole chord, so they go on the note that is kept.
+  // Grace notes and slurs belong to the whole chord, so they go on the note that is kept.
   for (const e of line) {
     const top = tops.get(e.start);
     if (e.graces && top && !top.graces) tops.set(e.start, { ...top, graces: e.graces });
+    const kept = tops.get(e.start);
+    if (e.slurTo && kept?.midi !== undefined && !kept.slurTo) tops.set(e.start, { ...kept, slurTo: e.slurTo });
   }
   const items = [...tops.values()].sort((a, b) => a.start - b.start);
   const written: LineItem[] = [];
@@ -454,6 +491,7 @@ function topLine(events: Event[]): LineItem[] {
       ...(e.finger !== undefined && { finger: e.finger }),
       ...(e.string && { string: e.string }),
       ...(e.loudness && { loudness: e.loudness }),
+      ...(e.slurTo && { spans: { slur: Math.round(e.slurTo.start) } }),
     });
   });
   return written;

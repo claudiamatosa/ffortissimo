@@ -9,8 +9,7 @@ import {
   openWithoutGpu,
   reachEditor,
   reachPractice,
-  reachReady,
-  reachSheetReady,
+  reachSheet,
   toArrange,
   toPractice,
   toSongs,
@@ -61,11 +60,10 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await chooseFile(page);
     await page.getByRole('alert').waitFor();
   },
-  ready: reachReady,
-  'sheet music ready': (page) => reachSheetReady(page),
-  'no piano part': (page) => reachSheetReady(page, 'violin-only.musicxml'),
+  'sheet music': (page) => reachSheet(page),
+  'no piano part': (page) => reachSheet(page, 'violin-only.musicxml'),
   'metronome practice': async (page) => {
-    await reachSheetReady(page);
+    await reachSheet(page);
     await toPractice(page);
     await page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' }).waitFor();
   },
@@ -88,7 +86,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('button', { name: 'End one measure later' }).waitFor();
   },
   songs: async (page) => {
-    await reachReady(page);
+    await reachPractice(page);
     await toSongs(page);
   },
   'filtering songs': async (page) => {
@@ -135,7 +133,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('button', { name: 'Not now' }).waitFor();
   },
   'missing song': async (page) => {
-    await page.goto('/?engine=ok#/songs/missing/ready');
+    await page.goto('/?engine=ok#/songs/missing/practice');
     await page.getByRole('alert').waitFor();
   },
   speed: async (page) => {
@@ -156,7 +154,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('dialog').waitFor();
   },
   writing: async (page) => {
-    await reachSheetReady(page);
+    await reachSheet(page);
     await toPractice(page);
     const pencil = page.getByRole('button', { name: 'Pencil', exact: true });
     if (!(await pencil.isVisible())) await page.getByRole('button', { name: 'More', exact: true }).click();
@@ -223,7 +221,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   'note in a triplet': async (page) => {
     await openApp(page);
     await chooseFile(page, 'exact-rhythm.musicxml');
-    await page.getByRole('heading', { level: 1, name: 'Triplet Waltz' }).waitFor();
+    await page.getByRole('heading', { level: 1, name: 'Practice Triplet Waltz' }).waitFor();
     if (test.info().project.name === 'phone') return;
     await toArrange(page);
     await page.locator('.vf-note').first().waitFor();
@@ -232,7 +230,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   },
   editor: async (page) => {
     if (test.info().project.name !== 'phone') return chooseFirstNote(page);
-    await reachReady(page);
+    await reachPractice(page);
     await toArrange(page);
     await page.getByText('Arranging needs a bigger screen').waitFor();
   },
@@ -280,7 +278,7 @@ test('can be used with the keyboard alone', async ({ page, isMobile }) => {
 
 test('everything a finger presses is big enough', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'Needs a touch screen');
-  for (const name of ['import', 'ready', 'editor', 'practice', 'full screen', 'repeating a section', 'songs']) {
+  for (const name of ['import', 'editor', 'practice', 'full screen', 'repeating a section', 'songs']) {
     await screens[name](page);
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('a, button, input[type=file] + label, input[type=radio] + span')]
@@ -330,7 +328,7 @@ test('text is never smaller than 15 pixels, and fits at every width', async ({ p
         ),
       ].map((e) => Number.parseFloat(getComputedStyle(e).fontSize)),
     );
-  for (const open of [reachReady, reachEditor, reachPractice]) {
+  for (const open of [reachEditor, reachPractice]) {
     await open(page);
     for (const width of [1199, 1200, 1440, 2560]) {
       await page.setViewportSize({ width, height: 960 });
