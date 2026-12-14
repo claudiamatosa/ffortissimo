@@ -1,0 +1,88 @@
+import { expect, test } from 'vitest';
+import { EMPTY_SCORE } from '@/core/project/newSong';
+import type { Score } from '@/core/score/types';
+import { writeTake } from './take';
+
+const Q = 960;
+/** Quarter notes at 60 a minute, each a little late and a little short, as [beat, length, pitch]. */
+const sung = (notes: [beat: number, length: number, midi: number][]) =>
+  notes.map(([beat, length, midi]) => ({ start: beat + 0.04, end: beat + length - 0.03, midi }));
+const take = (notes: [number, number, number][], start = 0) => ({ start, bpm: 60, notes: sung(notes) });
+const shape = ({ notes }: Score) => notes.map((n) => [n.start / Q, n.length / Q, n.midi]);
+const always = () => true;
+const D = [62, 64, 66, 67, 69, 71, 73, 74].map((midi, i): [number, number, number] => [i, 1, midi]);
+
+test('writes on an empty page, in the key of what was sung', () => {
+  const { score } = writeTake(EMPTY_SCORE, take(D), 'easy', always);
+  expect(shape(score)).toEqual(D.map(([beat, length, midi]) => [beat, length, midi]));
+  expect(score.key).toMatchObject({ fifths: 2, minor: false });
+  expect(score.measures).toBe(4);
+});
+
+test('keeps a key that someone chose', () => {
+  const key = { tonic: 5, minor: false, fifths: -1, scale: [5, 7, 9, 10, 0, 2, 4] };
+  expect(writeTake({ ...EMPTY_SCORE, key }, take(D), 'easy', always).score.key).toBe(key);
+});
+
+test('moves a low voice up by whole octaves', () => {
+  const low = D.map(([beat, length, midi]): [number, number, number] => [beat, length, midi - 24]);
+  expect(writeTake(EMPTY_SCORE, take(low), 'easy', always).score.notes.map((n) => n.midi)).toEqual([
+    62, 64, 66, 67, 69, 71, 73, 74,
+  ]);
+});
+
+test('stays closer to the rhythm when asked to', () => {
+  const notes: [number, number, number][] = [
+    [0, 0.75, 62],
+    [0.75, 0.25, 64],
+    [1, 1, 66],
+    [2, 1, 67],
+  ];
+  expect(shape(writeTake(EMPTY_SCORE, take(notes), 'sung', always).score).slice(0, 2)).toEqual([
+    [0, 0.75, 62],
+    [0.75, 0.25, 64],
+  ]);
+  const easy = shape(writeTake(EMPTY_SCORE, take(notes), 'easy', always).score);
+  expect(easy.every(([start, length]) => start % 0.5 === 0 && length % 0.5 === 0)).toBe(true);
+});
+
+test('takes the place of its own measures only', () => {
+  const full: Score = {
+    ...EMPTY_SCORE,
+    notes: Array.from({ length: 16 }, (_, i) => ({ start: i * Q, length: Q, midi: 72 })),
+  };
+  const edit = writeTake(
+    full,
+    take(
+      [
+        [0, 1, 64],
+        [1, 1, 65],
+      ],
+      4 * Q,
+    ),
+    'easy',
+    always,
+  );
+  expect(edit).toMatchObject({ at: 4 * Q, removed: 4 });
+  expect(shape(edit.score).slice(3, 8)).toEqual([
+    [3, 1, 72],
+    [4, 1, 64],
+    [5, 1, 65],
+    [8, 1, 72],
+    [9, 1, 72],
+  ]);
+  // What is left of the measure is an ordinary silence, not a rest that someone placed.
+  expect(edit.score.rests).toEqual([]);
+});
+
+test('gets as many measures as it needs, and one to go on in', () => {
+  const long = Array.from({ length: 20 }, (_, i): [number, number, number] => [i, 1, 62 + (i % 3)]);
+  expect(writeTake(EMPTY_SCORE, take(long), 'easy', always).score.measures).toBe(6);
+  // Or as many as there can be.
+  const { score } = writeTake(EMPTY_SCORE, take(long), 'easy', () => false);
+  expect([score.measures, score.notes.length]).toEqual([4, 16]);
+});
+
+test('changes nothing when nothing was heard', () => {
+  expect(writeTake(EMPTY_SCORE, take([]), 'easy', always).score).toBe(EMPTY_SCORE);
+});

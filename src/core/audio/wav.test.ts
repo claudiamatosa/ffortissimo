@@ -13,3 +13,12 @@ test('limits sound that is too loud instead of wrapping it round', () => {
   const read = decodeOwnWav(new Uint8Array(encodeWav(new Float32Array([3]), new Float32Array([-3]), 44100)));
   expect([read.left[0], read.right[0]]).toEqual([1, -1]);
 });
+
+test('keeps a voice in half the space, and gives it back on both sides', () => {
+  const voice = Float32Array.from([0, 0.5, -1]);
+  const file = encodeWav(voice, undefined, 44_100);
+  expect(file.byteLength).toBe(44 + 6);
+  const { left, right } = decodeOwnWav(new Uint8Array(file));
+  expect([...left].map((v) => Math.round(v * 100) / 100)).toEqual([0, 0.5, -1]);
+  expect(right).toEqual(left);
+});

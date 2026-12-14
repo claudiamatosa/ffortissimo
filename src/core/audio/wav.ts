@@ -2,8 +2,11 @@ import type { Stereo } from './types';
 
 const HEADER_BYTES = 44;
 
-export function encodeWav(left: Float32Array, right: Float32Array, sampleRate: number): ArrayBuffer {
-  const dataBytes = left.length * 4;
+/** Both sides, or one for a voice, which takes half the space. */
+export function encodeWav(left: Float32Array, right: Float32Array | undefined, sampleRate: number): ArrayBuffer {
+  const channels = right ? 2 : 1;
+  const frame = 2 * channels;
+  const dataBytes = left.length * frame;
   const buffer = new ArrayBuffer(HEADER_BYTES + dataBytes);
   const view = new DataView(buffer);
   const text = (at: number, s: string) => {
@@ -14,10 +17,10 @@ export function encodeWav(left: Float32Array, right: Float32Array, sampleRate: n
   text(8, 'WAVEfmt ');
   view.setUint32(16, 16, true);
   view.setUint16(20, 1, true);
-  view.setUint16(22, 2, true);
+  view.setUint16(22, channels, true);
   view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 4, true);
-  view.setUint16(32, 4, true);
+  view.setUint32(28, sampleRate * frame, true);
+  view.setUint16(32, frame, true);
   view.setUint16(34, 16, true);
   text(36, 'data');
   view.setUint32(40, dataBytes, true);
@@ -25,8 +28,8 @@ export function encodeWav(left: Float32Array, right: Float32Array, sampleRate: n
   const samples = new Int16Array(buffer, HEADER_BYTES);
   const toInt = (v: number) => Math.round(Math.max(-1, Math.min(1, v)) * 32767);
   for (let i = 0; i < left.length; i++) {
-    samples[2 * i] = toInt(left[i]);
-    samples[2 * i + 1] = toInt(right[i]);
+    samples[channels * i] = toInt(left[i]);
+    if (right) samples[2 * i + 1] = toInt(right[i]);
   }
   return buffer;
 }
@@ -34,6 +37,10 @@ export function encodeWav(left: Float32Array, right: Float32Array, sampleRate: n
 /** Reads only what encodeWav writes. */
 export function decodeOwnWav(bytes: Uint8Array): Stereo {
   const samples = new Int16Array(bytes.slice(HEADER_BYTES).buffer);
+  if (bytes[22] === 1) {
+    const voice = Float32Array.from(samples, (sample) => sample / 32767);
+    return { left: voice, right: voice };
+  }
   const left = new Float32Array(samples.length / 2);
   const right = new Float32Array(samples.length / 2);
   for (let i = 0; i < left.length; i++) {

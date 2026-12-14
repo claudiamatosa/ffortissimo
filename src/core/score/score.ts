@@ -62,7 +62,7 @@ export function makeScore(melody: SungNote[], grid: BeatGrid, level: Difficulty)
 }
 
 /** One octave shift for the whole tune, so its shape survives; only stragglers move alone. */
-function violinRange(pitches: number[], highest: number) {
+export function violinRange(pitches: number[], highest: number) {
   const middle = [...pitches].sort((a, b) => a - b)[pitches.length >> 1];
   const cost = (shift: number) =>
     pitches.filter((p) => p + shift < LOWEST || p + shift > highest).length * 100 +
