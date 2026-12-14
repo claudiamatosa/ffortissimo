@@ -40,7 +40,7 @@ export async function reachPractice(page: Page) {
 /** Another page of the open song. Phones have no tabs for them, so the address changes instead. */
 async function toPage(page: Page, name: 'ready' | 'practice' | 'edit') {
   // A song that has just been opened takes a moment to have an address.
-  await page.waitForURL(/\/(ready|practice|edit)$/);
+  await page.waitForURL(/\/(ready|practice|edit|compose)$/);
   const tab = { practice: 'Practice', edit: 'Arrange', ready: '' }[name];
   const link = page.getByRole('navigation', { name: 'Modes' }).getByRole('link', { name: tab });
   if (tab && (await link.isVisible())) await link.click();
@@ -209,4 +209,12 @@ export function likeness(a: Buffer, b: Buffer) {
     ab += x * y;
   }
   return ab / Math.sqrt(aa * bb);
+}
+
+/** An empty page to compose on, from the first visit. */
+export async function newSong(page: Page) {
+  await page.goto('/?engine=ok');
+  await page.getByRole('button', { name: 'Compose', exact: true }).first().click();
+  await expect(page.getByRole('application')).toBeFocused();
+  await page.getByTestId('score-view').locator('svg').first().waitFor();
 }

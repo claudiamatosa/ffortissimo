@@ -32,6 +32,7 @@ import {
   undo,
 } from '@/core/project/history';
 import type { Library, SavedSong } from '@/core/project/library';
+import { isShortEnough } from '@/core/project/longest';
 import { isBlank, newSong, withOwnTime } from '@/core/project/newSong';
 import { FILE_ENDING, openPracticeFile, savePracticeFile } from '@/core/project/practiceFile';
 import {
@@ -358,7 +359,11 @@ export function ProjectProvider({
     },
     changeSettings: (settings) => setProject((p) => p && { ...p, settings: { ...p.settings, ...settings } }),
     changeScore: (score, marks) =>
-      changeHistory((history) => (project?.written ? recordPage(history, score, marks) : record(history, score))),
+      changeHistory((history) => {
+        if (!project?.written) return record(history, score);
+        // A longer one couldn't be opened again.
+        return isShortEnough(score) ? recordPage(history, score, marks) : history;
+      }),
     changeMarks: (marks, sameStep) => changeHistory((history) => recordMarks(history, marks, sameStep)),
     undo: () => changeHistory(undo),
     redo: () => changeHistory(redo),

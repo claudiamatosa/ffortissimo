@@ -10,7 +10,7 @@ export function EditPage() {
   const { project } = useOpenProject();
   const isSmall = useMediaQuery(SMALL_SCREEN);
   const title = t('edit.title', { title: project.title });
-  if (!isSmall) return <EditorWorkspace title={title} />;
+  if (!isSmall) return <EditorWorkspace title={title} label={t('mode.arrange')} />;
   return (
     <SongShell title={title}>
       <BiggerScreenNotice />

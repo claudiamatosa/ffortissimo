@@ -17,6 +17,7 @@ import { SearchField } from '@/design-system/components/forms/SearchField/Search
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
+import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
 import { ALL, arrangeSongs, type View } from './arrangeSongs';
 import { SongFilters } from './components/list/SongFilters/SongFilters';
 import { SongTable } from './components/list/SongTable/SongTable';
@@ -31,11 +32,17 @@ export function SongsPage() {
   const t = useT();
   const navigate = useNavigate();
   const songs = useSongs();
-  const { problem, openFile } = useProjectStore();
+  const { problem, openFile, startSong } = useProjectStore();
+  // Writing music needs room for the page and the tools.
+  const canCompose = !useMediaQuery(SMALL_SCREEN);
   const [view, setView] = useState<View>(ALL);
   const field = useRef<HTMLInputElement>(null);
   useWindowTitle(t('songs.title'));
-  useShortcuts({ a: () => void navigate(PATHS.import), '/': () => field.current?.focus() });
+  useShortcuts({
+    a: () => void navigate(PATHS.import),
+    c: () => canCompose && void startSong(),
+    '/': () => field.current?.focus(),
+  });
 
   const change = (next: Partial<View>) => setView((now) => ({ ...now, ...next }));
   const shown = arrangeSongs(songs ?? [], view);
@@ -45,10 +52,17 @@ export function SongsPage() {
     <div className={styles.page}>
       <TopBar
         actions={
-          <ButtonLink appearance="on-dark" to={PATHS.import} label={t('songs.add')}>
-            <Icon name="plus" className={styles.plus} />
-            <span className={styles.add}>{t('songs.add')}</span>
-          </ButtonLink>
+          <>
+            {canCompose && (
+              <Button appearance="outlined-on-dark" onClick={() => void startSong()}>
+                {t('mode.compose')}
+              </Button>
+            )}
+            <ButtonLink appearance="on-dark" to={PATHS.import} label={t('songs.add')}>
+              <Icon name="plus" className={styles.plus} />
+              <span className={styles.add}>{t('songs.add')}</span>
+            </ButtonLink>
+          </>
         }
       >
         <Logo />
@@ -107,6 +121,7 @@ export function SongsPage() {
           shortcuts={[
             ...(hasSongs ? [{ keys: '/', does: t('shortcuts.find') }] : []),
             { keys: 'A', does: t('shortcuts.add') },
+            ...(canCompose ? [{ keys: 'C', does: t('shortcuts.compose') }] : []),
           ]}
         >
           <AboutSongs songs={songs} />

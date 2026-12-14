@@ -7,7 +7,7 @@ export default { title: 'App/Editor/EditorWorkspace', parameters: { ...IN_SONG, 
 export const Default: StoryObj = {
   render: () => (
     <InSong>
-      <EditorWorkspace title="Arrange Winter Song" />
+      <EditorWorkspace label="Arrange" title="Arrange Winter Song" />
     </InSong>
   ),
 };

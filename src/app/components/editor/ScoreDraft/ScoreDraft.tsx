@@ -1,12 +1,13 @@
 import { DraftNote } from '@/app/components/editor/DraftNote/DraftNote';
 import { DraftRest } from '@/app/components/editor/DraftRest/DraftRest';
 import { useItemText } from '@/app/components/editor/useItemText';
-import { type Draft, draftPitch, MIDDLE_LINE } from '@/app/components/editor/useScoreEditor';
+import { type Draft, draftPitch } from '@/app/components/editor/useScoreEditor';
 import { type Anchor, heightOf, xOf } from '@/app/components/score/ScoreView/geometry';
 import type { DrawnMeasure } from '@/app/components/score/ScoreView/useDrawnScore';
 import scoreStyles from '@/app/components/score/score.module.css';
 import { useOpenProject } from '@/core/project/projectStore';
 import { SIXTEENTH } from '@/core/score/ticks';
+import { MIDDLE_LINE } from '@/core/score/write';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 import styles from './ScoreDraft.module.css';

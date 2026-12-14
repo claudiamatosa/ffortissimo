@@ -1,4 +1,5 @@
 import { useCopyText } from '@/app/hooks/useCopyText';
+import { isBlank } from '@/core/project/newSong';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
@@ -11,13 +12,15 @@ import styles from './SaveStatus.module.css';
 export function SaveStatus() {
   const t = useT();
   const { saving, saveFile } = useProjectStore();
-  const { copy } = useOpenProject().project;
+  const { project } = useOpenProject();
   const copyText = useCopyText();
+  // An empty page isn't kept, and there is nothing to lose.
+  if (isBlank(project)) return null;
   const state = saving === 'saved' || saving === 'saving' ? saving : 'problem';
   return (
     <p className={styles.saveStatus}>
       <span className={cx(state === 'problem' && styles.problem)} data-testid="save-status">
-        {state === 'saved' ? copyText(copy) : t(`save.${state}`)}
+        {state === 'saved' ? copyText(project.copy) : t(`save.${state}`)}
       </span>
       <button type="button" onClick={saveFile}>
         {t('file.copy')}

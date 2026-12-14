@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { renderInApp } from '@/test/renderInApp';
 import { savedSongs } from '@/test/songs';
 import { SongsPage } from './SongsPage';
@@ -91,4 +91,18 @@ test('explains when a song from a link is not here, and opens its file instead',
   const file = new File([], 'song.ffortissimo');
   await user.upload(within(notice).getByLabelText('Open a saved file'), file);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(file);
+});
+
+test('starts a song with the button or the letter C, where there is room to write', async () => {
+  const { user, store, unmount } = renderInApp(<SongsPage />, { songs });
+  await user.click(screen.getByRole('button', { name: 'Compose' }));
+  await user.keyboard('c');
+  expect(store.startSong).toHaveBeenCalledTimes(2);
+  unmount();
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  const phone = renderInApp(<SongsPage />, { songs });
+  expect(screen.queryByRole('button', { name: 'Compose' })).not.toBeInTheDocument();
+  await phone.user.keyboard('c');
+  expect(phone.store.startSong).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
 });

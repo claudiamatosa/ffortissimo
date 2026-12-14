@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { AddPanel } from '@/app/components/editor/AddPanel/AddPanel';
 import { ChangesPanel } from '@/app/components/editor/ChangesPanel/ChangesPanel';
 import { EditableScore } from '@/app/components/editor/EditableScore/EditableScore';
@@ -25,15 +25,25 @@ import { useT } from '@/i18n/useT';
 const AT_NOTE = 10;
 
 /** The score between what can be added to it and what is selected in it. */
-export function EditorWorkspace({ title }: { title: string }) {
+interface EditorWorkspaceProps {
+  title: string;
+  /** Names the sheet of music. */
+  label: string;
+  /** The song is being written, so speed is its tempo, and an empty page is ready for the first note. */
+  composing?: boolean;
+  /** Above the music, before the name. */
+  start?: ReactNode;
+}
+
+export function EditorWorkspace({ title, label, composing, start: menus }: EditorWorkspaceProps) {
   const t = useT();
-  const { project } = useOpenProject();
-  const editor = useScoreEditor();
+  const { project, score, written: isWritten } = useOpenProject();
   const panels = usePanels();
   const pencil = usePencil();
   const [zoom, setZoom] = useState(1);
   const { playback, written, place, repeat, marked, goTo } = useScorePlayback();
   const { playing } = playback;
+  const editor = useScoreEditor({ playing, writing: composing && score.notes.length === 0 });
   const start = editor.item?.start;
 
   // Play starts from what is selected. Choosing something while the music plays doesn't interrupt it.
@@ -53,10 +63,18 @@ export function EditorWorkspace({ title }: { title: string }) {
       onRedo={editor.redo}
       shortcuts={[
         { keys: t('shortcuts.spaceKey'), does: t('shortcuts.play') },
-        { keys: t('shortcuts.upDownKeys'), does: t('shortcuts.pitch') },
-        { keys: t('shortcuts.stringKeys'), does: t('shortcuts.string') },
-        { keys: t('shortcuts.deleteKey'), does: t('shortcuts.delete') },
-        { keys: 'P', does: t('shortcuts.pencil') },
+        ...(editor.draft
+          ? [
+              { keys: t('shortcuts.letterKeys'), does: t('shortcuts.letters') },
+              { keys: '0', does: t('shortcuts.rest') },
+              { keys: t('shortcuts.lengthKeys'), does: t('shortcuts.length') },
+            ]
+          : [
+              { keys: t('shortcuts.upDownKeys'), does: t('shortcuts.pitch') },
+              { keys: t('shortcuts.stringKeys'), does: t('shortcuts.string') },
+              { keys: t('shortcuts.deleteKey'), does: t('shortcuts.delete') },
+              { keys: 'P', does: t('shortcuts.pencil') },
+            ]),
       ]}
       bar={
         <PlaybackBar
@@ -64,7 +82,7 @@ export function EditorWorkspace({ title }: { title: string }) {
           place={place}
           from={isAtSelected ? t(editor.note ? 'edit.fromNote' : 'edit.fromRest') : undefined}
         >
-          <SpeedPanel />
+          <SpeedPanel composing={composing} />
           <RepeatPanel repeat={repeat} />
           <SoundPanel />
         </PlaybackBar>
@@ -72,13 +90,16 @@ export function EditorWorkspace({ title }: { title: string }) {
     >
       <AddPanel editor={editor} panel={panels.add} />
       <ScoreSheet
-        label={t('mode.arrange')}
+        label={label}
         title={project.title}
         start={
-          <>
-            <LevelChoice onChange={() => editor.select(undefined)} />
-            <ChangesPanel onShow={editor.select} />
-          </>
+          menus ?? (
+            <>
+              <LevelChoice onChange={() => editor.select(undefined)} />
+              {/* A song that is written here has no first version to compare with. */}
+              {!isWritten && <ChangesPanel onShow={editor.select} />}
+            </>
+          )
         }
         end={
           <>
@@ -97,6 +118,7 @@ export function EditorWorkspace({ title }: { title: string }) {
           marked={marked}
           onSection={repeat.changeSection}
           pencil={pencil}
+          focused={composing}
         />
       </ScoreSheet>
       <SelectedPanel editor={editor} panel={panels.selected} />

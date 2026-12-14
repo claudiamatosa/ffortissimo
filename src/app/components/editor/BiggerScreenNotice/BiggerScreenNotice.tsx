@@ -7,14 +7,14 @@ import { useT } from '@/i18n/useT';
 import styles from './BiggerScreenNotice.module.css';
 
 /** In place of the editor on phones. */
-export function BiggerScreenNotice() {
+export function BiggerScreenNotice({ title }: { title?: string }) {
   const t = useT();
   const { saveFile } = useProjectStore();
   const { project } = useOpenProject();
   return (
     <section className={styles.biggerScreen}>
       <Icon name="bigger-screen" className={styles.icon} />
-      <h2>{t('edit.small.title')}</h2>
+      <h2>{title ?? t('edit.small.title')}</h2>
       <p>{t('edit.small.text')}</p>
       <Button appearance="primary" onClick={saveFile}>
         {t('edit.small.save')}

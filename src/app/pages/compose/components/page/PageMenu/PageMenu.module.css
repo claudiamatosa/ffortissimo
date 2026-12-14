@@ -1,0 +1,38 @@
+.menu > fieldset {
+  right: auto;
+  left: 0;
+  width: 240px;
+  border-radius: 0 var(--radius-10) var(--radius-10) var(--radius-10);
+}
+
+.menu .button {
+  min-height: 40px;
+  border: 1.5px solid var(--border-subtle);
+  font: var(--type-label-action);
+  white-space: nowrap;
+}
+
+.menu .button[aria-expanded='true'] {
+  border-color: transparent;
+}
+
+/* Scrolls before it reaches the playback bar. */
+.choices {
+  display: grid;
+  align-content: start;
+  gap: var(--space-8);
+  max-height: max(200px, calc(100vh - 420px));
+  overflow-y: auto;
+}
+
+.choices p {
+  padding: 0 var(--space-8) var(--space-8);
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+}
+
+@media (pointer: coarse) {
+  .menu .button {
+    min-height: 44px;
+  }
+}

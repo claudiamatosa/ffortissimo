@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { chooseMode, openChanges, pressTool, shows } from './editor';
 import {
   chooseFile,
+  newSong,
   openApp,
   openForSheet,
   openSetting,
@@ -169,6 +170,16 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('textbox', { name: 'Words to write' }).press('Enter');
     await page.getByRole('button', { name: 'Rub out' }).click();
     await page.getByRole('application').press('ArrowRight');
+  },
+  composing: async (page) => {
+    if (test.info().project.name === 'phone') return screens['no songs'](page);
+    await newSong(page);
+    await page.keyboard.type('cde');
+  },
+  'choosing a key': async (page) => {
+    if (test.info().project.name === 'phone') return screens['no songs'](page);
+    await newSong(page);
+    await page.getByRole('button', { name: 'Key, C major' }).click();
   },
   repeats: async (page) => {
     await screens.editor(page);

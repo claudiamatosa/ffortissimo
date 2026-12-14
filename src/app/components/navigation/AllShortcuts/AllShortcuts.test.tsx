@@ -11,6 +11,7 @@ test('lists the keys of every page, and closes', async () => {
     'Everywhere',
     'Practice',
     'Arrange',
+    'Compose',
     'Your songs',
   ]);
   expect(dialog.getByText('Shift 0 to 4')).toBeInTheDocument();

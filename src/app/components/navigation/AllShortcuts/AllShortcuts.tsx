@@ -40,10 +40,21 @@ const GROUPS: [title: MessageId, shortcuts: [keys: string | { id: MessageId }, d
     ],
   ],
   [
+    'mode.compose',
+    [
+      [{ id: 'shortcuts.letterKeys' }, 'shortcuts.letters'],
+      ['0', 'shortcuts.rest'],
+      ['.', 'shortcuts.dot'],
+      ['+ −', 'shortcuts.halfStep'],
+      [{ id: 'shortcuts.octaveKeys' }, 'shortcuts.octave'],
+    ],
+  ],
+  [
     'songs.title',
     [
       ['/', 'shortcuts.find'],
       ['A', 'shortcuts.add'],
+      ['C', 'shortcuts.compose'],
     ],
   ],
 ];

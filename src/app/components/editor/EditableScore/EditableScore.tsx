@@ -3,7 +3,7 @@ import { LENGTHS } from '@/app/components/editor/lengths';
 import { ScoreDraft } from '@/app/components/editor/ScoreDraft/ScoreDraft';
 import { SpanHandle } from '@/app/components/editor/SpanHandle/SpanHandle';
 import { useItemText } from '@/app/components/editor/useItemText';
-import { MIDDLE_LINE, type ScoreEditor, stepFor } from '@/app/components/editor/useScoreEditor';
+import { type ScoreEditor, stepFor } from '@/app/components/editor/useScoreEditor';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
 import { SectionPegs } from '@/app/components/playback/SectionPegs/SectionPegs';
@@ -28,6 +28,7 @@ import type { Section } from '@/core/score/section';
 import { shiftPitch, staffPlace } from '@/core/score/spelling';
 import { STRINGS } from '@/core/score/strings';
 import type { Finger, Span } from '@/core/score/types';
+import { MIDDLE_LINE } from '@/core/score/write';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
@@ -44,6 +45,8 @@ interface EditableScoreProps {
   marked?: { from: number; to: number };
   /** Changes that part, when its pegs are dragged. */
   onSection?: (section: Section) => void;
+  /** Has the keyboard from the start, to write at once. */
+  focused?: boolean;
   /** To write on the music. */
   pencil?: Pencil;
 }
@@ -77,6 +80,7 @@ export function EditableScore({
   marked,
   onSection,
   pencil,
+  focused,
 }: EditableScoreProps) {
   const t = useT();
   const text = useItemText();
@@ -110,6 +114,11 @@ export function EditableScore({
     if (line) keepInView(sounding.element, canvas.current!, line);
     return clear;
   }, [sounding, drawn]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the page opens.
+  useEffect(() => {
+    if (focused) canvas.current!.focus({ preventScroll: true });
+  }, []);
 
   // The drawing follows a drag. The score itself only changes when it ends.
   useEffect(() => {
@@ -190,16 +199,34 @@ export function EditableScore({
     setDrag(undefined);
   };
 
-  /** 1 to 5 choose a length, in the order of the tools. With Shift, 0 to 4 choose a finger. */
+  /** 1 to 5 choose a length, in the order of the tools, and 0 writes a rest. With Shift, 0 to 4 choose a finger. */
   const pressDigit = (event: KeyboardEvent) => {
     // By the key, as Shift changes what it types.
     const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1];
     if (digit === undefined || event.altKey) return false;
+    if (digit === '0' && draft && !event.shiftKey) {
+      editor.writeNext();
+      return true;
+    }
     const length = LENGTHS[Number(digit) - 1]?.[0];
     if (event.shiftKey) {
       if (!note || Number(digit) > 4) return false;
       editor.setFinger(Number(digit) as Finger);
     } else if (length && !editor.tuplet) editor.setLength(length);
+    else return false;
+    return true;
+  };
+
+  /** While writing: letters and other keys for the next note, and for the one just written. */
+  const pressWriting = (event: KeyboardEvent) => {
+    if (event.altKey) return false;
+    const letter = event.key.length === 1 ? 'CDEFGAB'.indexOf(event.key.toUpperCase()) : -1;
+    if (letter >= 0) editor.writeNext(letter);
+    else if (event.key === '.') editor.toggleDot();
+    else if (event.key === 'Backspace') editor.back();
+    // The same key as plus, without Shift.
+    else if (event.key === '+' || event.key === '=') editor.bendLast(1);
+    else if (event.key === '-') editor.bendLast(-1);
     else return false;
     return true;
   };
@@ -214,8 +241,10 @@ export function EditableScore({
       editor.setString(string);
       return event.preventDefault();
     }
+    if (draft && pressWriting(event)) return event.preventDefault();
     if (draft) {
-      if (sideways) editor.moveDraft({ start: draft.start + sideways * stepFor(draft) });
+      if (upwards && editor.canChangeLast) editor.moveLast(upwards as 1 | -1, event.shiftKey);
+      else if (sideways) editor.moveDraft({ start: draft.start + sideways * stepFor(draft) });
       else if (upwards) editor.moveDraft({ place: draft.place + upwards });
       else if (event.key === 'Enter' || event.key === ' ') editor.addDraft(true);
       else if (event.key === 'Escape') editor.stopAdding();

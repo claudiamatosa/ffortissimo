@@ -5,10 +5,10 @@ import { Choice } from '@/design-system/components/forms/Choice/Choice';
 import { useT } from '@/i18n/useT';
 import styles from './SpeedPanel.module.css';
 
-/** How fast the song plays: by tempo name, or one beat a minute at a time. The pitch stays the same. */
-export function SpeedPanel() {
+/** How fast the song plays: by tempo name, or one beat a minute at a time. `composing` changes the song itself. */
+export function SpeedPanel({ composing }: { composing?: boolean }) {
   const t = useT();
-  const { bpm, name, least, most, options, chosen, change, choose } = useSpeed();
+  const { bpm, name, least, most, options, chosen, change, choose } = useSpeed({ composing });
   return (
     <Setting name={t('speed.title')} value={t('songs.speed', { name, bpm })}>
       <div className={styles.speed}>

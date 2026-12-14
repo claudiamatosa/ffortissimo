@@ -2,7 +2,7 @@
 
 **Goal:** someone with a tune in mind can start from an empty page and end with a violin score to practise, save and print.
 
-**Status:** waiting for approval of part 1. Parts 2 to 4 are outlines, and each gets its own plan before it is built.
+**Status:** part 1 is approved and built. Parts 2 to 4 are outlines, and each gets its own plan before it is built.
 
 This replaces the design for writing a score from scratch of 2026-12-12 (commit `caba5f3`), and keeps its choices about typing notes.
 
@@ -23,7 +23,7 @@ Every part is useful without the ones after it.
 
 ## Starting
 
-- **New song** is a button beside "Add music" on Your songs, and the key `N`.
+- **Compose** is a button beside "Add music" on Your songs, and the key `C`.
 - It opens Compose straight away, with no form: four empty measures, C major, 4/4, 84 beats a minute, named "New song".
 - The song is kept in the browser from the first note. Leaving before that keeps nothing, so empty songs don't pile up.
 - Phones show "Composing needs a bigger screen", as Arrange does.
@@ -31,7 +31,7 @@ Every part is useful without the ones after it.
 ## The page
 
 - **Above the music:** the key and the time signature, each a menu, then the pencil and the size.
-- **Left, "Write":** lengths, the notes C to B, a rest, sharp, flat and natural, back one note, add and remove a measure.
+- **Left, "Add":** the same panel as in Arrange, with the notes C to B, a rest and back one note while writing, and with buttons to add and remove a measure.
 - **Right, "Selected note":** the same panel as in Arrange, with strings and fingers.
 - **The bar:** play, speed, repeat and sound, as in the other modes. Speed is the tempo of the song here, so it is also what gets printed.
 
@@ -62,7 +62,7 @@ The Compose tab is shown only for songs started this way. Songs from recordings 
 ## Key, time signature and measures
 
 - **Another key** keeps the pitch of every note, and writes it as that key does.
-- **Another time signature** keeps every note in its place in time, and moves the bar lines. One that would cut a triplet in two can't be chosen, and the menu says why.
+- **Another time signature** keeps every note in its place in time, and moves the bar lines. One that would cut a triplet in two is left out, and the menu says why.
 - **Add measure** puts an empty one after the selected measure. **Remove measure** takes the selected one with its notes. A song keeps at least one.
 - Notes, tuplets, slurs, signs and pencil marks after that place move with their measures.
 - All of these can be undone.
@@ -85,7 +85,7 @@ The Compose tab is shown only for songs started this way. Songs from recordings 
 
 ## Figma
 
-F1 changes to this first version: "Write" in place of "Ideas", and "Selected note" in place of "Recording". New screens: a song being written, the menus for the key and the time signature, and the phone. The screens with recording, endings and parts stay, marked as coming later.
+F5 is the empty page, and F6 the menu for the key. F1 to F4, with recording, endings and parts, are marked as coming later.
 
 ## Tests
 

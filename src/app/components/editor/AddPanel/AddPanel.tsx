@@ -1,9 +1,13 @@
 import { LengthTools } from '@/app/components/editor/LengthTools/LengthTools';
+import { MeasureTools } from '@/app/components/editor/MeasureTools/MeasureTools';
+import { NoteTools } from '@/app/components/editor/NoteTools/NoteTools';
 import { SignTools } from '@/app/components/editor/SignTools/SignTools';
 import { SymbolTools } from '@/app/components/editor/SymbolTools/SymbolTools';
 import type { PanelState } from '@/app/components/editor/usePanels';
 import type { ScoreEditor } from '@/app/components/editor/useScoreEditor';
+import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { Choice } from '@/design-system/components/forms/Choice/Choice';
+import { SwitchList } from '@/design-system/components/forms/SwitchList/SwitchList';
 import { SidePanel } from '@/design-system/components/navigation/SidePanel/SidePanel';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
@@ -13,6 +17,8 @@ import styles from './AddPanel.module.css';
 /** Everything that can be written: what pressing the score does, then lengths and symbols for what is selected. */
 export function AddPanel({ editor, panel }: { editor: ScoreEditor; panel?: PanelState }) {
   const t = useT();
+  const { changeSettings } = useProjectStore();
+  const { hearNotes = true } = useOpenProject().project.settings;
   return (
     <SidePanel side="left" title={t('add.title')} collapse={t('add.collapse')} expand={t('add.expand')} {...panel}>
       <Choice
@@ -28,10 +34,16 @@ export function AddPanel({ editor, panel }: { editor: ScoreEditor; panel?: Panel
         onChange={(mode) => (mode === 'select' ? editor.stopAdding() : editor.startAdding(mode))}
       />
       <div className={cx(shared.toolGroups, styles.tools)}>
+        {editor.draft && <NoteTools editor={editor} />}
         <LengthTools editor={editor} />
+        {editor.canChangeMeasures && <MeasureTools editor={editor} />}
         <SymbolTools editor={editor} />
         <SignTools editor={editor} />
       </div>
+      <SwitchList
+        surface="dark"
+        switches={[{ name: t('notes.hear'), on: hearNotes, onChange: (on) => changeSettings({ hearNotes: on }) }]}
+      />
     </SidePanel>
   );
 }
