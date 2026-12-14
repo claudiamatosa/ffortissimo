@@ -6,11 +6,10 @@ import type { SheetMusic } from '@/core/score/readMusicXml';
 import { secondsAt } from '@/core/score/rhythm';
 import { TICKS_PER_QUARTER } from '@/core/score/ticks';
 import type { BeatGrid, Score } from '@/core/score/types';
+import { RING } from './longest';
 import { readSheet } from './readDetails';
 import type { Project } from './types';
 
-/** Time for the last notes to ring after the final bar line, in seconds. */
-export const RING = 2;
 /** The most piano sound a song may have, adding up every note, in seconds: ten notes at once for ten minutes. */
 const MOST_PIANO = 6000;
 

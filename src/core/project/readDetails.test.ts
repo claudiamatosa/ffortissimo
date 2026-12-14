@@ -304,3 +304,15 @@ test('keeps the composer and the place someone stopped at, and checks both', () 
   ])
     expect(() => readDetails(roundTrip({ ...sheetDetails, ...bad }))).toThrow();
 });
+
+test('refuses a written song that would take hours, in any version', () => {
+  const hours = { ...page, measures: 3000, bpm: 1 };
+  const history = (over: Record<string, unknown>) => ({
+    ...written(),
+    edits: { Expert: { past: [], present: null, future: [], ...over } },
+  });
+  expect(() => readDetails(history({ present: page }))).not.toThrow();
+  for (const over of [{ present: hours }, { past: [hours] }, { future: [hours] }])
+    expect(() => readDetails(history(over))).toThrow();
+  expect(() => readDetails({ ...written(), sheet: { ...newSong('').sheet, measures: 3000, bpm: 1 } })).toThrow();
+});

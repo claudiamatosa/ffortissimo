@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { addMeasure, setTempo } from '@/core/score/edit';
 import { NO_HISTORY, recordPage } from './history';
-import { EMPTY_SCORE, isBlank, isShortEnough, newSong, withOwnTime } from './newSong';
+import { isShortEnough } from './longest';
+import { EMPTY_SCORE, isBlank, newSong, withOwnTime } from './newSong';
 import { openPracticeFile, savePracticeFile } from './practiceFile';
 
 const song = newSong('New song');

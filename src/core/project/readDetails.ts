@@ -23,6 +23,7 @@ import type {
   WrittenRest,
 } from '@/core/score/types';
 import type { PencilHistory, ScoreHistory, Step } from './history';
+import { isShortEnough } from './longest';
 import type { Accompaniment, Project } from './types';
 
 export type Details = Omit<Project, 'id' | 'original' | 'backing'>;
@@ -106,6 +107,8 @@ export function readDetails(value: unknown): Details {
   const sheet = song.sheet === undefined ? undefined : readSheet(song.sheet);
   check(melody.length > 0 || sheet !== undefined, 'melody');
   const isWritten = song.written === true && sheet !== undefined;
+  // Undo can bring any version back, so each of them is checked too, in readPage.
+  if (isWritten) check(isShortEnough(sheet), 'length');
 
   return {
     title: text(song.title),
@@ -283,12 +286,14 @@ function readHistory(value: unknown, { isWritten, ...first }: Bars): ScoreHistor
 /** What only songs written here can change. */
 function readPage(page: Record<string, unknown>): Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'> {
   const measures = whole(page.measures, 1, MOST_MEASURES);
-  return {
+  const own = {
     measures,
     meters: readMeters(page.meters, measures),
     key: readKey(page.key),
     bpm: number(page.bpm, 1, 6000),
   };
+  check(isShortEnough(own), 'length');
+  return own;
 }
 
 /** What was written with the pencil. Versions may only list marks that are there. */

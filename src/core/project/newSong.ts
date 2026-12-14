@@ -1,9 +1,7 @@
-import { MAX_SECONDS } from '@/core/audio/decode';
-import { totalLength } from '@/core/score/bars';
-import { TICKS_PER_QUARTER } from '@/core/score/ticks';
 import type { Score } from '@/core/score/types';
 import { applyHistory } from './history';
-import { evenGrid, RING } from './sheetSong';
+import { RING } from './longest';
+import { evenGrid } from './sheetSong';
 import type { Project } from './types';
 
 /** Four empty measures. */
@@ -38,7 +36,3 @@ export function withOwnTime(song: Project): Project {
 
 /** Nothing was written yet, so there is nothing to keep. */
 export const isBlank = ({ written, edits }: Pick<Project, 'written' | 'edits'>) => Boolean(written && !edits);
-
-/** Whether a score is short enough to be saved as a song. */
-export const isShortEnough = (score: Pick<Score, 'meters' | 'measures' | 'bpm'>) =>
-  (totalLength(score) / TICKS_PER_QUARTER) * (60 / score.bpm) <= MAX_SECONDS - RING;
