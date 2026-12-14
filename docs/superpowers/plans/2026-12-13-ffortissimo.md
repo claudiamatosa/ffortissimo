@@ -24,7 +24,7 @@
 6. [x] **Arrange** (E1, E2, E4 to E10). The Add and Selected note panels replace the toolbar and palettes. Play starts from the selected note. The changes are listed one by one, from the history of the song. New: triplets, moving the start of a slur, keys for lengths and fingers, and a list of all shortcuts. Tablets held upright show one panel at a time. The strings in the Selected note panel wait for step 7, and the pencil for step 8.
 7. [x] **Strings.** The string of every note, chosen automatically and changed by hand, with the fingerboard in Playing help. The spec is in `docs/superpowers/specs/2026-12-13-strings-design.md`: open strings first, unless the sheet music says otherwise.
 8. [x] **Pencil** (C5, E3, F3). Marks drawn on the score, kept with the song. The menu for printing (C11) gets a third switch, "Pencil marks", on at first. The spec is in `docs/superpowers/specs/2026-12-14-pencil-design.md`.
-9. [ ] **Compose** (F1 to F4). Adding Compose to `src/app/modes.ts` shows it in the tabs and in the menu for a song. In four parts: the empty page (done), recording with a microphone, other endings, and a second violin. The spec for the first is in `docs/superpowers/specs/2026-12-14-compose-design.md`, and each of the others gets one first.
+9. [ ] **Compose** (F1 to F4). Adding Compose to `src/app/modes.ts` shows it in the tabs and in the menu for a song. In four parts: the empty page (done), recording with a microphone (done), other endings, and a second violin. The spec for the first is in `docs/superpowers/specs/2026-12-14-compose-design.md`, and each of the others gets one first.
 
 Steps 2 to 6 only rearrange what the app already does, apart from the small additions listed. Steps 7 to 9 are new features, and each one gets a spec first.
 
