@@ -4,6 +4,7 @@ import { useMediaQuery } from '@/shared/useMediaQuery';
 export interface PanelState {
   open: boolean;
   onOpen: (open: boolean) => void;
+  inert?: boolean;
 }
 
 /**

@@ -2,8 +2,9 @@ import { barLength, barStart, measureAt, meterAt, totalLength } from '@/core/sco
 import { addMeasure, type Edit, place, setKey } from '@/core/score/edit';
 import { writeRhythm } from '@/core/score/rhythm';
 import { findKey, violinRange } from '@/core/score/score';
+import { LOWEST } from '@/core/score/spelling';
 import { SIXTEENTH } from '@/core/score/ticks';
-import type { Score, SungNote } from '@/core/score/types';
+import type { Key, Score, SungNote } from '@/core/score/types';
 
 /** One recording in a song that is written here. The sound itself is kept apart, under the same name. */
 export interface Take {
@@ -29,24 +30,59 @@ const HIGHEST = 84;
 export const hasOwnKey = ({ notes, key }: Pick<Score, 'notes' | 'key'>) =>
   notes.length > 0 || key.fifths !== 0 || key.minor;
 
+/** From this many notes on, writeRhythm finds the delay itself. */
+const MANY = 8;
+/** The longest delay that is evened out, in sixteenths. More than that is a rhythm. */
+const LATEST = 0.9;
+/** People often sing a little before a click. */
+const EARLIEST = -0.5;
+const AGREED = 0.8;
+
+/**
+ * How late a few notes are, in sixteenths, when all of them agree. The clicks are exact, so even a few say how long
+ * the sound took to arrive, which not every browser reports.
+ */
+function delayOf(notes: SungNote[], sixteenth: number) {
+  if (notes.length >= MANY) return 0;
+  let [x, y] = [0, 0];
+  for (const { start } of notes) {
+    x += Math.cos((Math.PI * start) / sixteenth);
+    y += Math.sin((Math.PI * start) / sixteenth);
+  }
+  const late = Math.atan2(y, x) / Math.PI;
+  return Math.hypot(x, y) / notes.length >= AGREED && late >= EARLIEST && late <= LATEST ? late : 0;
+}
+
+/**
+ * Moves a tune by whole octaves, and only when it doesn't fit the violin as it is. Songs go to a comfortable middle
+ * instead, but here someone chose where to sing or play.
+ */
+function onViolin(pitches: number[]) {
+  const fits = (shift: number) => pitches.every((p) => p + shift >= LOWEST && p + shift <= HIGHEST);
+  const shift = [0, 12, 24, -12, 36].find(fits);
+  return shift === undefined ? violinRange(pitches, HIGHEST) : (pitch: number) => pitch + shift;
+}
+
 /**
  * Writes a recording into the score. It takes the place of what was in its measures, up to the last one it has a note
  * in, and the score gets as many measures as it needs. `canGrow` says whether there can be one more.
+ * An empty page gets the key of what was sung, unless another is given.
  */
 export function writeTake(
   score: Score,
   { start, bpm, notes }: Pick<Take, 'start' | 'bpm' | 'notes'>,
   style: TakeStyle,
   canGrow: (score: Score) => boolean,
+  key: Key = hasOwnKey(score) ? score.key : findKey(notes),
 ): Edit {
   if (!notes.length) return { score, at: start, removed: 0, shortened: 0 };
   const beats = Math.ceil((notes.at(-1)!.end * bpm) / 60) + 2;
   const grid = { beats: Array.from({ length: beats }, (_, i) => (i * 60) / bpm), beatsPerBar: 4, bpm };
-  const rhythm = writeRhythm(notes, grid, LEVELS[style]);
-  const toViolin = violinRange(
-    rhythm.map((n) => n.midi),
-    HIGHEST,
-  );
+  const sixteenth = 15 / bpm;
+  const delay = delayOf(notes, sixteenth) * sixteenth;
+  const onTime = notes.map((n) => ({ ...n, start: Math.max(0, n.start - delay), end: n.end - delay }));
+  const rhythm = writeRhythm(onTime, grid, LEVELS[style]);
+  const toViolin = onViolin(rhythm.map((n) => n.midi));
   const written = rhythm.map((n) => ({
     start: start + n.start * SIXTEENTH,
     length: n.length * SIXTEENTH,
@@ -54,7 +90,7 @@ export function writeTake(
   }));
   const last = written.at(-1)!;
 
-  let next = hasOwnKey(score) ? score : setKey(score, findKey(notes));
+  let next = key === score.key ? score : setKey(score, key);
   while (totalLength(next) <= last.start + last.length && canGrow(next)) next = addMeasure(next).score;
   const end = totalLength(next);
   const measure = measureAt(next, Math.min(end, last.start + last.length) - 1);

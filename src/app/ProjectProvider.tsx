@@ -44,6 +44,7 @@ import {
 } from '@/core/project/projectStore';
 import { sheetSong } from '@/core/project/sheetSong';
 import { isPicturedMusic, type Source } from '@/core/project/sources';
+import { compressVoice, withOwnTakes, withoutVoice, withTake } from '@/core/project/takes';
 import type { PracticeSettings, Project } from '@/core/project/types';
 import { forgetUnfinished, noteUnfinished, wasClosedMidway } from '@/core/project/unfinished';
 import { useAutosave } from '@/core/project/useAutosave';
@@ -308,13 +309,22 @@ export function ProjectProvider({
       const { difficulty } = p.settings;
       const before = p.edits?.[difficulty] ?? NO_HISTORY;
       const after = change(before);
-      return after === before ? p : outdated(withOwnTime({ ...p, edits: { ...p.edits, [difficulty]: after } }));
+      return after === before
+        ? p
+        : outdated(withOwnTakes(withOwnTime({ ...p, edits: { ...p.edits, [difficulty]: after } })));
     });
+
+  /** A voice takes a tenth of the space once it is compressed. Where that isn't possible, it stays as it is. */
+  const shrinkVoice = async (id: string, sound: ArrayBuffer) => {
+    const smaller = await compressVoice(sound).catch((error) => void console.warn('The voice stays as it is', error));
+    if (smaller) setProject((p) => (p?.voices?.[id] === sound ? { ...p, voices: { ...p.voices, [id]: smaller } } : p));
+  };
 
   const downloadSong = async (song: Project) => {
     // Without them, as when the browser keeps nothing, the song has all that the file needs.
     const sounds = await library.sounds(song.id).catch(() => undefined);
-    download(`${fileSlug(song.title)}${FILE_ENDING}`, savePracticeFile(song, sounds));
+    const voices = song.takes?.length ? await library.voices(song.id).catch(() => ({})) : {};
+    download(`${fileSlug(song.title)}${FILE_ENDING}`, savePracticeFile(song, sounds, { ...voices, ...song.voices }));
   };
 
   const saveFile = async () => {
@@ -362,8 +372,16 @@ export function ProjectProvider({
       changeHistory((history) => {
         if (!project?.written) return record(history, score);
         // A longer one couldn't be opened again.
-        return isShortEnough(score) ? recordPage(history, score, marks) : history;
+        return isShortEnough(score) ? recordPage(history, score, { marks }) : history;
       }),
+    addTake: (score, take, sound) => {
+      if (!isShortEnough(score)) return;
+      // A recording that ends as someone leaves must never go into another song.
+      const { id } = project ?? {};
+      setProject((p) => (p && p.id === id ? withTake(p, score, take, sound) : p));
+      if (sound) void shrinkVoice(take.id, sound);
+    },
+    deleteVoice: (id) => setProject((p) => p && outdated(withoutVoice(p, id))),
     changeMarks: (marks, sameStep) => changeHistory((history) => recordMarks(history, marks, sameStep)),
     undo: () => changeHistory(undo),
     redo: () => changeHistory(redo),

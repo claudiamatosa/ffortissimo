@@ -19,6 +19,15 @@ const SHORTEST_NOTE = 0.09;
 /** Further than this from a note, in half steps, the key decides. */
 const BETWEEN = 0.25;
 
+/** A short note this far from both notes around it is an overtone or a squeak of the bow, in half steps. */
+const FAR = 9;
+const SQUEAK = 0.18;
+
+const isSqueak = (note: SungNote, before?: SungNote, after?: SungNote) =>
+  Boolean(before && after) &&
+  note.end - note.start < SQUEAK &&
+  [before, after].every((other) => Math.abs(other!.midi - note.midi) >= FAR);
+
 const middle = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1];
 
 /** How far everything is from being in tune, in half steps, from all the pitches together. */
@@ -63,7 +72,7 @@ function split(heard: Heard[]): SungNote[] {
  * the song doesn't have one yet.
  */
 export function notesIn(heard: Heard[], songKey?: Key): SungNote[] {
-  const rough = cleanMelody(split(heard));
+  const rough = cleanMelody(split(heard).filter((n, i, all) => !isSqueak(n, all[i - 1], all[i + 1])));
   if (!rough.length) return [];
   const exact = rough.map(({ start, end, midi }) => {
     // Without the beginning and the end, which slide.

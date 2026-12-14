@@ -21,6 +21,7 @@ export function InSong({ song, children }: { song?: Partial<Project>; children: 
     copied: async () => {},
     remove: async () => {},
     sounds: async () => undefined,
+    voices: async () => ({}),
     shrink: async () => false,
   };
   return (

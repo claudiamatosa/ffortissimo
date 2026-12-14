@@ -27,7 +27,7 @@ import { endOf } from '@/core/score/items';
 import type { Section } from '@/core/score/section';
 import { shiftPitch, staffPlace } from '@/core/score/spelling';
 import { STRINGS } from '@/core/score/strings';
-import type { Finger, Span } from '@/core/score/types';
+import type { Finger, Score, Span } from '@/core/score/types';
 import { MIDDLE_LINE } from '@/core/score/write';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
@@ -47,6 +47,8 @@ interface EditableScoreProps {
   onSection?: (section: Section) => void;
   /** Has the keyboard from the start, to write at once. */
   focused?: boolean;
+  /** What is being recorded, in place of the song. Nothing can be changed by hand until it is written. */
+  preview?: { score: Score; musicXml: string };
   /** To write on the music. */
   pencil?: Pencil;
 }
@@ -79,12 +81,15 @@ export function EditableScore({
   beatMarker = true,
   marked,
   onSection,
+  preview,
   pencil,
   focused,
 }: EditableScoreProps) {
   const t = useT();
   const text = useItemText();
-  const { project, score, musicXml } = useOpenProject();
+  const { project, ...open } = useOpenProject();
+  const { score, musicXml } = preview ?? open;
+  const isLocked = Boolean(preview);
   const { host, drawn } = useDrawnScore(musicXml, { zoom, everyBar: true });
   const { item, note, draft } = editor;
   const canvas = useRef<HTMLDivElement>(null);
@@ -114,6 +119,13 @@ export function EditableScore({
     if (line) keepInView(sounding.element, canvas.current!, line);
     return clear;
   }, [sounding, drawn]);
+
+  // While recording, the measure has no notes yet, but the line it is on has to be seen.
+  const recorded = isLocked && playing !== undefined ? drawn.measures.findLast((m) => m.start <= playing) : undefined;
+  useEffect(() => {
+    const first = recorded && drawn.items.find((i) => i.start >= recorded.start);
+    if (first) keepInView(first.element, canvas.current!, recorded);
+  }, [recorded, drawn]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the page opens.
   useEffect(() => {
@@ -145,7 +157,7 @@ export function EditableScore({
   };
 
   const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || isLocked) return;
     const from = pointOf(event);
     if (draft) {
       press.current = { from, canDrag: false, moved: false };
@@ -234,7 +246,7 @@ export function EditableScore({
   const onKeyDown = (event: KeyboardEvent) => {
     const sideways = { ArrowLeft: -1, ArrowRight: 1 }[event.key] as 1 | -1 | undefined;
     const upwards = { ArrowUp: 1, ArrowDown: -1 }[event.key];
-    if (event.metaKey || event.ctrlKey) return;
+    if (event.metaKey || event.ctrlKey || isLocked) return;
     if (pressDigit(event)) return event.preventDefault();
     const string = STRINGS.find((s) => s === event.key.toUpperCase());
     if (string && note && !draft && !event.altKey) {
@@ -293,6 +305,7 @@ export function EditableScore({
         role="application"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys work on the score itself.
         tabIndex={0}
+        aria-disabled={isLocked || undefined}
         aria-label={t('edit.score', { title: project.title })}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

@@ -1,5 +1,6 @@
 import type { Volumes } from '@/core/audio/sound';
 import type { Stereo } from '@/core/audio/types';
+import type { Take } from '@/core/recording/take';
 import type { BeatGrid, Difficulty, Score, SungNote } from '@/core/score/types';
 import type { ScoreHistory } from './history';
 
@@ -65,6 +66,13 @@ export interface Project {
   sheet?: Score;
   /** Started here from an empty page, so measures, the key and the tempo can change. `sheet` is the empty page. */
   written?: boolean;
+  /** What was sung or played into a song that is written here. */
+  takes?: Take[];
+  /**
+   * The sound of those recordings, as WAV or Ogg Opus. Only the ones made since the song was opened: the others stay in
+   * the library until something needs them.
+   */
+  voices?: Record<string, ArrayBuffer>;
   /** The recording. Songs from sheet music have none. */
   original?: Stereo;
   /** The accompaniment: from the recording, or the piano part of sheet music. Missing when there is none. */

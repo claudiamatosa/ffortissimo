@@ -17,6 +17,8 @@ interface SidePanelProps {
   /** For a page that decides which of two panels is open. Otherwise the panel keeps this itself. */
   open?: boolean;
   onOpen?: (open: boolean) => void;
+  /** Can't be used for now, such as while something else writes the music. */
+  inert?: boolean;
   children: ReactNode;
 }
 
@@ -30,12 +32,13 @@ export function SidePanel({
   startsCollapsed = false,
   open,
   onOpen,
+  inert,
   children,
 }: SidePanelProps) {
   const [isCollapsed, setCollapsed] = useState(startsCollapsed);
   const collapsed = open === undefined ? isCollapsed : !open;
   return (
-    <aside className={cx(styles.panel, collapsed && styles.collapsed)} aria-label={title}>
+    <aside className={cx(styles.panel, collapsed && styles.collapsed)} aria-label={title} inert={inert}>
       <header>
         {heading && !collapsed ? heading : <h2>{title}</h2>}
         <button

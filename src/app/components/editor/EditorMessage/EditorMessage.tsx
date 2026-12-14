@@ -1,6 +1,6 @@
+import { MessageLine } from '@/app/components/editor/MessageLine/MessageLine';
 import type { ScoreEditor } from '@/app/components/editor/useScoreEditor';
 import { useT } from '@/i18n/useT';
-import styles from './EditorMessage.module.css';
 
 /** Below the score, so it never moves the notes. Shows the result of a change, or what to do next. */
 export function EditorMessage({ editor }: { editor: ScoreEditor }) {
@@ -10,8 +10,7 @@ export function EditorMessage({ editor }: { editor: ScoreEditor }) {
   return (
     <div role="status">
       {text && (
-        <div className={styles.editorMessage}>
-          <p>{text}</p>
+        <MessageLine text={text}>
           {offersBacking && (
             <button type="button" onClick={adjustBacking}>
               {t('followScore.adjust')}
@@ -27,7 +26,7 @@ export function EditorMessage({ editor }: { editor: ScoreEditor }) {
               {t('message.done')}
             </button>
           )}
-        </div>
+        </MessageLine>
       )}
     </div>
   );

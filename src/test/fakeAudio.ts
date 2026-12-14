@@ -37,6 +37,9 @@ export function fakeAudio() {
     'AudioContext',
     class {
       destination = { kind: 'speakers' };
+      sampleRate = 44_100;
+      outputLatency = 0;
+      audioWorklet = { addModule: async () => {} };
       get currentTime() {
         return audio.now;
       }

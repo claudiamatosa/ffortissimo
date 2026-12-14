@@ -47,6 +47,7 @@ function fakeLibrary(...songs: Project[]) {
     copied: vi.fn<Library['copied']>(async () => {}),
     remove: vi.fn<Library['remove']>(async (id) => void kept.delete(id)),
     sounds: vi.fn<Library['sounds']>(async () => undefined),
+    voices: vi.fn<Library['voices']>(async () => ({})),
     shrink: vi.fn<Library['shrink']>(async () => false),
   };
 }
@@ -251,7 +252,7 @@ test('saves the open song to the computer', async () => {
   await act(() => store().openSong('winter'));
   await act(async () => store().saveFile());
   expect(download).toHaveBeenCalledWith('winter-song.ffortissimo', expect.any(Blob));
-  expect(savePracticeFile).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'winter' }), undefined);
+  expect(savePracticeFile).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'winter' }), undefined, {});
 });
 
 test('saves a copy of a song from the list, without opening it', async () => {
@@ -272,7 +273,7 @@ test('saves the recordings to the computer as the browser keeps them', async () 
   const sounds = { original: new ArrayBuffer(3) };
   library.sounds.mockResolvedValue(sounds);
   await act(async () => store().saveFile());
-  expect(savePracticeFile).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'winter' }), sounds);
+  expect(savePracticeFile).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'winter' }), sounds, {});
 });
 
 test('still saves the song to the computer when the storage of the browser is blocked', async () => {
@@ -283,7 +284,7 @@ test('still saves the song to the computer when the storage of the browser is bl
   vi.mocked(download).mockClear();
   await act(async () => store().saveFile());
   expect(download).toHaveBeenCalledOnce();
-  expect(savePracticeFile).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'winter' }), undefined);
+  expect(savePracticeFile).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'winter' }), undefined, {});
 });
 
 test('opens a saved song without saving it again', async () => {

@@ -34,6 +34,8 @@ export function encodeWav(left: Float32Array, right: Float32Array | undefined, s
   return buffer;
 }
 
+export const rateOf = (wav: Uint8Array) => new DataView(wav.buffer, wav.byteOffset).getUint32(24, true);
+
 /** Reads only what encodeWav writes. */
 export function decodeOwnWav(bytes: Uint8Array): Stereo {
   const samples = new Int16Array(bytes.slice(HEADER_BYTES).buffer);

@@ -110,6 +110,8 @@ Everything runs in the browser, so each library had to work without a server. Ve
 
 Playback, mixing and WAV export use the Web Audio API and code in `src/core/audio`, without a library. At another speed, the violin and the clicks are made again, and recordings are stretched a few seconds ahead (`stretch.ts`, `stretchedSource.ts`), so the pitch stays the same. Recordings are compressed with the WebCodecs API (`opus.ts`) and kept in Ogg files (`ogg.ts`). Each one is decoded and compared with the original before the WAV is removed.
 
+Recording in Compose uses the microphone through an audio worklet (`recorder.ts`, `capture.worklet.js`). The notes are found without a model, in `src/core/recording`: `pitch.ts` follows the pitch with the YIN method, `notes.ts` turns that into notes, and `take.ts` writes them into the score. The sound is kept beside the song in the browser and in saved files, and is never sent anywhere.
+
 ### Interface
 
 | Library                                                                     | Used for                | Reason                                                          |

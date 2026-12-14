@@ -1,4 +1,4 @@
-.editorMessage {
+.messageLine {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -12,12 +12,12 @@
   color: var(--text-on-dark);
 }
 
-.editorMessage p {
+.messageLine p {
   flex: 1 1 220px;
   padding: var(--space-4) 0;
 }
 
-.editorMessage button {
+.messageLine > button {
   flex: none;
   min-height: 44px;
   padding: 0 var(--space-8);
@@ -30,10 +30,10 @@
   text-underline-offset: 3px;
 }
 
-.editorMessage button:hover {
+.messageLine > button:hover {
   text-decoration-thickness: 2px;
 }
 
-.editorMessage button:focus-visible {
+.messageLine > button:focus-visible {
   outline-color: var(--focus-ring-on-dark);
 }

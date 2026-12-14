@@ -316,3 +316,19 @@ test('refuses a written song that would take hours, in any version', () => {
     expect(() => readDetails(history(over))).toThrow();
   expect(() => readDetails({ ...written(), sheet: { ...newSong('').sheet, measures: 3000, bpm: 1 } })).toThrow();
 });
+
+test('checks recordings in a written song', () => {
+  const take = { id: 'a-1', start: 0, bpm: 84, lead: 0.5, notes: [{ start: 0, end: 1, midi: 62 }] };
+  const recorded = (over: Record<string, unknown> = {}) => ({
+    ...written({ takes: ['a-1'] }),
+    takes: [{ ...take, ...over }],
+  });
+  expect(readDetails(recorded())).toMatchObject({
+    takes: [take],
+    edits: { Beginner: { present: { takes: ['a-1'] } } },
+  });
+  for (const wrong of [{ id: '../evil' }, { id: 7 }, { bpm: 0 }, { lead: -1 }, { start: 0.5 }, { notes: 'x' }])
+    expect(() => readDetails(recorded(wrong))).toThrow();
+  expect(() => readDetails({ ...recorded(), takes: [take, take] })).toThrow();
+  expect(() => readDetails(written({ takes: ['<b>'] }))).toThrow();
+});

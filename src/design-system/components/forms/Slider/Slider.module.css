@@ -23,6 +23,11 @@
   outline-color: var(--focus-ring-on-dark);
 }
 
+.slider:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
 .slider::-webkit-slider-thumb {
   appearance: none;
   width: 22px;

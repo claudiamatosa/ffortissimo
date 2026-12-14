@@ -49,12 +49,16 @@ export interface Library {
   remove: (id: string) => Promise<void>;
   /** The recordings as they are kept. */
   sounds: (id: string) => Promise<Recordings | undefined>;
+  /** The sound of what was sung into a song, by the name of each recording. */
+  voices: (id: string) => Promise<Record<string, ArrayBuffer>>;
   /** Puts compressed recordings in the place of WAV. Says whether it did: not when the song has gone, for one. */
   shrink: (id: string, compressed: Recordings) => Promise<boolean>;
 }
 
 /** Songs from before `openedAt` was kept have only `changedAt`. */
-type Details = Omit<Project, 'original' | 'backing' | 'compressed'> & {
+type Details = Omit<Project, 'original' | 'backing' | 'compressed' | 'voices'> & {
+  /** How much space each of `voices` takes. Part of `bytes`. */
+  voiceBytes?: Record<string, number>;
   changedAt: number;
   openedAt?: number;
   /** Missing for songs from before this was kept, until their next change. */
@@ -105,6 +109,27 @@ async function writeAudio(audio: IDBObjectStore, id: string, sound: Audio) {
     ...(sound.opus?.[kind] && { opus: { [kind]: sound.opus[kind] } }),
   });
   await Promise.all([result(audio.put(only('original'), id)), result(audio.put(only('backing'), backingKey(id)))]);
+}
+
+/** Each in a place of its own, so that a new one doesn't write the others again. */
+const voiceKey = (id: string, take: string) => `${id}/voice/${take}`;
+const voicesOf = (id: string) => IDBKeyRange.bound(voiceKey(id, ''), voiceKey(id, '\uffff'));
+const total = (bytes: Record<string, number> = {}) => Object.values(bytes).reduce((sum, b) => sum + b, 0);
+
+/** Keeps new voices, and lets go of those that the song no longer has. Says how much space each takes. */
+async function writeVoices(
+  audio: IDBObjectStore,
+  { id, takes = [], voices = {} }: Pick<Project, 'id' | 'takes' | 'voices'>,
+  before: Record<string, number> = {},
+) {
+  const after: Record<string, number> = {};
+  for (const { id: take } of takes) {
+    const voice = voices[take];
+    if (voice && voice.byteLength !== before[take]) await result(audio.put(voice, voiceKey(id, take)));
+    if (voice || before[take]) after[take] = voice?.byteLength ?? before[take];
+  }
+  for (const take of Object.keys(before)) if (!after[take]) await result(audio.delete(voiceKey(id, take)));
+  return after;
 }
 
 const DETAILS = 'songs';
@@ -186,7 +211,15 @@ export function browserLibrary(): Library {
       const original = kept.original && (await decodeSound(new Uint8Array(kept.original)));
       const backing = kept.backing && (await decodeSound(new Uint8Array(kept.backing)));
       // Songs saved before scores counted in ticks count in sixteenths. They are saved in ticks on their next change.
-      const { changedAt: _, openedAt: __, addedAt: _a, bytes: ___, ticks: ____, ...project } = current(song);
+      const {
+        changedAt: _,
+        openedAt: __,
+        addedAt: _a,
+        bytes: ___,
+        ticks: ____,
+        voiceBytes: _v,
+        ...project
+      } = current(song);
       return withOwnAccompaniment({
         ...project,
         ...(original && { original }),
@@ -194,20 +227,22 @@ export function browserLibrary(): Library {
       });
     },
 
-    save: ({ original, backing, compressed, ...project }) =>
+    save: ({ original, backing, compressed, voices, ...project }) =>
       transact('readwrite', async (details, audio) => {
         const before = await result<Details | undefined>(details.get(project.id));
-        const put = (bytes: number) =>
+        const voiceBytes = await writeVoices(audio, { ...project, voices }, before?.voiceBytes);
+        const put = (recordings: number) =>
           details.put({
             ...project,
+            ...(total(voiceBytes) > 0 && { voiceBytes }),
             changedAt: Date.now(),
             openedAt: Date.now(),
             addedAt: before ? addedAt(before) : Date.now(),
-            bytes,
+            bytes: recordings + total(voiceBytes),
             ticks: true,
           } satisfies Saved);
         if (await result(audio.getKey(project.id))) {
-          return void (await result(put(before?.bytes ?? 0)));
+          return void (await result(put((before?.bytes ?? 0) - total(before?.voiceBytes))));
         }
         const sound: Audio = {
           ...(original && !compressed?.original && { original: toWav(original) }),
@@ -234,13 +269,27 @@ export function browserLibrary(): Library {
 
     remove: (id) =>
       transact('readwrite', async (details, audio) => {
-        await Promise.all([result(details.delete(id)), result(audio.delete(id)), result(audio.delete(backingKey(id)))]);
+        await Promise.all([
+          result(details.delete(id)),
+          result(audio.delete(id)),
+          result(audio.delete(backingKey(id))),
+          result(audio.delete(voicesOf(id))),
+        ]);
       }),
 
     sounds: async (id) => {
       const sound = await transact('readonly', (_, audio) => readAudio(audio, id));
       return sound && recordingsOf(sound);
     },
+
+    voices: (id) =>
+      transact('readonly', async (_, audio) => {
+        const [keys, voices] = await Promise.all([
+          result(audio.getAllKeys(voicesOf(id))),
+          result<ArrayBuffer[]>(audio.getAll(voicesOf(id))),
+        ]);
+        return Object.fromEntries(voices.map((voice, i) => [String(keys[i]).slice(voiceKey(id, '').length), voice]));
+      }),
 
     shrink: (id, compressed) =>
       transact('readwrite', async (details, audio) => {
@@ -256,7 +305,7 @@ export function browserLibrary(): Library {
         }
         if (!isChanged) return false;
         await writeAudio(audio, id, next);
-        await result(details.put({ ...song, bytes: sizeOf(next) }));
+        await result(details.put({ ...song, bytes: sizeOf(next) + total(song.voiceBytes) }));
         return true;
       }),
   };

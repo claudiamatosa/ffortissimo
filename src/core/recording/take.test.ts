@@ -86,3 +86,35 @@ test('gets as many measures as it needs, and one to go on in', () => {
 test('changes nothing when nothing was heard', () => {
   expect(writeTake(EMPTY_SCORE, take([]), 'easy', always).score).toBe(EMPTY_SCORE);
 });
+
+test('keeps the octave of what already fits the violin', () => {
+  const low = [55, 57, 59, 60].map((midi, i): [number, number, number] => [i, 1, midi]);
+  for (const notes of [low, low.slice(0, 1)])
+    expect(writeTake(EMPTY_SCORE, take(notes), 'easy', always).score.notes.map((n) => n.midi)).toEqual(
+      notes.map(([, , midi]) => midi),
+    );
+  // A tune with a wider range than that has only its last notes moved.
+  const wide = writeTake(
+    EMPTY_SCORE,
+    take([
+      [0, 1, 40],
+      [1, 1, 60],
+      [2, 1, 90],
+    ]),
+    'easy',
+    always,
+  );
+  expect(wide.score.notes.every((n) => n.midi >= 55 && n.midi <= 84)).toBe(true);
+});
+
+test('evens out a delay in a few notes, and not a rhythm between the beats', () => {
+  const late = (by: number, beats: number[]) => ({
+    start: 0,
+    bpm: 60,
+    notes: beats.map((beat) => ({ start: beat + by, end: beat + by + 0.9, midi: 62 })),
+  });
+  const starts = (written: Parameters<typeof writeTake>[1]) =>
+    writeTake(EMPTY_SCORE, written, 'sung', always).score.notes.map((n) => n.start / Q);
+  expect(starts(late(0.2, [0, 1, 2, 3]))).toEqual([0, 1, 2, 3]);
+  expect(starts(late(0, [0.25, 1.25, 2.25]))).toEqual([0.25, 1.25, 2.25]);
+});

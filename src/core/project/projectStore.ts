@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router';
 import type { Stereo } from '@/core/audio/types';
 import type { Speed } from '@/core/engine/hardware';
 import type { FailureReason, LogEntry, Progress, Step } from '@/core/engine/types';
+import type { Take } from '@/core/recording/take';
 import type { PencilMark } from '@/core/score/marks';
 import type { Performance } from '@/core/score/performance';
 import type { Score } from '@/core/score/types';
@@ -83,6 +84,13 @@ export interface ProjectStore {
   changeSettings: (settings: Partial<PracticeSettings>) => void;
   /** `marks` are the pencil marks, if they moved with the measures. */
   changeScore: (score: Score, marks?: PencilMark[]) => void;
+  /**
+   * Writes a recording, with the sound of it. Without a sound, it is the same recording in another rhythm, which takes
+   * the place of the last change.
+   */
+  addTake: (score: Score, take: Take, sound?: ArrayBuffer) => void;
+  /** Deletes the sound of a recording, and keeps the notes. */
+  deleteVoice: (take: string) => void;
   /** Keeps these pencil marks. `sameStep` adds lines to the last one, which undo takes away together. */
   changeMarks: (marks: PencilMark[], sameStep?: boolean) => void;
   undo: () => void;

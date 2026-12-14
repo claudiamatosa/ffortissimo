@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { opusHeader, writeOgg } from '@/core/audio/ogg';
 import { encodeWav } from '@/core/audio/wav';
 import { mixedMeters, sheetProject } from '@/test/projects';
+import { newSong } from './newSong';
 import { ACCEPTED_FILES, openPracticeFile, savePracticeFile } from './practiceFile';
 import { sheetSong } from './sheetSong';
 import type { Project } from './types';
@@ -260,4 +261,28 @@ test('leaves what is only about this browser out of files', async () => {
   const details = JSON.parse(strFromU8(files['project.json']));
   expect(details).not.toHaveProperty('copy');
   expect(details).not.toHaveProperty('reminded');
+});
+
+describe('voices in a song that is written here', () => {
+  const take = (id: string) => ({ id, start: 0, bpm: 84, lead: 0.5, notes: [{ start: 0, end: 1, midi: 62 }] });
+  const wav = encodeWav(new Float32Array([0.5, 0]), undefined, 44_100);
+  const song = { ...newSong('New song'), takes: [take('one'), take('two')], voices: { one: wav } };
+
+  test('come back with their recording', async () => {
+    const opened = await openPracticeFile(savePracticeFile(song));
+    expect(opened.takes).toEqual(song.takes);
+    expect(opened.voices).toEqual({ one: wav });
+  });
+
+  test('are read from the library when the song does not have them', async () => {
+    const { voices: _, ...rest } = song;
+    expect((await openPracticeFile(savePracticeFile(rest, {}, { two: wav }))).voices).toEqual({ two: wav });
+  });
+
+  test('that no recording asks for are left alone', async () => {
+    const { strToU8, unzipSync, zipSync } = await import('fflate');
+    const files = unzipSync(new Uint8Array(await savePracticeFile(song).arrayBuffer()));
+    const more = new Blob([zipSync({ ...files, 'voice/other.wav': strToU8('x'), 'voice/../evil.wav': strToU8('x') })]);
+    expect(Object.keys((await openPracticeFile(more)).voices!)).toEqual(['one']);
+  });
 });

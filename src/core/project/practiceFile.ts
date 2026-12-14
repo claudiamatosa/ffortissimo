@@ -31,11 +31,32 @@ const LARGEST: Record<string, number> = {
   'original.opus': OPUS_BYTES,
   'backing.opus': OPUS_BYTES,
 };
-const LARGEST_FILE = Object.values(LARGEST).reduce((sum, bytes) => sum + bytes);
+/** Recordings in a song that is written here, such as `voice/1f2e.opus`. */
+const VOICE = /^voice\/([\w-]{1,40})\.(opus|wav)$/;
+/** All of them together, which is about half an hour of WAV. */
+const VOICES_BYTES = 160_000_000;
+const LARGEST_FILE = Object.values(LARGEST).reduce((sum, bytes) => sum + bytes) + VOICES_BYTES;
 
 /** `sounds` are the recordings as the browser keeps them. The compressed ones are copied, never compressed again. */
-export function savePracticeFile(project: Project, sounds: Recordings = project.compressed ?? {}): Blob {
-  const { id: _, original, backing, compressed: __, copy: _c, reminded: _r, ...details } = project;
+/** The latest ones first, up to what can be opened again. */
+function voiceFiles({ takes = [] }: Project, voices: Record<string, ArrayBuffer>) {
+  const files: Record<string, Uint8Array> = {};
+  let bytes = 0;
+  for (const { id } of takes.toReversed()) {
+    const voice = voices[id];
+    if (!voice || bytes + voice.byteLength > VOICES_BYTES) continue;
+    bytes += voice.byteLength;
+    files[`voice/${id}.${isCompressed(voice) ? 'opus' : 'wav'}`] = new Uint8Array(voice);
+  }
+  return files;
+}
+
+export function savePracticeFile(
+  project: Project,
+  sounds: Recordings = project.compressed ?? {},
+  voices: Record<string, ArrayBuffer> = project.voices ?? {},
+): Blob {
+  const { id: _, original, backing, compressed: __, voices: _v, copy: _c, reminded: _r, ...details } = project;
   const recording = (kind: keyof Recordings, sound?: Stereo) => {
     const kept = sounds[kind];
     if (kept && isCompressed(kept)) return { [`${kind}.opus`]: new Uint8Array(kept) };
@@ -49,6 +70,7 @@ export function savePracticeFile(project: Project, sounds: Recordings = project.
       ],
       ...recording('original', original),
       ...recording('backing', backing),
+      ...voiceFiles(project, voices),
     },
     // Recordings hardly shrink, and trying froze the page for seconds.
     { level: 0 },
@@ -65,11 +87,16 @@ export async function openPracticeFile(file: Blob): Promise<Project> {
   let details: Details;
   const recordings: Pick<Project, 'original' | 'backing'> = {};
   const compressed: Recordings = {};
+  const voices: Record<string, ArrayBuffer> = {};
   try {
     const seen = new Set<string>();
+    let spoken = 0;
     const files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
       filter: ({ name, originalSize }) => {
-        if (!Object.hasOwn(LARGEST, name) || originalSize > LARGEST[name]) return false;
+        const isVoice = VOICE.test(name);
+        if (isVoice) spoken += originalSize;
+        if (isVoice ? spoken > VOICES_BYTES : !Object.hasOwn(LARGEST, name) || originalSize > LARGEST[name])
+          return false;
         // Each repeat would take as much memory again.
         if (seen.has(name)) throw new Error(`${name} is there twice`);
         seen.add(name);
@@ -80,6 +107,10 @@ export async function openPracticeFile(file: Blob): Promise<Project> {
     if (saved.version > VERSION) throw new EngineError('newer-practice');
     if (!(saved.version >= FIRST_VERSION)) throw new Error('Older version');
     details = readDetails(saved);
+    for (const { id } of details.takes ?? []) {
+      const voice = files[`voice/${id}.opus`] ?? files[`voice/${id}.wav`];
+      if (voice) voices[id] = voice.slice().buffer;
+    }
     // Songs from recordings always have both. Songs from sheet music have no original, and a backing only with a piano.
     for (const kind of ['original', 'backing'] as const) {
       const wav = files[`${kind}.wav`];
@@ -102,6 +133,7 @@ export async function openPracticeFile(file: Blob): Promise<Project> {
       id: crypto.randomUUID(),
       ...recordings,
       ...((compressed.original || compressed.backing) && { compressed }),
+      ...(Object.keys(voices).length > 0 && { voices }),
     }),
   );
 }

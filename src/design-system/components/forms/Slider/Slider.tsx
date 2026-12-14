@@ -12,6 +12,7 @@ interface SliderProps {
   onChange: (value: number) => void;
   /** What it is on, as named in Figma. */
   surface?: 'paper' | 'bar';
+  disabled?: boolean;
   className?: string;
 }
 
@@ -25,12 +26,14 @@ export function Slider({
   value,
   onChange,
   surface = 'paper',
+  disabled,
   className,
 }: SliderProps) {
   return (
     <input
       type="range"
       className={cx(styles.slider, surface === 'bar' && styles.bar, className)}
+      disabled={disabled}
       aria-label={label}
       aria-valuetext={valueText}
       min={min}

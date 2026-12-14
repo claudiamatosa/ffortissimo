@@ -6,6 +6,8 @@ import type { Score } from '@/core/score/types';
 interface ScoreVersion
   extends Pick<Score, 'notes' | 'rests' | 'signs' | 'tuplets'>,
     Partial<Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'>> {
+  /** The recordings whose notes are in this version. */
+  takes?: string[];
   /** How many changes led here from the generated score. */
   changes: number;
 }
@@ -17,6 +19,12 @@ export interface ScoreHistory {
   future: (ScoreVersion | null)[];
   /** Missing until something is written with the pencil. */
   pencil?: PencilHistory;
+}
+
+interface PageChange {
+  marks?: PencilMark[];
+  takes?: string[];
+  sameStep?: boolean;
 }
 
 /** Both, when measures take their pencil marks with them. */
@@ -40,7 +48,7 @@ export const changeCount = (history?: ScoreHistory) => history?.present?.changes
 
 export function applyHistory(generated: Score, history?: ScoreHistory): Score {
   if (!history?.present) return generated;
-  const { changes: _, notes, rests, signs, tuplets, ...page } = history.present;
+  const { changes: _, takes: _t, notes, rests, signs, tuplets, ...page } = history.present;
   return { ...generated, ...page, notes, rests, signs, tuplets };
 }
 
@@ -75,16 +83,32 @@ export const record = (history = NO_HISTORY, { notes, rests, signs, tuplets }: S
 
 /**
  * The same for a song that is written here, where measures, the time signature, the key and the tempo change too.
- * `marks` are the pencil marks, if they moved with the measures.
+ * `marks` are the pencil marks, if they moved with the measures, and `takes` the recordings, if there is another one.
+ * `sameStep` writes over the last change, such as the same recording in another rhythm.
  */
-export function recordPage(history = NO_HISTORY, score: Score, marks?: PencilMark[]): ScoreHistory {
+export function recordPage(
+  history = NO_HISTORY,
+  score: Score,
+  { marks, takes = history.present?.takes, sameStep }: PageChange = {},
+): ScoreHistory {
   const { notes, rests, signs, tuplets, measures, meters, key, bpm } = score;
   const changes = changeCount(history) + 1;
-  const next = { notes, rests, signs, ...(tuplets && { tuplets }), measures, meters, key, bpm, changes };
+  const next = {
+    notes,
+    rests,
+    signs,
+    ...(tuplets && { tuplets }),
+    measures,
+    meters,
+    key,
+    bpm,
+    ...(takes && { takes }),
+    changes,
+  };
   const { past, present, pencil } = history;
   // A slider gives many tempos on the way to one.
   const before = past.at(-1);
-  if (present && before && isOnlyTempo(before, present) && isOnlyTempo(present, next))
+  if (present && (sameStep || (before && isOnlyTempo(before, present) && isOnlyTempo(present, next))))
     return {
       ...history,
       present: { ...next, changes: present.changes },
@@ -95,6 +119,12 @@ export function recordPage(history = NO_HISTORY, score: Score, marks?: PencilMar
   const both = step(history, next, 'both');
   return { ...both, pencil: { ...both.pencil!, ...marksAfter(pencil, marks) } };
 }
+
+/** Every recording that some version still has, so that undo and redo can bring it back. */
+export const takesIn = (history?: ScoreHistory) =>
+  new Set(
+    [history?.present, ...(history?.past ?? []), ...(history?.future ?? [])].flatMap((version) => version?.takes ?? []),
+  );
 
 const isOnlyTempo = (a: ScoreVersion, b: ScoreVersion) =>
   a.bpm !== b.bpm &&

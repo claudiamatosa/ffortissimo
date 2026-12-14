@@ -1,0 +1,279 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { LEAD, MicrophoneError, type MicrophoneProblem, Recorder } from '@/core/audio/recorder';
+import { VOLUMES } from '@/core/audio/sound';
+import { encodeWav } from '@/core/audio/wav';
+import { isShortEnough } from '@/core/project/longest';
+import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
+import { notesIn } from '@/core/recording/notes';
+import { HEARD_PER_SECOND, PitchFinder } from '@/core/recording/pitch';
+import { hasOwnKey, type Take, type TakeStyle, writeTake } from '@/core/recording/take';
+import { barLength, barStart, clickLength, measureAt, meterAt, totalLength } from '@/core/score/bars';
+import { addMeasure } from '@/core/score/edit';
+import { endOf } from '@/core/score/items';
+import { toMusicXml } from '@/core/score/musicxml';
+import { TICKS_PER_QUARTER } from '@/core/score/ticks';
+import type { Score, SungNote } from '@/core/score/types';
+import { useT } from '@/i18n/useT';
+
+/** How often the page follows the recording, in milliseconds. */
+const FOLLOW_EVERY = 50;
+/** How often the notes are looked for again, in seconds: drawing them takes a moment. */
+const WRITE_EVERY = 1;
+/** A first note can begin a little before the beat, in seconds. Anything earlier is breath or a click. */
+const EARLY = 0.2;
+const SHORTEST_NOTE = 0.09;
+/** Set once someone has read where the sound goes. */
+const EXPLAINED = 'microphone-explained';
+
+const wasExplained = () => {
+  try {
+    return localStorage.getItem(EXPLAINED) !== null;
+  } catch {
+    return false;
+  }
+};
+
+const canGrow = (score: Score) => isShortEnough({ ...score, measures: score.measures + 1 });
+
+/** The score with measures up to a place, as far as that is possible. */
+function grow(score: Score, until: number) {
+  let next = score;
+  while (totalLength(next) <= until && canGrow(next)) next = addMeasure(next).score;
+  return next;
+}
+
+/** The measure after the last note. */
+const nextMeasure = (score: Score) => {
+  const last = score.notes.at(-1);
+  return last ? measureAt(score, endOf(last) - 1) + 1 : 0;
+};
+
+/** One measure of clicks at a place in the score. */
+function clicksAt(score: Score, measure: number) {
+  const meter = meterAt(score, measure);
+  const seconds = (ticks: number) => (ticks * 60) / (TICKS_PER_QUARTER * score.bpm);
+  const [bar, beat] = [barLength(meter), clickLength(meter)];
+  const clicks = Array.from({ length: Math.ceil(bar / beat) }, (_, i) => ({
+    time: seconds(i * beat),
+    strong: i === 0,
+  }));
+  return { measure: { seconds: seconds(bar), clicks }, beat: seconds(beat) };
+}
+
+/** Whether the score is still as a recording left it. */
+const isSame = (a: Score, b: Score) =>
+  a.notes === b.notes && a.key === b.key && a.bpm === b.bpm && a.measures === b.measures && a.meters === b.meters;
+
+interface Session {
+  recorder: Recorder;
+  finder?: PitchFinder;
+  /** Where in the score it begins, in ticks. */
+  start: number;
+  bpm: number;
+  beat: number;
+  /** When the notes were last looked for, in seconds. */
+  lookedAt: number;
+}
+
+/** What was heard, in seconds from the first beat. */
+function notesOf({ recorder, finder }: Session, score: Score): SungNote[] {
+  if (!finder) return [];
+  const { soundFrom } = recorder;
+  const skip = Math.max(0, Math.ceil((-EARLY - soundFrom) * HEARD_PER_SECOND));
+  const from = soundFrom + skip / HEARD_PER_SECOND;
+  return notesIn(finder.heard.slice(skip), hasOwnKey(score) ? score.key : undefined)
+    .map((n) => ({ ...n, start: Math.max(0, n.start + from), end: n.end + from }))
+    .filter((n) => n.end - n.start >= SHORTEST_NOTE);
+}
+
+type Phase = 'off' | 'explaining' | 'asking' | 'counting' | 'recording';
+
+interface Written {
+  take: Take;
+  /** The score before it, to write it again in another rhythm. */
+  before: Score;
+  after: Score;
+  style: TakeStyle;
+  hasSound: boolean;
+}
+
+interface RecordingOptions {
+  /** Where it begins: the chosen measure, or else after the last note. */
+  measure?: number;
+  /** Before the microphone opens. Nothing may play then. */
+  onStart: () => void;
+}
+
+/** Records into the open song. The notes appear while someone sings, and are written once it stops. */
+export function useRecording({ measure, onStart }: RecordingOptions) {
+  const t = useT();
+  const { addTake, deleteVoice } = useProjectStore();
+  const { project, score } = useOpenProject();
+  const [phase, setPhase] = useState<Phase>('off');
+  const [left, setLeft] = useState(0);
+  /** Where in the score the recording is, in ticks. */
+  const [at, setAt] = useState(0);
+  const [heard, setHeard] = useState<Pick<Take, 'start' | 'bpm' | 'notes'>>();
+  const [problem, setProblem] = useState<MicrophoneProblem | 'nothing'>();
+  const [written, setWritten] = useState<Written>();
+  const session = useRef<Session>(undefined);
+  /** Counts requests for the microphone, as one can be answered after it was cancelled. */
+  const request = useRef(0);
+
+  const { fingers = true, strings = true } = project.settings;
+  const preview = useMemo(() => {
+    if (!heard) return undefined;
+    // In the key the page has, which would otherwise change with every few notes.
+    return grow(writeTake(score, heard, 'easy', canGrow, score.key).score, at);
+  }, [score, heard, at]);
+  const measures = preview?.measures;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: drawing takes a moment, so only for new notes or measures.
+  const drawn = useMemo(
+    () =>
+      preview && {
+        score: preview,
+        musicXml: toMusicXml(preview, project.title, t('score.part'), { fingers, strings, letters: true }),
+      },
+    [score, heard, measures],
+  );
+
+  const end = () => {
+    request.current++;
+    session.current?.recorder.close();
+    session.current = undefined;
+    setPhase('off');
+    setHeard(undefined);
+  };
+
+  const stop = () => {
+    const now = session.current;
+    if (!now || now.recorder.position < 0) return end();
+    const notes = notesOf(now, score);
+    const { sound, sampleRate } = now.recorder.stop();
+    end();
+    if (!notes.length) return setProblem('nothing');
+    const take: Take = { id: crypto.randomUUID(), start: now.start, bpm: now.bpm, lead: LEAD, notes };
+    const after = writeTake(score, take, 'easy', canGrow).score;
+    addTake(after, take, encodeWav(sound, undefined, sampleRate));
+    setWritten({ take, before: score, after, style: 'easy', hasSound: true });
+  };
+
+  const follow = () => {
+    const now = session.current;
+    if (!now) return;
+    const { position } = now.recorder;
+    if (position < 0) return setLeft(Math.ceil(-position / now.beat));
+    const place = now.start + (position * now.bpm * TICKS_PER_QUARTER) / 60;
+    // The song is as long as it can be.
+    if (totalLength(grow(preview ?? score, place)) <= place) return stop();
+    setPhase('recording');
+    setAt(place);
+    if (position - now.lookedAt < WRITE_EVERY) return;
+    now.lookedAt = position;
+    setHeard({ start: now.start, bpm: now.bpm, notes: notesOf(now, score) });
+  };
+
+  // The timer and the microphone last longer than what they were started with.
+  const latest = useRef({ stop, follow });
+  useEffect(() => {
+    latest.current = { stop, follow };
+  });
+  const isListening = phase === 'counting' || phase === 'recording';
+  useEffect(() => {
+    if (!isListening) return;
+    const timer = setInterval(() => latest.current.follow(), FOLLOW_EVERY);
+    return () => clearInterval(timer);
+  }, [isListening]);
+  // What was recorded is written when someone goes to another page.
+  useEffect(
+    () => () => {
+      request.current++;
+      if (session.current) latest.current.stop();
+    },
+    [],
+  );
+
+  const open = async () => {
+    onStart();
+    setProblem(undefined);
+    setWritten(undefined);
+    setPhase('asking');
+    const id = ++request.current;
+    const first = measure ?? nextMeasure(score);
+    const clicks = clicksAt(score, first);
+    const volume = (project.settings.volumes?.metronome ?? VOLUMES.metronome) / 100;
+    try {
+      const recorder = await Recorder.start({
+        measure: clicks.measure,
+        volume,
+        onSound: (piece, sampleRate) => {
+          const now = session.current;
+          if (!now) return;
+          now.finder ??= new PitchFinder(sampleRate);
+          now.finder.add(piece);
+        },
+        onEnd: () => latest.current.stop(),
+      });
+      if (id !== request.current) return recorder.close();
+      const start = barStart(score, first);
+      session.current = { recorder, start, bpm: score.bpm, beat: clicks.beat, lookedAt: 0 };
+      setLeft(clicks.measure.clicks.length);
+      setAt(start);
+      setHeard({ start, bpm: score.bpm, notes: [] });
+      setPhase('counting');
+    } catch (error) {
+      if (id !== request.current) return;
+      setPhase('off');
+      setProblem(error instanceof MicrophoneError ? error.problem : 'failed');
+    }
+  };
+
+  return {
+    phase,
+    isOn: phase === 'asking' || isListening,
+    /** Beats until it starts. */
+    left: phase === 'counting' ? left : undefined,
+    at,
+    /** Counted from 1. */
+    measure: preview ? measureAt(preview, at) + 1 : undefined,
+    /** The page with what was heard so far. */
+    preview: isListening ? drawn : undefined,
+    problem,
+    start: () => {
+      if (phase !== 'off') return;
+      if (wasExplained()) void open();
+      else setPhase('explaining');
+    },
+    explained: () => {
+      try {
+        localStorage.setItem(EXPLAINED, '1');
+      } catch {
+        // It is shown again next time.
+      }
+      void open();
+    },
+    stop,
+    dismiss: () => {
+      setPhase('off');
+      setProblem(undefined);
+    },
+    /** The last recording, for as long as nothing else has changed. */
+    written: written &&
+      isSame(written.after, score) && {
+        count: written.after.notes.filter((n) => !written.before.notes.includes(n)).length,
+        style: written.style,
+        hasSound: written.hasSound,
+        changeStyle: (style: TakeStyle) => {
+          const after = writeTake(written.before, written.take, style, canGrow).score;
+          addTake(after, written.take);
+          setWritten({ ...written, after, style });
+        },
+        deleteSound: () => {
+          deleteVoice(written.take.id);
+          setWritten({ ...written, hasSound: false });
+        },
+      },
+  };
+}
+
+export type Recording = ReturnType<typeof useRecording>;

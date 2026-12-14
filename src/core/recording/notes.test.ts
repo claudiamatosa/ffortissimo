@@ -94,3 +94,10 @@ test('finds nothing in silence or noise', () => {
   });
   expect(notesIn(listen(noise)).length).toBeLessThan(3);
 });
+
+test('leaves out a squeak far from the notes around it, and keeps short notes near them', () => {
+  const squeak = [...steady(69, 50), ...steady(80, 12), ...steady(67, 50)];
+  expect(notesIn(squeak).map((n) => n.midi)).toEqual([69, 67]);
+  const turn = [...steady(69, 50), ...steady(72, 12), ...steady(67, 50)];
+  expect(notesIn(turn).map((n) => n.midi)).toEqual([69, 72, 67]);
+});

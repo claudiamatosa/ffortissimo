@@ -24,6 +24,8 @@ export function renderInApp(ui: ReactNode, { path = '/', ...state }: { path?: st
     deleteSong: vi.fn<ProjectStore['deleteSong']>(),
     changeSettings: vi.fn<ProjectStore['changeSettings']>(),
     changeScore: vi.fn<ProjectStore['changeScore']>(),
+    addTake: vi.fn<ProjectStore['addTake']>(),
+    deleteVoice: vi.fn<ProjectStore['deleteVoice']>(),
     changeMarks: vi.fn<ProjectStore['changeMarks']>(),
     undo: vi.fn<ProjectStore['undo']>(),
     redo: vi.fn<ProjectStore['redo']>(),

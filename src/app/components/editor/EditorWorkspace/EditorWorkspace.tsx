@@ -3,8 +3,11 @@ import { AddPanel } from '@/app/components/editor/AddPanel/AddPanel';
 import { ChangesPanel } from '@/app/components/editor/ChangesPanel/ChangesPanel';
 import { EditableScore } from '@/app/components/editor/EditableScore/EditableScore';
 import { EditorMessage } from '@/app/components/editor/EditorMessage/EditorMessage';
+import { MicrophoneDialog } from '@/app/components/editor/MicrophoneDialog/MicrophoneDialog';
+import { RecordingMessage } from '@/app/components/editor/RecordingMessage/RecordingMessage';
 import { SelectedPanel } from '@/app/components/editor/SelectedPanel/SelectedPanel';
 import { usePanels } from '@/app/components/editor/usePanels';
+import { useRecording } from '@/app/components/editor/useRecording';
 import { useScoreEditor } from '@/app/components/editor/useScoreEditor';
 import { ZoomChoice } from '@/app/components/editor/ZoomChoice/ZoomChoice';
 import { SongShell } from '@/app/components/layout/SongShell/SongShell';
@@ -19,6 +22,8 @@ import { usePencil } from '@/app/hooks/usePencil';
 import { useScorePlayback } from '@/app/hooks/useScorePlayback';
 import { useShortcuts } from '@/app/hooks/useShortcuts';
 import { useOpenProject } from '@/core/project/projectStore';
+import { measureAt } from '@/core/score/bars';
+import { RecordButton } from '@/design-system/components/actions/RecordButton/RecordButton';
 import { useT } from '@/i18n/useT';
 
 /** How far playback can be from the selected note and still be at it, in ticks. */
@@ -53,8 +58,30 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
   }, [start, editor.choices]);
   const isAtSelected = !playing && start !== undefined && Math.abs(written - start) < AT_NOTE;
 
+  const recording = useRecording({
+    measure: start === undefined ? undefined : measureAt(score, start),
+    onStart: () => {
+      if (playing) playback.toggle();
+      editor.stopAdding();
+      editor.select(undefined);
+    },
+  });
+  const { isOn: isRecording } = recording;
+  const record = isRecording ? recording.stop : recording.start;
+
   // The keys for notes are handled by the score. Space there adds a note while adding, and plays otherwise.
-  useShortcuts({ ' ': playback.toggle, p: pencil.toggle });
+  useShortcuts({
+    ...(!isRecording && { ' ': playback.toggle, p: pencil.toggle }),
+    ...(composing && { r: record }),
+  });
+
+  const recordingText = () => {
+    if (recording.phase === 'asking') return { title: t('record.asking'), detail: t('record.askingHint') };
+    const { measure = 1 } = recording;
+    return recording.phase === 'counting'
+      ? { title: t('record.countIn'), detail: t('record.from', { measure }) }
+      : { title: t('record.now'), detail: t('record.at', { measure }) };
+  };
 
   return (
     <SongShell
@@ -62,24 +89,38 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
       onUndo={editor.undo}
       onRedo={editor.redo}
       shortcuts={[
-        { keys: t('shortcuts.spaceKey'), does: t('shortcuts.play') },
-        ...(editor.draft
-          ? [
-              { keys: t('shortcuts.letterKeys'), does: t('shortcuts.letters') },
-              { keys: '0', does: t('shortcuts.rest') },
-              { keys: t('shortcuts.lengthKeys'), does: t('shortcuts.length') },
-            ]
-          : [
-              { keys: t('shortcuts.upDownKeys'), does: t('shortcuts.pitch') },
-              { keys: t('shortcuts.stringKeys'), does: t('shortcuts.string') },
-              { keys: t('shortcuts.deleteKey'), does: t('shortcuts.delete') },
-              { keys: 'P', does: t('shortcuts.pencil') },
-            ]),
+        ...(isRecording ? [] : [{ keys: t('shortcuts.spaceKey'), does: t('shortcuts.play') }]),
+        ...(composing ? [{ keys: 'R', does: t('shortcuts.record') }] : []),
+        ...(isRecording
+          ? []
+          : editor.draft
+            ? [
+                { keys: t('shortcuts.letterKeys'), does: t('shortcuts.letters') },
+                { keys: '0', does: t('shortcuts.rest') },
+                { keys: t('shortcuts.lengthKeys'), does: t('shortcuts.length') },
+              ]
+            : [
+                { keys: t('shortcuts.upDownKeys'), does: t('shortcuts.pitch') },
+                { keys: t('shortcuts.stringKeys'), does: t('shortcuts.string') },
+                { keys: t('shortcuts.deleteKey'), does: t('shortcuts.delete') },
+                { keys: 'P', does: t('shortcuts.pencil') },
+              ]),
       ]}
       bar={
         <PlaybackBar
           playback={playback}
           place={place}
+          record={
+            composing && (
+              <RecordButton
+                recording={isRecording}
+                count={recording.left}
+                aria-label={t(isRecording ? 'record.stop' : 'record.start')}
+                onClick={record}
+              />
+            )
+          }
+          recording={isRecording ? recordingText() : undefined}
           from={isAtSelected ? t(editor.note ? 'edit.fromNote' : 'edit.fromRest') : undefined}
         >
           <SpeedPanel composing={composing} />
@@ -88,7 +129,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
         </PlaybackBar>
       }
     >
-      <AddPanel editor={editor} panel={panels.add} />
+      <AddPanel editor={editor} panel={{ ...panels.add, inert: isRecording }} />
       <ScoreSheet
         label={label}
         title={project.title}
@@ -108,12 +149,19 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
           </>
         }
         writing={pencil.on}
-        footer={<EditorMessage editor={editor} />}
+        footer={
+          recording.problem || recording.written ? (
+            <RecordingMessage recording={recording} onUndo={editor.undo} />
+          ) : (
+            <EditorMessage editor={editor} />
+          )
+        }
       >
         <EditableScore
           editor={editor}
           zoom={zoom}
-          playing={playing ? written : undefined}
+          playing={playing ? written : recording.preview && recording.at}
+          preview={recording.preview}
           beatMarker={project.settings.beatMarker}
           marked={marked}
           onSection={repeat.changeSection}
@@ -121,7 +169,10 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
           focused={composing}
         />
       </ScoreSheet>
-      <SelectedPanel editor={editor} panel={panels.selected} />
+      <SelectedPanel editor={editor} panel={{ ...panels.selected, inert: isRecording }} />
+      {recording.phase === 'explaining' && (
+        <MicrophoneDialog onConfirm={recording.explained} onCancel={recording.dismiss} />
+      )}
     </SongShell>
   );
 }

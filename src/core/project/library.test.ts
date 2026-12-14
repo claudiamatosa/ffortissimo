@@ -7,6 +7,7 @@ import { remove } from '@/core/score/edit';
 import { sampleOpen, sampleProject, sheetProject } from '@/test/projects';
 import { record } from './history';
 import { browserLibrary } from './library';
+import { newSong } from './newSong';
 
 vi.mock('@/core/audio/opus', async (original) => ({ ...(await original()), decodeSound: vi.fn() }));
 beforeEach(() => {
@@ -316,4 +317,50 @@ test('remembers when a song was added, and its last copy', async () => {
   await library.copied('gone');
   clock.mockRestore();
   expect(await library.list()).toHaveLength(1);
+});
+
+describe('voices', () => {
+  const take = (id: string) => ({ id, start: 0, bpm: 84, lead: 0.5, notes: [] });
+  const song = (takes: string[], voices: Record<string, ArrayBuffer> = {}) => ({
+    ...newSong('New song'),
+    id: 'a',
+    takes: takes.map(take),
+    voices,
+  });
+  const bytes = async () => (await browserLibrary().list())[0].bytes;
+
+  test('are kept beside the song, and only read when they are needed', async () => {
+    const library = browserLibrary();
+    await library.save(song(['one'], { one: new ArrayBuffer(10) }));
+    await library.save(song(['one', 'two'], { two: new ArrayBuffer(20) }));
+    expect(Object.entries(await library.voices('a')).map(([id, voice]) => [id, voice.byteLength])).toEqual([
+      ['one', 10],
+      ['two', 20],
+    ]);
+    expect(await bytes()).toBe(30);
+    const opened = (await library.open('a'))!;
+    expect(opened.takes).toHaveLength(2);
+    expect(opened.voices).toBeUndefined();
+    // Saving it again, as after a change, loses none.
+    await library.save(opened);
+    expect(Object.keys(await library.voices('a'))).toHaveLength(2);
+  });
+
+  test('take the place of a larger file, and go with their recording', async () => {
+    const library = browserLibrary();
+    await library.save(song(['one', 'two'], { one: new ArrayBuffer(100), two: new ArrayBuffer(20) }));
+    await library.save(song(['one'], { one: new ArrayBuffer(10) }));
+    expect((await library.voices('a')).one.byteLength).toBe(10);
+    expect(Object.keys(await library.voices('a'))).toEqual(['one']);
+    expect(await bytes()).toBe(10);
+  });
+
+  test('are deleted with the song, and never those of another', async () => {
+    const library = browserLibrary();
+    await library.save(song(['one'], { one: new ArrayBuffer(10) }));
+    await library.save({ ...song(['one'], { one: new ArrayBuffer(30) }), id: 'ab' });
+    await library.remove('a');
+    expect(await library.voices('a')).toEqual({});
+    expect((await library.voices('ab')).one.byteLength).toBe(30);
+  });
 });

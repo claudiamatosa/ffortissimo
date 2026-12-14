@@ -1,0 +1,5 @@
+/* Each on one line, so that the message keeps its height. */
+.style {
+  flex: none;
+  white-space: nowrap;
+}

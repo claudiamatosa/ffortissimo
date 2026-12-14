@@ -1,5 +1,6 @@
 import { LONGEST_SAVED, MAX_SECONDS } from '@/core/audio/decode';
 import { BRIGHTEST, VOLUMES, type Volumes, WARMEST } from '@/core/audio/sound';
+import type { Take } from '@/core/recording/take';
 import { barFinder, totalLength } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import type { Offset, PencilColour, PencilMark, TimedPoint } from '@/core/score/marks';
@@ -32,6 +33,7 @@ const MOST_NOTES = 20_000;
 const MOST_MEASURES = 3000;
 const MOST_STEPS = 1000;
 const MOST_MARKS = 5000;
+const MOST_TAKES = 1000;
 const MOST_LINES = 500;
 const MOST_POINTS = 2000;
 /** Further from a note than any page is wide, in staff line gaps. */
@@ -135,6 +137,7 @@ export function readDetails(value: unknown): Details {
     },
     ...(sheet && { sheet }),
     ...(isWritten && { written: true }),
+    ...(isWritten && song.takes !== undefined && { takes: readTakes(song.takes) }),
     ...readEdits(song.edits, (difficulty) => {
       const score = sheet ?? makeScore(melody, grid, difficulty);
       check(score.measures <= MOST_MEASURES, 'measures');
@@ -284,7 +287,9 @@ function readHistory(value: unknown, { isWritten, ...first }: Bars): ScoreHistor
 }
 
 /** What only songs written here can change. */
-function readPage(page: Record<string, unknown>): Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'> {
+function readPage(
+  page: Record<string, unknown>,
+): Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'> & { takes?: string[] } {
   const measures = whole(page.measures, 1, MOST_MEASURES);
   const own = {
     measures,
@@ -293,7 +298,29 @@ function readPage(page: Record<string, unknown>): Pick<Score, 'measures' | 'mete
     bpm: number(page.bpm, 1, 6000),
   };
   check(isShortEnough(own), 'length');
-  return own;
+  return { ...own, ...(page.takes !== undefined && { takes: list(page.takes, MOST_TAKES, takeId) }) };
+}
+
+/** Also the name of a file, so nothing but letters, numbers and dashes. */
+export const TAKE_ID = /^[\w-]{1,40}$/;
+const takeId = (id: unknown) => {
+  check(typeof id === 'string' && TAKE_ID.test(id), 'name of a recording');
+  return id;
+};
+
+function readTakes(value: unknown): Take[] {
+  const takes = list(value, MOST_TAKES, (item) => {
+    const take = record(item);
+    return {
+      id: takeId(take.id),
+      start: whole(take.start, 0, 1e9),
+      bpm: number(take.bpm, 1, 6000),
+      lead: number(take.lead, 0, MAX_SECONDS),
+      notes: list(take.notes, MOST_NOTES, readSungNote),
+    };
+  });
+  check(new Set(takes.map((t) => t.id)).size === takes.length, 'two recordings with one name');
+  return takes;
 }
 
 /** What was written with the pencil. Versions may only list marks that are there. */

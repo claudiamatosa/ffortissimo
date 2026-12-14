@@ -15,6 +15,7 @@ import {
   redo,
   reset,
   type ScoreHistory,
+  takesIn,
   undo,
 } from './history';
 
@@ -166,7 +167,7 @@ test('keeps measures, key, time signature and tempo with each version', () => {
 
 test('undoes measures together with the pencil marks that moved', () => {
   const noted = write(recordPage(undefined, one), 'a');
-  const moved = recordPage(noted, { ...one, measures: 9 }, [mark('a later')]);
+  const moved = recordPage(noted, { ...one, measures: 9 }, { marks: [mark('a later')] });
   expect(written(moved)).toEqual(['a later']);
   const back = undo(moved);
   expect([written(back), applyHistory(generated, back).measures]).toEqual([['a'], generated.measures]);
@@ -183,4 +184,23 @@ test('counts a slide from one tempo to another as one change', () => {
   history = recordPage(history, { ...applyHistory(generated, history), notes: two.notes });
   history = recordPage(history, { ...applyHistory(generated, history), bpm: 90 });
   expect(changeCount(history)).toBe(4);
+});
+
+test('keeps recordings for as long as a version has them', () => {
+  const first = recordPage(undefined, one, { takes: ['a'] });
+  const edited = recordPage(first, two);
+  expect(edited.present!.takes).toEqual(['a']);
+  const back = undo(undo(edited));
+  expect([...takesIn(back)]).toEqual(['a']);
+  expect(applyHistory(generated, first)).not.toHaveProperty('takes');
+  // Something else instead, so that it can't come back.
+  expect(takesIn(recordPage(back, two)).size).toBe(0);
+  expect(takesIn(undefined).size).toBe(0);
+});
+
+test('writes over the last change when it is the same step', () => {
+  const first = recordPage(undefined, one, { takes: ['a'] });
+  const again = recordPage(first, two, { sameStep: true });
+  expect([changeCount(again), again.past.length, again.present!.takes]).toEqual([1, 1, ['a']]);
+  expect(applyHistory(generated, undo(again))).toBe(generated);
 });

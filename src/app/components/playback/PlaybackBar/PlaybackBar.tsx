@@ -15,12 +15,16 @@ interface PlaybackBarProps {
   from?: string;
   /** Only the play button and the position, to leave room for the music on the full screen. */
   small?: boolean;
+  /** Before play, in a song that can be recorded into. */
+  record?: ReactNode;
+  /** While recording, in place of where the music is. Nothing plays then. */
+  recording?: { title: string; detail: string };
   /** The settings: speed, repeat and sound. */
   children?: ReactNode;
 }
 
 /** Plays the song, and shows where it is. The same in every mode. */
-export function PlaybackBar({ playback, place, from, small, children }: PlaybackBarProps) {
+export function PlaybackBar({ playback, place, from, small, record, recording, children }: PlaybackBarProps) {
   const t = useT();
   const { position, duration, speed, playing, toggle, seek } = playback;
   return (
@@ -34,29 +38,39 @@ export function PlaybackBar({ playback, place, from, small, children }: Playback
         max={duration}
         step={0.1}
         value={position}
+        disabled={Boolean(recording)}
         onChange={seek}
       />
+      {!small && record}
       <PlayButton
         surface={small ? 'backing' : 'score'}
         playing={playing}
+        disabled={Boolean(recording)}
         onClick={toggle}
         aria-label={t(playing ? 'action.pause' : 'action.play')}
       />
       {!small && (
         <>
-          <p className={styles.place}>
-            {from && <strong>{from}</strong>}
-            {from ? (
-              <span data-testid="measure">{place}</span>
-            ) : (
-              <>
-                <strong data-testid="measure">{place}</strong>
-                <span data-testid="playback-time">
-                  {t('practice.time', { time: formatTime(position / speed), all: formatTime(duration / speed) })}
-                </span>
-              </>
-            )}
-          </p>
+          {recording ? (
+            <p className={styles.place}>
+              <strong role="status">{recording.title}</strong>
+              <span>{recording.detail}</span>
+            </p>
+          ) : (
+            <p className={styles.place}>
+              {from && <strong>{from}</strong>}
+              {from ? (
+                <span data-testid="measure">{place}</span>
+              ) : (
+                <>
+                  <strong data-testid="measure">{place}</strong>
+                  <span data-testid="playback-time">
+                    {t('practice.time', { time: formatTime(position / speed), all: formatTime(duration / speed) })}
+                  </span>
+                </>
+              )}
+            </p>
+          )}
           <div className={styles.settings}>{children}</div>
         </>
       )}

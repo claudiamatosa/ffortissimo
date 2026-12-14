@@ -15,6 +15,7 @@ import {
   toSongs,
   withSong,
 } from './helpers';
+import { singInto } from './microphone';
 import { expect, type Page, test } from './test';
 
 /** Off by default in axe, even when asked for WCAG's highest level. */
@@ -173,6 +174,25 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     if (test.info().project.name === 'phone') return screens['no songs'](page);
     await newSong(page);
     await page.keyboard.type('cde');
+  },
+  'before recording': async (page) => {
+    if (test.info().project.name === 'phone') return screens['no songs'](page);
+    await newSong(page);
+    await page.getByRole('button', { name: 'Record', exact: true }).click();
+  },
+  recording: async (page) => {
+    if (test.info().project.name === 'phone') return screens['no songs'](page);
+    await singInto(page, [62, 64, 66, 67]);
+    await screens['before recording'](page);
+    await page.getByRole('button', { name: 'Use the microphone' }).click();
+    await page.getByText('Recording', { exact: true }).waitFor();
+  },
+  'after recording': async (page) => {
+    if (test.info().project.name === 'phone') return screens['no songs'](page);
+    await screens.recording(page);
+    await page.getByText('Measure 2', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Stop recording' }).click();
+    await page.getByText('4 notes written.').waitFor();
   },
   'choosing a key': async (page) => {
     if (test.info().project.name === 'phone') return screens['no songs'](page);
