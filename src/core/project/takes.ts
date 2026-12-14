@@ -2,20 +2,13 @@ import { canCompress, compress, decodeSound, isCompressed } from '@/core/audio/o
 import { atRate } from '@/core/audio/recorder';
 import { SAMPLE_RATE } from '@/core/audio/types';
 import { rateOf } from '@/core/audio/wav';
+import { pieceOf, type VoicePiece, withinScore, withPiece } from '@/core/recording/pieces';
 import type { Take } from '@/core/recording/take';
-import { measureAt } from '@/core/score/bars';
-import { TICKS_PER_QUARTER } from '@/core/score/ticks';
 import type { Score } from '@/core/score/types';
 import { outdated } from './copy';
-import { recordPage, takesIn } from './history';
+import { recordPage, type ScoreHistory, takesIn } from './history';
 import { withOwnTime } from './newSong';
 import type { Project } from './types';
-
-/** The measures a recording is in. */
-function measuresOf(score: Score, { start, bpm, notes }: Take) {
-  const end = start + ((notes.at(-1)?.end ?? 0) * bpm * TICKS_PER_QUARTER) / 60;
-  return { first: measureAt(score, start), last: measureAt(score, Math.max(start, end - 1)) };
-}
 
 /** Only the recordings that some version of the score still has, and their sounds. */
 export function withOwnTakes(song: Project): Project {
@@ -27,18 +20,12 @@ export function withOwnTakes(song: Project): Project {
   return { ...song, takes, voices };
 }
 
-/** Writes a recording into a song. Those whose measures it fills are no longer part of the score. */
+/** Writes a recording into a song. It takes the place of what was recorded in its measures. */
 export function withTake(song: Project, score: Score, take: Take, sound?: ArrayBuffer): Project {
   const { difficulty } = song.settings;
   const history = song.edits?.[difficulty];
-  const { first, last } = measuresOf(score, take);
-  const others = (history?.present?.takes ?? []).filter((id) => {
-    const other = song.takes?.find((t) => t.id === id);
-    if (!other || id === take.id) return false;
-    const at = measuresOf(score, other);
-    return at.first < first || at.last > last;
-  });
-  const next = recordPage(history, score, { takes: [...others, take.id], sameStep: !sound });
+  const pieces = withPiece(history?.present?.pieces ?? [], pieceOf(score, take));
+  const next = recordPage(history, score, { pieces, sameStep: !sound });
   return outdated(
     withOwnTakes(
       withOwnTime({
@@ -76,4 +63,29 @@ export async function compressVoice(sound: ArrayBuffer): Promise<ArrayBuffer | u
   const voice = await readVoice(sound);
   const file = await compress({ left: voice, right: voice }, new AbortController().signal);
   return file && file.byteLength < sound.byteLength ? file : undefined;
+}
+
+/** Songs from the day recording was made say which recordings a version has, and not where. */
+export function withPieces(song: Project): Project {
+  const { takes = [], sheet, edits } = song;
+  if (!takes.length || !sheet || !edits) return song;
+  const placed = <T extends ScoreHistory['present']>(version: T): T => {
+    const { takes: names, ...rest } = (version ?? {}) as { takes?: string[] } & NonNullable<ScoreHistory['present']>;
+    if (!names) return version;
+    const score = { ...sheet, ...rest };
+    const pieces = names
+      .flatMap((name) => takes.find((take) => take.id === name) ?? [])
+      .reduce<VoicePiece[]>((all, take) => withPiece(all, pieceOf(score, take)), []);
+    return { ...rest, pieces: withinScore(pieces, score) } as T;
+  };
+  const all = Object.entries(edits).map(([level, history]) => [
+    level,
+    {
+      ...history,
+      past: history.past.map(placed),
+      present: placed(history.present),
+      future: history.future.map(placed),
+    },
+  ]);
+  return { ...song, edits: Object.fromEntries(all) };
 }

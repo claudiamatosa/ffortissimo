@@ -1,5 +1,6 @@
 import { LONGEST_SAVED, MAX_SECONDS } from '@/core/audio/decode';
 import { BRIGHTEST, VOLUMES, type Volumes, WARMEST } from '@/core/audio/sound';
+import type { VoicePiece } from '@/core/recording/pieces';
 import type { Take } from '@/core/recording/take';
 import { barFinder, totalLength } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
@@ -33,6 +34,7 @@ const MOST_NOTES = 20_000;
 const MOST_MEASURES = 3000;
 const MOST_STEPS = 1000;
 const MOST_MARKS = 5000;
+const MOST_PIECES = 5000;
 export const MOST_TAKES = 1000;
 const MOST_LINES = 500;
 const MOST_POINTS = 2000;
@@ -132,6 +134,8 @@ export function readDetails(value: unknown): Details {
       ...(settings.strings !== undefined && { strings: settings.strings === true }),
       ...(settings.pencil !== undefined && { pencil: settings.pencil === true }),
       ...(settings.hearNotes !== undefined && { hearNotes: settings.hearNotes === true }),
+      ...(settings.voice !== undefined && { voice: settings.voice === true }),
+      ...(settings.voiceLine !== undefined && { voiceLine: settings.voiceLine === true }),
       ...(settings.volumes !== undefined && { volumes: readVolumes(settings.volumes) }),
       ...(settings.tone !== undefined && { tone: whole(settings.tone, WARMEST, BRIGHTEST) }),
     },
@@ -287,9 +291,21 @@ function readHistory(value: unknown, { isWritten, ...first }: Bars): ScoreHistor
 }
 
 /** What only songs written here can change. */
+/** In order and one after another, so that working out the sound never takes longer than the song. */
+function readPieces(value: unknown, total: number): VoicePiece[] {
+  let end = 0;
+  return list(value, MOST_PIECES, (item) => {
+    const piece = record(item);
+    const at = whole(piece.at, end, total - 1);
+    const length = whole(piece.length, 1, total - at);
+    end = at + length;
+    return { take: takeId(piece.take), at, from: whole(piece.from, 0, 1e9), length };
+  });
+}
+
 function readPage(
   page: Record<string, unknown>,
-): Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'> & { takes?: string[] } {
+): Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'> & { pieces?: VoicePiece[] } {
   const measures = whole(page.measures, 1, MOST_MEASURES);
   const own = {
     measures,
@@ -298,7 +314,7 @@ function readPage(
     bpm: number(page.bpm, 1, 6000),
   };
   check(isShortEnough(own), 'length');
-  return { ...own, ...(page.takes !== undefined && { takes: list(page.takes, MOST_TAKES, takeId) }) };
+  return { ...own, ...(page.pieces !== undefined && { pieces: readPieces(page.pieces, totalLength(own)) }) };
 }
 
 /** Also the name of a file, so nothing but letters, numbers and dashes. */

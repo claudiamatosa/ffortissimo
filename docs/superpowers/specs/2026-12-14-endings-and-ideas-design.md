@@ -2,7 +2,7 @@
 
 **Goal:** hear and see what was sung together with the notes, try several endings without losing any, and keep tunes that have no place in the song yet.
 
-**Status:** waiting for approval. This is part 3 of Compose (`2026-12-14-compose-design.md`).
+**Status:** approved on 2026-12-14. Step 1 is built. This is part 3 of Compose (`2026-12-14-compose-design.md`).
 
 **Not included:** a second violin, mute and solo, and "Into" and "Hear while you sing" (part 4), the voice in Practice, Arrange and audio exports, and songs that came from a recording or a file.
 
@@ -12,7 +12,7 @@ It is built in four steps, and each one is useful without the ones after it.
 
 - **Your voice** is a new sound on the bar, with a volume of its own. It plays in time with the violin and the clicks, so both can be compared or either one turned off.
 - It is heard from the start in Compose, at a lower volume than the violin.
-- **The voice is a pale raspberry line over the staff**, as on F2. Its height is the exact pitch, so slides and flat notes can be seen next to the notes that were written. A switch, "Your voice", hides it.
+- **The voice is a pale raspberry line over the staff**, as on F2. Its height is the exact pitch, so slides and flat notes can be seen next to the notes that were written. A switch, "Your voice", hides it. Both switches and the volume are in the Sound panel.
 - At another speed, the voice is stretched and keeps its pitch, as recordings are now. The same happens when the tempo is changed after recording.
 - The voice stays where it was sung. Moving a note doesn't move it, but adding or removing a measure before it does.
 - The voice follows repeats and jumps in the score.
@@ -60,7 +60,7 @@ Trying, choosing, keeping and deleting an ending, and putting an idea into the s
 - The voice becomes another track of the player. It is placed by `performance.ts`, like the recordings of songs, and stretched by `stretch.ts`.
 - The line is worked out from the sound when a song is opened, with `pitch.ts`, so nothing more is saved. It is drawn over the score, as pencil marks are.
 - The delay that is taken off the notes of a recording is also taken off the sound, or the voice would be heard late.
-- `Take.start` moves with its measures. Today it stays behind when a measure is added before it.
+- Each version in the history has `pieces`: which stretch of which recording is where in the score (`pieces.ts`). Adding, removing and recording over measures only cut and move them, so undo works by itself.
 - An ending keeps the notes, rests, signs, tuplets, pencil marks and recordings from its first measure on. Each one is stored once, and versions in the history list which there are and which is chosen, as they do for pencil marks.
 - Joining the beginning and an ending goes through `edit.ts`. Slurs and ties across that place end there.
 - `readDetails.ts` checks every ending and idea with the same limits as the score. Their sounds count towards the limit for saved files.
@@ -68,7 +68,7 @@ Trying, choosing, keeping and deleting an ending, and putting an idea into the s
 
 ## Figma
 
-F1 to F4 show an earlier idea of these panels. New screens for this part: the voice over the notes with its volume, the Ideas tab without and with endings, recording an ending, and the menu for an ending and for an idea. The phone screen is updated. F1 to F4 stay marked as later, for part 4. Figma is done before the code of each step.
+F1 to F4 show an earlier idea of these panels. The voice over the notes is on F10, and the Sound panel with the voice on F11. Still to draw: the Ideas tab without and with endings, recording an ending, and the menu for an ending and for an idea. The phone screen is updated. F1 to F4 stay marked as later, for part 4. Figma is done before the code of each step.
 
 ## Tests
 

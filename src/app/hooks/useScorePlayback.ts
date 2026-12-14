@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { lazyTrack, type Playable } from '@/core/audio/player';
+import { lazyTrack, type Playable, type Track } from '@/core/audio/player';
 import { renderMetronome, renderViolin } from '@/core/audio/render';
 import { toneStrength, VOLUMES } from '@/core/audio/sound';
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
@@ -35,8 +35,8 @@ const stereoTrack = (recording: () => Stereo) =>
     return [left, right];
   });
 
-/** Plays the violin part with the chosen accompaniment, says where in the score it is, and remembers the place. */
-export function useScorePlayback() {
+/** Plays the violin part with the chosen accompaniment, and in Compose with what was sung, says where in the score it is, and remembers the place. */
+export function useScorePlayback({ voice }: { voice?: Track } = {}) {
   const t = useT();
   const { changeSettings } = useProjectStore();
   const { project, score, performance, tracks } = useOpenProject();
@@ -75,13 +75,15 @@ export function useScorePlayback() {
         return { channels: [renderMetronome(timed, duration / speed, PRACTICE_RATE)], sampleRate: PRACTICE_RATE };
       },
       ...recordings,
+      ...(voice && { voice }),
     }),
-    [notes, clicks, duration, recordings],
+    [notes, clicks, duration, recordings, voice],
   );
   const levels = {
     violin: volumes.violin / 100,
     original: accompaniment.startsWith('original') ? volumes.recording / 100 : 0,
     backing: accompaniment.startsWith('backing') ? volumes.recording / 100 : 0,
+    voice: project.settings.voice === false ? 0 : volumes.voice / 100,
     metronome: accompaniment.endsWith('metronome') ? volumes.metronome / 100 : 0,
   };
   // A section after the end of the recording can't be heard, so then everything repeats.

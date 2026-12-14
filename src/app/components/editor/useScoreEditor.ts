@@ -32,7 +32,6 @@ import {
   tupletAt,
 } from '@/core/score/edit';
 import { endOf, isNote, itemAt, itemsOf } from '@/core/score/items';
-import { moveMarks } from '@/core/score/marks';
 import { leavesRecording } from '@/core/score/performance';
 import { isPlayable, pitchAt, shiftPitch, spell, staffPlace } from '@/core/score/spelling';
 import { canPlayOn, isOpenNote } from '@/core/score/strings';
@@ -91,7 +90,7 @@ interface EditorOptions {
 export function useScoreEditor({ playing = false, writing = false }: EditorOptions = {}) {
   const t = useT();
   const { changeScore, changeSettings, ...store } = useProjectStore();
-  const { project, score, marks, written } = useOpenProject();
+  const { project, score, written } = useOpenProject();
   const play = useNoteSound();
   const follows = Boolean(project.settings.followScore);
   const { fifths } = score.key;
@@ -122,8 +121,7 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
   };
   const apply = (edit: Edit, text?: string, leavesRecording = false, keeps?: Span) => {
     if (edit.score === score) return;
-    if (edit.moved && marks.length) changeScore(edit.score, moveMarks(marks, edit.moved));
-    else changeScore(edit.score);
+    changeScore(edit.score, edit.moved);
     setPosition(edit.at);
     setOpened(keeps);
     setMessage(text ?? cost(edit));

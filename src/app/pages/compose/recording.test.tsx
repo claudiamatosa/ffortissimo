@@ -32,7 +32,12 @@ async function compose({ problem }: { problem?: string } = {}) {
   const microphone = fakeMicrophone(fakeAudio(), { problem });
   history.replaceState(null, '', '#/');
   const save = vi.fn<Library['save']>(async () => {});
-  const library = { list: async () => [], open: async () => undefined, save } as unknown as Library;
+  const library = {
+    list: async () => [],
+    open: async () => undefined,
+    voices: async () => ({}),
+    save,
+  } as unknown as Library;
   render(
     <I18nProvider locale="en" messages={english}>
       <App router={createRouter({} as Engine, library, { read: () => new Promise(() => {}) })} />
@@ -190,4 +195,38 @@ test('starts and stops with R', async () => {
   await hear(tones([62, 64, 0], beat));
   await user.keyboard('r');
   expect(score().notes).toHaveLength(2);
+});
+
+test('plays what was sung with a volume of its own, and can hide it', async () => {
+  const { user, record, press, song } = await compose();
+  await record([62, 64, 66]);
+  await press('Stop recording');
+  expect(await screen.findByRole('button', { name: 'Sound, Voice + metronome' })).toBeInTheDocument();
+  await press('Sound, Voice + metronome');
+  await user.click(screen.getByRole('switch', { name: 'Show your voice' }));
+  expect(screen.getByRole('slider', { name: 'Your voice volume' })).toHaveValue('60');
+  await user.click(screen.getByRole('switch', { name: 'Your voice' }));
+  expect(screen.queryByRole('slider', { name: 'Your voice volume' })).not.toBeInTheDocument();
+  expect(song()!.settings).toMatchObject({ voice: false, voiceLine: false });
+  await user.keyboard('{Escape}');
+  await press('Delete the sound');
+  expect(screen.getByRole('button', { name: 'Sound, Metronome only' })).toBeInTheDocument();
+});
+
+test('takes the voice along when a measure is added in the middle of it, and back with undo', async () => {
+  const { user, record, press, song } = await compose();
+  await record([62, 64, 66, 67, 69, 67]);
+  await press('Stop recording');
+  const BAR = 3840;
+  const pieces = () => song()!.edits!.Beginner!.present!.pieces!.map((p) => [p.at / BAR, p.from / BAR, p.length / BAR]);
+  expect(pieces()).toEqual([[0, 0, 2]]);
+  act(() => screen.getByRole('application').focus());
+  await user.keyboard('{ArrowRight}');
+  await press('Add measure');
+  expect(pieces()).toEqual([
+    [0, 0, 1],
+    [2, 1, 1],
+  ]);
+  await user.click(screen.getAllByRole('button', { name: 'Undo' })[0]);
+  expect(pieces()).toEqual([[0, 0, 2]]);
 });

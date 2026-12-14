@@ -9,6 +9,7 @@ import { SelectedPanel } from '@/app/components/editor/SelectedPanel/SelectedPan
 import { usePanels } from '@/app/components/editor/usePanels';
 import { useRecording } from '@/app/components/editor/useRecording';
 import { useScoreEditor } from '@/app/components/editor/useScoreEditor';
+import { useVoice } from '@/app/components/editor/useVoice';
 import { ZoomChoice } from '@/app/components/editor/ZoomChoice/ZoomChoice';
 import { SongShell } from '@/app/components/layout/SongShell/SongShell';
 import { PlaybackBar } from '@/app/components/playback/PlaybackBar/PlaybackBar';
@@ -46,7 +47,8 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
   const panels = usePanels();
   const pencil = usePencil();
   const [zoom, setZoom] = useState(1);
-  const { playback, written, place, repeat, marked, goTo } = useScorePlayback();
+  const voice = useVoice(Boolean(composing));
+  const { playback, written, place, repeat, marked, goTo } = useScorePlayback({ voice: voice.track });
   const { playing } = playback;
   const editor = useScoreEditor({ playing, writing: composing && score.notes.length === 0 });
   const start = editor.item?.start;
@@ -125,7 +127,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
         >
           <SpeedPanel composing={composing} />
           <RepeatPanel repeat={repeat} />
-          <SoundPanel />
+          <SoundPanel voice={voice.isThere} />
         </PlaybackBar>
       }
     >
@@ -162,6 +164,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
           zoom={zoom}
           playing={playing ? written : recording.preview && recording.at}
           preview={recording.preview}
+          voice={project.settings.voiceLine === false ? undefined : voice.lines}
           beatMarker={project.settings.beatMarker}
           marked={marked}
           onSection={repeat.changeSection}

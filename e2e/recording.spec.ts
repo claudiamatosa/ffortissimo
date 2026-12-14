@@ -127,3 +127,33 @@ for (const [name, text] of [
     await expect(page.getByText(text)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   });
+
+test('shows the voice over the notes and plays it, also after a reload', async ({ page }) => {
+  await singInto(page, TUNE);
+  await newSong(page);
+  await record(page, 2);
+  const line = page.getByTestId('voice-line');
+  await expect(line).toBeVisible();
+  const start = () => line.locator('path').evaluate((path) => (path as SVGGraphicsElement).getBBox().x);
+  const before = await start();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await page.getByRole('button', { name: 'Pause' }).click();
+
+  await saved(page);
+  await page.reload();
+  await expect(line).toBeVisible();
+  expect(await start()).toBeCloseTo(before, 0);
+
+  await page.getByRole('button', { name: 'Sound, Voice + metronome' }).click();
+  await page.getByRole('switch', { name: 'Show your voice' }).click();
+  await expect(line).toBeHidden();
+  await page.getByRole('switch', { name: 'Show your voice' }).click();
+  await close(page);
+
+  // Only Compose has it.
+  await toPractice(page);
+  await expect(page.locator('.vf-note').first()).toBeVisible();
+  await expect(line).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Sound, Metronome only|^More/ }).first()).toBeVisible();
+});

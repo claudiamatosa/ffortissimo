@@ -49,6 +49,8 @@ import type { PracticeSettings, Project } from '@/core/project/types';
 import { forgetUnfinished, noteUnfinished, wasClosedMidway } from '@/core/project/unfinished';
 import { useAutosave } from '@/core/project/useAutosave';
 import { useShrinking } from '@/core/project/useShrinking';
+import { movePieces, type VoicePiece } from '@/core/recording/pieces';
+import { moveMarks } from '@/core/score/marks';
 import { toMusicXml } from '@/core/score/musicxml';
 import { type Cut, leavesRecording, perform } from '@/core/score/performance';
 import { isSheetMusic, readMusicXml } from '@/core/score/readMusicXml';
@@ -60,6 +62,9 @@ import { fileSlug, formatTime } from '@/shared/format';
 import { PATHS, songPath } from './paths';
 
 const DEFAULT_SETTINGS: PracticeSettings = { difficulty: 'Beginner', accompaniment: 'backing-metronome', position: 0 };
+
+/** Always the same one, so that nothing is worked out again. */
+const NO_PIECES: VoicePiece[] = [];
 
 /** Goes with the address of a song that nothing was written in yet. */
 const BLANK = 'blank';
@@ -368,11 +373,18 @@ export function ProjectProvider({
       await readSongs();
     },
     changeSettings: (settings) => setProject((p) => p && { ...p, settings: { ...p.settings, ...settings } }),
-    changeScore: (score, marks) =>
+    changeScore: (score, moved) =>
       changeHistory((history) => {
         if (!project?.written) return record(history, score);
         // A longer one couldn't be opened again.
-        return isShortEnough(score) ? recordPage(history, score, { marks }) : history;
+        if (!isShortEnough(score)) return history;
+        const marks = marksIn(history);
+        const { pieces } = history.present ?? {};
+        const before = applyHistory(project.sheet!, history);
+        return recordPage(history, score, {
+          ...(moved && marks.length > 0 && { marks: moveMarks(marks, moved) }),
+          ...(moved && pieces && { pieces: movePieces(pieces, before, moved) }),
+        });
       }),
     addTake: (score, take, sound) => {
       if (!isShortEnough(score)) return;
@@ -380,6 +392,12 @@ export function ProjectProvider({
       const { id } = project ?? {};
       setProject((p) => (p && p.id === id ? withTake(p, score, take, sound) : p));
       if (sound) void shrinkVoice(take.id, sound);
+    },
+    readVoices: async () => {
+      if (!project) return {};
+      // What was recorded just now is here, even where the storage of the browser is blocked.
+      const kept = await library.voices(project.id).catch(() => ({}));
+      return { ...kept, ...project.voices };
     },
     deleteVoice: (id) => setProject((p) => p && outdated(withoutVoice(p, id))),
     changeMarks: (marks, sameStep) => changeHistory((history) => recordMarks(history, marks, sameStep)),
@@ -466,6 +484,7 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
       changes: changeCount(history),
       listChanges: () => listChanges(generated, history),
       marks,
+      pieces: version?.pieces ?? NO_PIECES,
       canUndo: canUndo(history),
       canRedo: canRedo(history),
     }

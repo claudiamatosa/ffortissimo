@@ -4,6 +4,7 @@ import { ScoreDraft } from '@/app/components/editor/ScoreDraft/ScoreDraft';
 import { SpanHandle } from '@/app/components/editor/SpanHandle/SpanHandle';
 import { useItemText } from '@/app/components/editor/useItemText';
 import { type ScoreEditor, stepFor } from '@/app/components/editor/useScoreEditor';
+import { VoiceLines } from '@/app/components/editor/VoiceLines/VoiceLines';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
 import { SectionPegs } from '@/app/components/playback/SectionPegs/SectionPegs';
@@ -22,6 +23,7 @@ import { type DrawnItem, useDrawnScore } from '@/app/components/score/ScoreView/
 import scoreStyles from '@/app/components/score/score.module.css';
 import type { Pencil } from '@/app/hooks/usePencil';
 import { useOpenProject } from '@/core/project/projectStore';
+import type { VoicePoint } from '@/core/recording/voice';
 import { beatAt } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import type { Section } from '@/core/score/section';
@@ -49,6 +51,8 @@ interface EditableScoreProps {
   focused?: boolean;
   /** What is being recorded, in place of the song. Nothing can be changed by hand until it is written. */
   preview?: { score: Score; musicXml: string };
+  /** What was sung, to draw over the notes. */
+  voice?: VoicePoint[][];
   /** To write on the music. */
   pencil?: Pencil;
 }
@@ -82,6 +86,7 @@ export function EditableScore({
   marked,
   onSection,
   preview,
+  voice,
   pencil,
   focused,
 }: EditableScoreProps) {
@@ -314,6 +319,9 @@ export function EditableScore({
         onKeyDown={onKeyDown}
       >
         <div ref={host} className={scoreStyles.view} data-testid="score-view" aria-hidden="true" />
+        {voice && !isLocked && (
+          <VoiceLines lines={voice} measures={drawn.measures} anchors={anchors} fifths={score.key.fifths} />
+        )}
         {selected && !draft && (
           <span
             className={styles.grip}

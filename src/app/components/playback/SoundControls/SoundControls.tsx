@@ -5,16 +5,24 @@ import { accompanimentFor, hasMetronome, type Recording, recordingIn } from '@/c
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { Choice } from '@/design-system/components/forms/Choice/Choice';
 import { Switch } from '@/design-system/components/forms/Switch/Switch';
+import { SwitchList } from '@/design-system/components/forms/SwitchList/SwitchList';
 import { useT } from '@/i18n/useT';
 import styles from './SoundControls.module.css';
 
 /** What plays with the violin, how loud each sound is, and how warm or bright the violin is. */
-export function SoundControls() {
+export function SoundControls({ voice = false }: { voice?: boolean }) {
   const t = useT();
   const id = useId();
   const { changeSettings } = useProjectStore();
   const { project, leavesRecording, fromSheet } = useOpenProject();
-  const { accompaniment, volumes, tone = 0, followScore = false } = project.settings;
+  const {
+    accompaniment,
+    volumes,
+    tone = 0,
+    followScore = false,
+    voice: isHeard = true,
+    voiceLine = true,
+  } = project.settings;
   const recording = recordingIn(accompaniment);
   const metronome = hasMetronome(accompaniment);
   const recordings: Recording[] = [
@@ -49,6 +57,16 @@ export function SoundControls() {
           onChange={(next) => changeSettings({ accompaniment: accompanimentFor(next, metronome) })}
         />
       )}
+      {voice && (
+        <div className={styles.voice}>
+          <SwitchList
+            switches={[
+              { name: t('sound.voice'), on: isHeard, onChange: (on) => changeSettings({ voice: on }) },
+              { name: t('sound.voiceLine'), on: voiceLine, onChange: (on) => changeSettings({ voiceLine: on }) },
+            ]}
+          />
+        </div>
+      )}
       <div className={styles.switch}>
         <span id={`${id}-metronome`}>{t('sound.metronome')}</span>
         <Switch
@@ -60,6 +78,7 @@ export function SoundControls() {
       <div className={styles.volumes}>
         {volume('violin', t('sound.violin'))}
         {recording !== 'none' && volume('recording', t(`track.${recording}`))}
+        {voice && isHeard && volume('voice', t('sound.voice'))}
         {metronome && volume('metronome', t('sound.metronome'))}
         <SoundSlider
           label={t('sound.tone')}

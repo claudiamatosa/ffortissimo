@@ -22,6 +22,9 @@ export interface PracticeSettings {
   pencil?: boolean;
   /** Whether notes are heard as they are written. They are, unless this is false. */
   hearNotes?: boolean;
+  /** Whether recordings in a song that is written here are heard, and drawn over the music. They are, unless false. */
+  voice?: boolean;
+  voiceLine?: boolean;
   /** How loud each sound is, where that was changed. */
   volumes?: Partial<Volumes>;
   /** How warm (below 0) or bright (above 0) the violin sounds. 0 is the default. */

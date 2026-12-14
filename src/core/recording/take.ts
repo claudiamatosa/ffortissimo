@@ -1,6 +1,6 @@
 import { barLength, barStart, measureAt, meterAt, totalLength } from '@/core/score/bars';
 import { addMeasure, type Edit, place, setKey } from '@/core/score/edit';
-import { writeRhythm } from '@/core/score/rhythm';
+import { usualLateness, writeRhythm } from '@/core/score/rhythm';
 import { findKey, violinRange } from '@/core/score/score';
 import { LOWEST } from '@/core/score/spelling';
 import { SIXTEENTH } from '@/core/score/ticks';
@@ -39,25 +39,27 @@ const EARLIEST = -0.5;
 const AGREED = 0.8;
 
 /**
- * How late a few notes are, in sixteenths, when all of them agree. The clicks are exact, so even a few say how long
- * the sound took to arrive, which not every browser reports.
+ * How late a recording is, in seconds. The clicks are exact, so even a few notes that agree say how long the sound took
+ * to arrive, which not every browser reports.
  */
-function delayOf(notes: SungNote[], sixteenth: number) {
-  if (notes.length >= MANY) return 0;
+export function delayOf(notes: SungNote[], bpm: number) {
+  const sixteenth = 15 / bpm;
+  const onsets = notes.map((n) => n.start / sixteenth);
+  if (notes.length >= MANY) return usualLateness(onsets) * sixteenth;
   let [x, y] = [0, 0];
-  for (const { start } of notes) {
-    x += Math.cos((Math.PI * start) / sixteenth);
-    y += Math.sin((Math.PI * start) / sixteenth);
+  for (const onset of onsets) {
+    x += Math.cos(Math.PI * onset);
+    y += Math.sin(Math.PI * onset);
   }
   const late = Math.atan2(y, x) / Math.PI;
-  return Math.hypot(x, y) / notes.length >= AGREED && late >= EARLIEST && late <= LATEST ? late : 0;
+  return Math.hypot(x, y) / notes.length >= AGREED && late >= EARLIEST && late <= LATEST ? late * sixteenth : 0;
 }
 
 /**
  * Moves a tune by whole octaves, and only when it doesn't fit the violin as it is. Songs go to a comfortable middle
  * instead, but here someone chose where to sing or play.
  */
-function onViolin(pitches: number[]) {
+export function toViolin(pitches: number[]) {
   const fits = (shift: number) => pitches.every((p) => p + shift >= LOWEST && p + shift <= HIGHEST);
   const shift = [0, 12, 24, -12, 36].find(fits);
   return shift === undefined ? violinRange(pitches, HIGHEST) : (pitch: number) => pitch + shift;
@@ -78,15 +80,14 @@ export function writeTake(
   if (!notes.length) return { score, at: start, removed: 0, shortened: 0 };
   const beats = Math.ceil((notes.at(-1)!.end * bpm) / 60) + 2;
   const grid = { beats: Array.from({ length: beats }, (_, i) => (i * 60) / bpm), beatsPerBar: 4, bpm };
-  const sixteenth = 15 / bpm;
-  const delay = delayOf(notes, sixteenth) * sixteenth;
+  const delay = notes.length < MANY ? delayOf(notes, bpm) : 0;
   const onTime = notes.map((n) => ({ ...n, start: Math.max(0, n.start - delay), end: n.end - delay }));
   const rhythm = writeRhythm(onTime, grid, LEVELS[style]);
-  const toViolin = onViolin(rhythm.map((n) => n.midi));
+  const onViolin = toViolin(rhythm.map((n) => n.midi));
   const written = rhythm.map((n) => ({
     start: start + n.start * SIXTEENTH,
     length: n.length * SIXTEENTH,
-    midi: toViolin(n.midi),
+    midi: onViolin(n.midi),
   }));
   const last = written.at(-1)!;
 

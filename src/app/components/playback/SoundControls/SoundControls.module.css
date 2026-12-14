@@ -13,6 +13,10 @@
   font: var(--type-label-action);
 }
 
+.voice {
+  padding: 0 var(--space-12);
+}
+
 .volumes {
   display: grid;
   gap: var(--space-6);

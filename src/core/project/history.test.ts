@@ -186,21 +186,22 @@ test('counts a slide from one tempo to another as one change', () => {
   expect(changeCount(history)).toBe(4);
 });
 
+const piece = { take: 'a', at: 0, from: 0, length: 960 };
 test('keeps recordings for as long as a version has them', () => {
-  const first = recordPage(undefined, one, { takes: ['a'] });
+  const first = recordPage(undefined, one, { pieces: [piece] });
   const edited = recordPage(first, two);
-  expect(edited.present!.takes).toEqual(['a']);
+  expect(edited.present!.pieces).toEqual([piece]);
   const back = undo(undo(edited));
   expect([...takesIn(back)]).toEqual(['a']);
-  expect(applyHistory(generated, first)).not.toHaveProperty('takes');
+  expect(applyHistory(generated, first)).not.toHaveProperty('pieces');
   // Something else instead, so that it can't come back.
   expect(takesIn(recordPage(back, two)).size).toBe(0);
   expect(takesIn(undefined).size).toBe(0);
 });
 
 test('writes over the last change when it is the same step', () => {
-  const first = recordPage(undefined, one, { takes: ['a'] });
+  const first = recordPage(undefined, one, { pieces: [piece] });
   const again = recordPage(first, two, { sameStep: true });
-  expect([changeCount(again), again.past.length, again.present!.takes]).toEqual([1, 1, ['a']]);
+  expect([changeCount(again), again.past.length, again.present!.pieces]).toEqual([1, 1, [piece]]);
   expect(applyHistory(generated, undo(again))).toBe(generated);
 });

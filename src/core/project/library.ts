@@ -7,6 +7,7 @@ import { withOwnAccompaniment } from './accompaniment';
 import { outdated, withCopy } from './copy';
 import { applyHistory, changeCount } from './history';
 import { inTicks } from './inTicks';
+import { withPieces } from './takes';
 import type { Copy, Project, Recordings, SongDetails } from './types';
 
 export interface SavedSong {
@@ -220,11 +221,13 @@ export function browserLibrary(): Library {
         voiceBytes: _v,
         ...project
       } = current(song);
-      return withOwnAccompaniment({
-        ...project,
-        ...(original && { original }),
-        ...(backing && { backing }),
-      });
+      return withPieces(
+        withOwnAccompaniment({
+          ...project,
+          ...(original && { original }),
+          ...(backing && { backing }),
+        }),
+      );
     },
 
     save: ({ original, backing, compressed, voices, ...project }) =>

@@ -317,18 +317,22 @@ test('refuses a written song that would take hours, in any version', () => {
   expect(() => readDetails({ ...written(), sheet: { ...newSong('').sheet, measures: 3000, bpm: 1 } })).toThrow();
 });
 
+const piece = { take: 'a-1', at: 0, from: 0, length: 960 };
 test('checks recordings in a written song', () => {
   const take = { id: 'a-1', start: 0, bpm: 84, lead: 0.5, notes: [{ start: 0, end: 1, midi: 62 }] };
   const recorded = (over: Record<string, unknown> = {}) => ({
-    ...written({ takes: ['a-1'] }),
+    ...written({ pieces: [piece] }),
     takes: [{ ...take, ...over }],
   });
   expect(readDetails(recorded())).toMatchObject({
     takes: [take],
-    edits: { Beginner: { present: { takes: ['a-1'] } } },
+    edits: { Beginner: { present: { pieces: [piece] } } },
   });
   for (const wrong of [{ id: '../evil' }, { id: 7 }, { bpm: 0 }, { lead: -1 }, { start: 0.5 }, { notes: 'x' }])
     expect(() => readDetails(recorded(wrong))).toThrow();
   expect(() => readDetails({ ...recorded(), takes: [take, take] })).toThrow();
-  expect(() => readDetails(written({ takes: ['<b>'] }))).toThrow();
+  expect(() => readDetails(written({ pieces: [{ ...piece, take: '<b>' }] }))).toThrow();
+  // Over each other, or past the end.
+  for (const pieces of [[piece, piece], [{ ...piece, length: 1e8 }], [{ ...piece, from: -1 }]])
+    expect(() => readDetails(written({ pieces }))).toThrow();
 });

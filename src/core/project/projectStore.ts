@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router';
 import type { Stereo } from '@/core/audio/types';
 import type { Speed } from '@/core/engine/hardware';
 import type { FailureReason, LogEntry, Progress, Step } from '@/core/engine/types';
+import type { VoicePiece } from '@/core/recording/pieces';
 import type { Take } from '@/core/recording/take';
 import type { PencilMark } from '@/core/score/marks';
 import type { Performance } from '@/core/score/performance';
@@ -53,6 +54,8 @@ export interface OpenProject {
   /** What each of them did. Worked out only when it is shown. */
   listChanges: () => ChangeList;
   /** Written with the pencil at this level. */
+  /** What was recorded into this version of the score, in order. */
+  pieces: VoicePiece[];
   marks: PencilMark[];
   canUndo: boolean;
   canRedo: boolean;
@@ -82,13 +85,15 @@ export interface ProjectStore {
   editSong: (id: string, details: SongDetails) => Promise<void>;
   deleteSong: (id: string) => Promise<void>;
   changeSettings: (settings: Partial<PracticeSettings>) => void;
-  /** `marks` are the pencil marks, if they moved with the measures. */
-  changeScore: (score: Score, marks?: PencilMark[]) => void;
+  /** `moved` says where places have gone when measures came or went, as in an Edit. Marks and recordings go along. */
+  changeScore: (score: Score, moved?: (at: number) => number | undefined) => void;
   /**
    * Writes a recording, with the sound of it. Without a sound, it is the same recording in another rhythm, which takes
    * the place of the last change.
    */
   addTake: (score: Score, take: Take, sound?: ArrayBuffer) => void;
+  /** The sound of every recording in the open song, by name. Some may only be in the library. */
+  readVoices: () => Promise<Record<string, ArrayBuffer>>;
   /** Deletes the sound of a recording, and keeps the notes. */
   deleteVoice: (take: string) => void;
   /** Keeps these pencil marks. `sameStep` adds lines to the last one, which undo takes away together. */

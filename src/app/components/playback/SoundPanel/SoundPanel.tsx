@@ -1,15 +1,17 @@
 import { Setting } from '@/app/components/playback/Setting/Setting';
 import { SoundControls } from '@/app/components/playback/SoundControls/SoundControls';
+import { hasMetronome } from '@/core/project/accompaniment';
 import { useOpenProject } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
 
-/** What is heard, on the playback bar. */
-export function SoundPanel() {
+/** What is heard, on the playback bar. `voice` when something was recorded in Compose. */
+export function SoundPanel({ voice = false }: { voice?: boolean }) {
   const t = useT();
-  const { accompaniment } = useOpenProject().project.settings;
+  const { accompaniment, voice: isHeard = true } = useOpenProject().project.settings;
+  const withVoice = hasMetronome(accompaniment) ? 'sound.voiceMetronome' : 'sound.voice';
   return (
-    <Setting name={t('sound.title')} value={t(`track.${accompaniment}`)}>
-      <SoundControls />
+    <Setting name={t('sound.title')} value={t(voice && isHeard ? withVoice : `track.${accompaniment}`)}>
+      <SoundControls voice={voice} />
     </Setting>
   );
 }

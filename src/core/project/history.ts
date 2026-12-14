@@ -1,3 +1,4 @@
+import { type VoicePiece, withinScore } from '@/core/recording/pieces';
 import { describeChange, type ScoreChange } from '@/core/score/describe';
 import type { PencilMark } from '@/core/score/marks';
 import type { Score } from '@/core/score/types';
@@ -6,8 +7,8 @@ import type { Score } from '@/core/score/types';
 interface ScoreVersion
   extends Pick<Score, 'notes' | 'rests' | 'signs' | 'tuplets'>,
     Partial<Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'>> {
-  /** The recordings whose notes are in this version. */
-  takes?: string[];
+  /** What was recorded, and where it is in this version. */
+  pieces?: VoicePiece[];
   /** How many changes led here from the generated score. */
   changes: number;
 }
@@ -23,7 +24,7 @@ export interface ScoreHistory {
 
 interface PageChange {
   marks?: PencilMark[];
-  takes?: string[];
+  pieces?: VoicePiece[];
   sameStep?: boolean;
 }
 
@@ -48,7 +49,7 @@ export const changeCount = (history?: ScoreHistory) => history?.present?.changes
 
 export function applyHistory(generated: Score, history?: ScoreHistory): Score {
   if (!history?.present) return generated;
-  const { changes: _, takes: _t, notes, rests, signs, tuplets, ...page } = history.present;
+  const { changes: _, pieces: _p, notes, rests, signs, tuplets, ...page } = history.present;
   return { ...generated, ...page, notes, rests, signs, tuplets };
 }
 
@@ -83,13 +84,13 @@ export const record = (history = NO_HISTORY, { notes, rests, signs, tuplets }: S
 
 /**
  * The same for a song that is written here, where measures, the time signature, the key and the tempo change too.
- * `marks` are the pencil marks, if they moved with the measures, and `takes` the recordings, if there is another one.
+ * `marks` are the pencil marks, if they moved with the measures, and `pieces` what was recorded, if that changed.
  * `sameStep` writes over the last change, such as the same recording in another rhythm.
  */
 export function recordPage(
   history = NO_HISTORY,
   score: Score,
-  { marks, takes = history.present?.takes, sameStep }: PageChange = {},
+  { marks, pieces = history.present?.pieces, sameStep }: PageChange = {},
 ): ScoreHistory {
   const { notes, rests, signs, tuplets, measures, meters, key, bpm } = score;
   const changes = changeCount(history) + 1;
@@ -102,7 +103,7 @@ export function recordPage(
     meters,
     key,
     bpm,
-    ...(takes && { takes }),
+    ...(pieces && { pieces: withinScore(pieces, score) }),
     changes,
   };
   const { past, present, pencil } = history;
@@ -123,7 +124,9 @@ export function recordPage(
 /** Every recording that some version still has, so that undo and redo can bring it back. */
 export const takesIn = (history?: ScoreHistory) =>
   new Set(
-    [history?.present, ...(history?.past ?? []), ...(history?.future ?? [])].flatMap((version) => version?.takes ?? []),
+    [history?.present, ...(history?.past ?? []), ...(history?.future ?? [])].flatMap(
+      (version) => version?.pieces?.map((piece) => piece.take) ?? [],
+    ),
   );
 
 const isOnlyTempo = (a: ScoreVersion, b: ScoreVersion) =>

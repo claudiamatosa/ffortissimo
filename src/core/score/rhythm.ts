@@ -77,7 +77,7 @@ export function writeRhythm(sung: SungNote[], grid: BeatGrid, level: Difficulty)
 }
 
 /** Singers tend to land consistently behind (or ahead of) the beat. Measured against half beats. */
-function usualLateness(onsets: number[]) {
+export function usualLateness(onsets: number[]) {
   if (onsets.length < 8) return 0;
   let x = 0;
   let y = 0;
