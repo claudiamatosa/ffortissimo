@@ -2,7 +2,7 @@
 
 **Goal:** someone with a tune in mind can start from an empty page and end with a violin score to practise, save and print.
 
-**Status:** part 1 is approved and built. Parts 2 to 4 are outlines, and each gets its own plan before it is built.
+**Status:** parts 1 to 3 are built. Part 4 has a plan that waits for approval.
 
 This replaces the design for writing a score from scratch of 2026-12-12 (commit `caba5f3`), and keeps its choices about typing notes.
 
@@ -96,6 +96,6 @@ F5 is the empty page, and F6 the menu for the key. F1 to F4, with recording, end
 
 **2. Recording.** Tested with real recordings, and planned in `2026-12-14-recording-design.md`.
 
-**3. Endings and ideas.** "Try another ending" keeps what is there and starts again from a chosen measure. One ending is in the score at a time. Other ideas are kept with the song, to play or to put into the score.
+**3. Endings and ideas.** "Try another ending" keeps what is there and starts again from a chosen measure. One ending is in the score at a time. Other ideas are kept with the song, to play or to put into the score. Planned in `2026-12-14-endings-and-ideas-design.md`.
 
-**4. A second violin.** The largest change underneath, as a score has one line of notes today. Playback, history, files, exports and the editor all have to know about parts.
+**4. A second violin.** The largest change underneath, as a score has one line of notes today. Playback, history, files, exports and the editor all have to know about parts. Planned in `2026-12-14-second-violin-design.md`.

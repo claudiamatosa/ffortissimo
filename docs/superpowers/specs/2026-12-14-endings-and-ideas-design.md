@@ -2,7 +2,7 @@
 
 **Goal:** hear and see what was sung together with the notes, try several endings without losing any, and keep tunes that have no place in the song yet.
 
-**Status:** approved on 2026-12-14. Steps 1 to 3 are built. This is part 3 of Compose (`2026-12-14-compose-design.md`).
+**Status:** approved on 2026-12-14. Steps 1 to 3 are built, and step 4, ideas on a phone, was left out on the same day. This is part 3 of Compose (`2026-12-14-compose-design.md`).
 
 **Not included:** a second violin, mute and solo, and "Into" and "Hear while you sing" (part 4), the voice in Practice, Arrange and audio exports, and songs that came from a recording or a file.
 
