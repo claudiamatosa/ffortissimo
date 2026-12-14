@@ -94,7 +94,7 @@ F5 is the empty page, and F6 the menu for the key. F1 to F4, with recording, end
 
 # Outlines of the other parts
 
-**2. Recording.** `R` records after one measure of clicks. The app already finds notes in singing, but with about 260 MB of tools, and only once a recording is finished. Finding one voice without other instruments may need only the small model for pitch. To be tested first, with real singing and violin: how well short ideas are read, how soon notes can appear, and in which browsers. Recordings never leave the device.
+**2. Recording.** Tested with real recordings, and planned in `2026-12-14-recording-design.md`.
 
 **3. Endings and ideas.** "Try another ending" keeps what is there and starts again from a chosen measure. One ending is in the score at a time. Other ideas are kept with the song, to play or to put into the score.
 
