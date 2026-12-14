@@ -17,6 +17,8 @@ export interface SavedSong {
   changes: number;
   composer?: string;
   fromSheet: boolean;
+  /** Started here from an empty page. */
+  written?: boolean;
   key: Key;
   /** Quarter notes a minute, at the speed chosen for practice. */
   bpm: number;
@@ -265,8 +267,10 @@ const addedAt = (song: Pick<Details, 'addedAt' | 'changedAt'>) => song.addedAt ?
 const current = (song: Saved) => (song.ticks ? song : inTicks(song)) as Saved;
 
 function describe(saved: Saved): SavedSong {
-  const { id, title, composer, duration, melody, grid, sheet, settings, edits, changedAt, openedAt, bytes, copy } =
+  const { id, title, composer, duration, melody, grid, written, settings, edits, changedAt, openedAt, bytes, copy } =
     saved;
+  // A song written here can have changed its key and tempo since the empty page.
+  const sheet = saved.sheet && (written ? applyHistory(saved.sheet, edits?.[settings.difficulty]) : saved.sheet);
   const { speed = 1, measure, finished } = settings;
   return {
     id,
@@ -275,6 +279,7 @@ function describe(saved: Saved): SavedSong {
     changes: Object.values(edits ?? {}).reduce((sum, history) => sum + changeCount(history), 0),
     ...(composer && { composer }),
     fromSheet: Boolean(sheet),
+    ...(written && { written }),
     key: sheet?.key ?? findKey(melody),
     bpm: (sheet?.bpm ?? grid.bpm) * speed,
     openedAt: openedAt ?? changedAt,

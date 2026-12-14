@@ -36,7 +36,7 @@ const MOST_POINTS = 2000;
 /** Further from a note than any page is wide, in staff line gaps. */
 const FURTHEST = 1000;
 const COLOURS: PencilColour[] = ['red', 'blue'];
-const STEPS: Step[] = ['score', 'pencil'];
+const STEPS: Step[] = ['score', 'pencil', 'both'];
 /** Grace notes before one note. */
 const MOST_GRACES = 8;
 const LONGEST_NAME = 500;
@@ -105,6 +105,7 @@ export function readDetails(value: unknown): Details {
   const melody = list(song.melody, MOST_NOTES, readSungNote);
   const sheet = song.sheet === undefined ? undefined : readSheet(song.sheet);
   check(melody.length > 0 || sheet !== undefined, 'melody');
+  const isWritten = song.written === true && sheet !== undefined;
 
   return {
     title: text(song.title),
@@ -125,14 +126,16 @@ export function readDetails(value: unknown): Details {
       ...(settings.fingers !== undefined && { fingers: settings.fingers === true }),
       ...(settings.strings !== undefined && { strings: settings.strings === true }),
       ...(settings.pencil !== undefined && { pencil: settings.pencil === true }),
+      ...(settings.hearNotes !== undefined && { hearNotes: settings.hearNotes === true }),
       ...(settings.volumes !== undefined && { volumes: readVolumes(settings.volumes) }),
       ...(settings.tone !== undefined && { tone: whole(settings.tone, WARMEST, BRIGHTEST) }),
     },
     ...(sheet && { sheet }),
+    ...(isWritten && { written: true }),
     ...readEdits(song.edits, (difficulty) => {
       const score = sheet ?? makeScore(melody, grid, difficulty);
       check(score.measures <= MOST_MEASURES, 'measures');
-      return score;
+      return { ...score, isWritten };
     }),
   };
 }
@@ -229,10 +232,10 @@ function readSungNote(value: unknown): SungNote {
   return { start, end: number(note.end, start, MAX_SECONDS + 60), midi: whole(note.midi, 0, 127) };
 }
 
-function readEdits(
-  value: unknown,
-  barsAt: (difficulty: (typeof DIFFICULTIES)[number]) => Pick<Score, 'meters' | 'measures'>,
-) {
+/** `isWritten` is for songs where each version has measures of its own. */
+type Bars = Pick<Score, 'meters' | 'measures'> & { isWritten: boolean };
+
+function readEdits(value: unknown, barsAt: (difficulty: (typeof DIFFICULTIES)[number]) => Bars) {
   // Every difficulty can be chosen later, so each must give a score of a reasonable size.
   const bars = new Map(DIFFICULTIES.map((difficulty) => [difficulty, barsAt(difficulty)]));
   if (value === undefined) return {};
@@ -244,13 +247,19 @@ function readEdits(
   return { edits };
 }
 
-function readHistory(value: unknown, bars: Pick<Score, 'meters' | 'measures'>): ScoreHistory {
-  const length = totalLength(bars);
+function readHistory(value: unknown, { isWritten, ...first }: Bars): ScoreHistory {
+  /** The longest version, as pencil marks from any of them are kept together. */
+  let longest = totalLength(first);
   const history = record(value);
   const readVersion = (version: unknown) => {
     if (version === null) return null;
-    const { notes, rests, signs, tuplets, changes } = record(version);
+    const { notes, rests, signs, tuplets, changes, ...page } = record(version);
+    const own = isWritten ? readPage(page) : {};
+    const bars = { ...first, ...own };
+    const length = totalLength(bars);
+    longest = Math.max(longest, length);
     const written = {
+      ...own,
       notes: list(notes, MOST_NOTES, (note) => readNote(note, length)),
       ...(tuplets !== undefined && { tuplets: readTuplets(tuplets, bars) }),
       ...(rests !== undefined && { rests: list(rests, MOST_NOTES, (rest) => readPlace(rest, length)) }),
@@ -260,11 +269,25 @@ function readHistory(value: unknown, bars: Pick<Score, 'meters' | 'measures'>): 
     checkSpacing([...written.notes, ...(written.rests ?? [])]);
     return written;
   };
-  return {
+  const versions = {
     past: list(history.past, MOST_STEPS, readVersion),
     present: readVersion(history.present),
     future: list(history.future, MOST_STEPS, readVersion),
-    ...(history.pencil !== undefined && { pencil: readPencil(history.pencil, length) }),
+  };
+  return {
+    ...versions,
+    ...(history.pencil !== undefined && { pencil: readPencil(history.pencil, longest) }),
+  };
+}
+
+/** What only songs written here can change. */
+function readPage(page: Record<string, unknown>): Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'> {
+  const measures = whole(page.measures, 1, MOST_MEASURES);
+  return {
+    measures,
+    meters: readMeters(page.meters, measures),
+    key: readKey(page.key),
+    bpm: number(page.bpm, 1, 6000),
   };
 }
 

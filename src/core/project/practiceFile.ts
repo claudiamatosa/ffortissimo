@@ -5,6 +5,7 @@ import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
 import { decodeOwnWav, encodeWav } from '@/core/audio/wav';
 import { EngineError } from '@/core/engine/types';
 import { withOwnAccompaniment } from './accompaniment';
+import { withOwnTime } from './newSong';
 import { type Details, readDetails } from './readDetails';
 import type { Project, Recordings } from './types';
 
@@ -12,8 +13,10 @@ import type { Project, Recordings } from './types';
 export const FILE_ENDING = '.ffortissimo';
 export const ACCEPTED_FILES = FILE_ENDING;
 
-/** Version 6 added the metronome with the original recording. */
-const VERSION = 6;
+/** Version 6 added the metronome with the original recording, and version 7 songs written from an empty page. */
+const VERSION = 7;
+/** Other songs still open in the version of the app before that. */
+const VERSION_OF_OTHERS = 6;
 /** The first version that ffortissimo files have. Files from before the app had that name don't open. */
 const FIRST_VERSION = 5;
 
@@ -40,7 +43,10 @@ export function savePracticeFile(project: Project, sounds: Recordings = project.
   };
   const zip = zipSync(
     {
-      'project.json': [strToU8(JSON.stringify({ version: VERSION, ...details })), { level: 6 }],
+      'project.json': [
+        strToU8(JSON.stringify({ version: project.written ? VERSION : VERSION_OF_OTHERS, ...details })),
+        { level: 6 },
+      ],
       ...recording('original', original),
       ...recording('backing', backing),
     },
@@ -90,10 +96,12 @@ export async function openPracticeFile(file: Blob): Promise<Project> {
   } catch (error) {
     throw error instanceof EngineError ? error : new EngineError('not-practice', String(error));
   }
-  return withOwnAccompaniment({
-    ...details,
-    id: crypto.randomUUID(),
-    ...recordings,
-    ...((compressed.original || compressed.backing) && { compressed }),
-  });
+  return withOwnTime(
+    withOwnAccompaniment({
+      ...details,
+      id: crypto.randomUUID(),
+      ...recordings,
+      ...((compressed.original || compressed.backing) && { compressed }),
+    }),
+  );
 }

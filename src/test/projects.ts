@@ -1,3 +1,4 @@
+import { newSong } from '@/core/project/newSong';
 import type { OpenProject } from '@/core/project/projectStore';
 import type { Project } from '@/core/project/types';
 import { toMusicXml } from '@/core/score/musicxml';
@@ -47,6 +48,7 @@ export function sampleOpen(over: Partial<Project> = {}, project = sampleProject(
     performance,
     tracks: { original, backing },
     fromSheet: Boolean(project.sheet),
+    written: Boolean(project.written),
     leavesRecording: leavesRecording(score),
     changes: 0,
     listChanges: () => ({ changes: [], earlier: 0 }),
@@ -55,6 +57,12 @@ export function sampleOpen(over: Partial<Project> = {}, project = sampleProject(
     canRedo: false,
   };
 }
+
+/** A song started from an empty page. */
+export const writtenOpen = (over: Partial<Score> = {}): OpenProject => {
+  const project = newSong('New song');
+  return sampleOpen({}, { ...project, id: 'winter', sheet: { ...project.sheet!, ...over } });
+};
 
 /** An open song whose recordings say when they are read, as reading one makes a copy of it once the score has cuts. */
 export function countingOpen(over: Partial<Project> = {}) {

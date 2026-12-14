@@ -30,7 +30,7 @@ interface SongShellProps {
 /** What every mode of a song has around it. The page never scrolls; the music and the panels do. */
 export function SongShell({ title, actions, isNew, onUndo, onRedo, shortcuts = [], bar, children }: SongShellProps) {
   const t = useT();
-  const { project } = useOpenProject();
+  const { project, written } = useOpenProject();
   useWindowTitle(title);
   const undo = { keys: t('shortcuts.undoKeys'), does: t('shortcuts.undo') };
   return (
@@ -50,7 +50,7 @@ export function SongShell({ title, actions, isNew, onUndo, onRedo, shortcuts = [
             <span translate="no">{project.title}</span>
           </h1>
         </div>
-        {!isNew && <ModeTabs songId={project.id} />}
+        {!isNew && <ModeTabs songId={project.id} written={written} />}
       </TopBar>
       <main id="content" className={styles.main} tabIndex={-1}>
         <SaveProblem />

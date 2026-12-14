@@ -11,6 +11,7 @@ import {
   marksIn,
   record,
   recordMarks,
+  recordPage,
   redo,
   reset,
   type ScoreHistory,
@@ -154,4 +155,32 @@ test('passes over steps that are too long ago', () => {
   for (let i = 0; i < 100; i++) history = undo(history);
   // The first change to the notes is forgotten, and the mark before it can still go.
   expect(written(undo(history))).toEqual([]);
+});
+
+test('keeps measures, key, time signature and tempo with each version', () => {
+  const longer = { ...one, measures: 9, bpm: 90 };
+  const history = recordPage(undefined, longer);
+  expect(applyHistory(generated, history)).toMatchObject({ measures: 9, bpm: 90 });
+  expect(applyHistory(generated, undo(history))).toBe(generated);
+});
+
+test('undoes measures together with the pencil marks that moved', () => {
+  const noted = write(recordPage(undefined, one), 'a');
+  const moved = recordPage(noted, { ...one, measures: 9 }, [mark('a later')]);
+  expect(written(moved)).toEqual(['a later']);
+  const back = undo(moved);
+  expect([written(back), applyHistory(generated, back).measures]).toEqual([['a'], generated.measures]);
+  expect(redo(back)).toEqual(moved);
+  expect(written(undo(back))).toEqual([]);
+});
+
+test('counts a slide from one tempo to another as one change', () => {
+  let history = recordPage(undefined, one);
+  for (const bpm of [81, 82, 83]) history = recordPage(history, { ...applyHistory(generated, history), bpm });
+  expect(changeCount(history)).toBe(2);
+  expect(applyHistory(generated, undo(history)).bpm).toBe(one.bpm);
+  // Something else, then another tempo.
+  history = recordPage(history, { ...applyHistory(generated, history), notes: two.notes });
+  history = recordPage(history, { ...applyHistory(generated, history), bpm: 90 });
+  expect(changeCount(history)).toBe(4);
 });

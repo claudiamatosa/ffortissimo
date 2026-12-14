@@ -7,7 +7,7 @@ import { useT } from '@/i18n/useT';
 import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
 import styles from './SongFilters.module.css';
 
-const SOURCES: SongSource[] = ['recording', 'sheet'];
+const SOURCES: SongSource[] = ['recording', 'sheet', 'written'];
 const SORTS: Column[] = ['opened', 'title', 'composer', 'speed', 'length'];
 
 interface SongFiltersProps {

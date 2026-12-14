@@ -1,5 +1,17 @@
 import { describe, expect, test } from 'vitest';
-import { drawMark, isBeside, markFrom, pathOf, rowNear, type Spot, type StaffRow, touches, wordsAt } from './marks';
+import {
+  drawMark,
+  isBeside,
+  markFrom,
+  moveMarks,
+  type PencilMark,
+  pathOf,
+  rowNear,
+  type Spot,
+  type StaffRow,
+  touches,
+  wordsAt,
+} from './marks';
 
 const Q = 960;
 /** Lines of music with quarter notes `apart` pixels from each other, `each` notes on every line. */
@@ -154,4 +166,41 @@ test('writes paths, also for a dot', () => {
       { x: 20, y: 10 },
     ]),
   ).toBe('M0 0Q10 0 15 5L20 10');
+});
+
+test('moves marks with their measures, and lets go of those without one', () => {
+  const marks: PencilMark[] = [
+    { id: 1, colour: 'red', kind: 'words', at: 0, by: [0, 7], text: 'a' },
+    { id: 2, colour: 'red', kind: 'beside', at: 9 * Q, lines: [[[0, 7]]] },
+    {
+      id: 3,
+      colour: 'red',
+      kind: 'over',
+      lines: [
+        [
+          [3 * Q, 1, 0],
+          [5 * Q, 1, 0],
+          [9 * Q, 1, 0],
+        ],
+      ],
+    },
+    { id: 4, colour: 'red', kind: 'words', at: 5 * Q, by: [0, 7], text: 'b' },
+    { id: 5, colour: 'red', kind: 'over', lines: [[[5 * Q, 1, 0]]] },
+  ];
+  // Without the second measure.
+  const moved = moveMarks(marks, (at) => (at < 4 * Q ? at : at < 8 * Q ? undefined : at - 4 * Q));
+  expect(moved).toEqual([
+    marks[0],
+    { ...marks[1], id: 0, at: 5 * Q },
+    {
+      ...marks[2],
+      id: 0,
+      lines: [
+        [
+          [3 * Q, 1, 0],
+          [5 * Q, 1, 0],
+        ],
+      ],
+    },
+  ]);
 });

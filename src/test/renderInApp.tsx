@@ -16,6 +16,7 @@ export function renderInApp(ui: ReactNode, { path = '/', ...state }: { path?: st
     skipCopy: vi.fn<ProjectStore['skipCopy']>(),
     leaveHardToRead: vi.fn<ProjectStore['leaveHardToRead']>(),
     speed: vi.fn<ProjectStore['speed']>(async () => 'fast'),
+    startSong: vi.fn<ProjectStore['startSong']>(),
     openFile: vi.fn<ProjectStore['openFile']>(),
     openSong: vi.fn<ProjectStore['openSong']>(),
     readSongs: vi.fn<ProjectStore['readSongs']>(),

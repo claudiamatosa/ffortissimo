@@ -1,6 +1,6 @@
 import { type Ref, useState } from 'react';
 import { useCopyText } from '@/app/hooks/useCopyText';
-import { MODES } from '@/app/modes';
+import { modesFor } from '@/app/modes';
 import { DeleteSongDialog } from '@/app/pages/songs/components/list/DeleteSongDialog/DeleteSongDialog';
 import { songPath } from '@/app/paths';
 import type { SavedSong } from '@/core/project/library';
@@ -36,7 +36,7 @@ export function SongMenu({ song, onEdit, buttonRef }: SongMenuProps) {
       >
         {(close) => (
           <>
-            {MODES.map(({ page, label }) => (
+            {modesFor(song).map(({ page, label }) => (
               <ButtonLink key={page} className={styles.item} to={songPath(id, page)}>
                 {t(label)}
               </ButtonLink>

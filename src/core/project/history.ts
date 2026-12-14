@@ -2,7 +2,10 @@ import { describeChange, type ScoreChange } from '@/core/score/describe';
 import type { PencilMark } from '@/core/score/marks';
 import type { Score } from '@/core/score/types';
 
-interface ScoreVersion extends Pick<Score, 'notes' | 'rests' | 'signs' | 'tuplets'> {
+/** The last four only for songs that are written here, where they can change. */
+interface ScoreVersion
+  extends Pick<Score, 'notes' | 'rests' | 'signs' | 'tuplets'>,
+    Partial<Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'>> {
   /** How many changes led here from the generated score. */
   changes: number;
 }
@@ -16,7 +19,8 @@ export interface ScoreHistory {
   pencil?: PencilHistory;
 }
 
-export type Step = 'score' | 'pencil';
+/** Both, when measures take their pencil marks with them. */
+export type Step = 'score' | 'pencil' | 'both';
 
 /** Steps through pencil marks. Each version lists the marks there were, so that every mark is kept once. */
 export interface PencilHistory {
@@ -36,8 +40,8 @@ export const changeCount = (history?: ScoreHistory) => history?.present?.changes
 
 export function applyHistory(generated: Score, history?: ScoreHistory): Score {
   if (!history?.present) return generated;
-  const { notes, rests, signs, tuplets } = history.present;
-  return { ...generated, notes, rests, signs, tuplets };
+  const { changes: _, notes, rests, signs, tuplets, ...page } = history.present;
+  return { ...generated, ...page, notes, rests, signs, tuplets };
 }
 
 /** What each change did, latest last. `earlier` counts those that are too long ago to be listed. */
@@ -59,8 +63,8 @@ export function listChanges(generated: Score, history = NO_HISTORY): ChangeList 
   return { changes, earlier: present.changes - changes.length };
 }
 
-const step = (history: ScoreHistory, present: ScoreVersion | null): ScoreHistory => ({
-  ...withStep(history, 'score'),
+const step = (history: ScoreHistory, present: ScoreVersion | null, kind: Step = 'score'): ScoreHistory => ({
+  ...withStep(history, kind),
   past: [...history.past, history.present].slice(-MOST_STEPS),
   present,
   future: [],
@@ -69,6 +73,33 @@ const step = (history: ScoreHistory, present: ScoreVersion | null): ScoreHistory
 export const record = (history = NO_HISTORY, { notes, rests, signs, tuplets }: Score) =>
   step(history, { notes, rests, signs, ...(tuplets && { tuplets }), changes: changeCount(history) + 1 });
 
+/**
+ * The same for a song that is written here, where measures, the time signature, the key and the tempo change too.
+ * `marks` are the pencil marks, if they moved with the measures.
+ */
+export function recordPage(history = NO_HISTORY, score: Score, marks?: PencilMark[]): ScoreHistory {
+  const { notes, rests, signs, tuplets, measures, meters, key, bpm } = score;
+  const changes = changeCount(history) + 1;
+  const next = { notes, rests, signs, ...(tuplets && { tuplets }), measures, meters, key, bpm, changes };
+  const { past, present, pencil } = history;
+  // A slider gives many tempos on the way to one.
+  const before = past.at(-1);
+  if (present && before && isOnlyTempo(before, present) && isOnlyTempo(present, next))
+    return {
+      ...history,
+      present: { ...next, changes: present.changes },
+      future: [],
+      ...(pencil && { pencil: { ...pencil, future: [], undone: [] } }),
+    };
+  if (!pencil || !marks) return step(history, next);
+  const both = step(history, next, 'both');
+  return { ...both, pencil: { ...both.pencil!, ...marksAfter(pencil, marks) } };
+}
+
+const isOnlyTempo = (a: ScoreVersion, b: ScoreVersion) =>
+  a.bpm !== b.bpm &&
+  (['notes', 'rests', 'signs', 'tuplets', 'measures', 'meters', 'key'] as const).every((part) => a[part] === b[part]);
+
 export const reset = (history = NO_HISTORY) => (history.present ? step(history, null) : history);
 
 /** Which of the two histories the next undo or redo is in. Steps that are too long ago to be kept are passed over. */
@@ -76,7 +107,8 @@ function nextStep(history: ScoreHistory, way: 'past' | 'future'): { step: Step; 
   const { pencil } = history;
   if (!pencil) return history[way].length ? { step: 'score', left: [] } : undefined;
   const steps = way === 'past' ? pencil.done : pencil.undone;
-  const at = steps.findLastIndex((s) => (s === 'score' ? history : pencil)[way].length > 0);
+  const has = (s: Step) => (s === 'pencil' || history[way].length > 0) && (s === 'score' || pencil[way].length > 0);
+  const at = steps.findLastIndex(has);
   return at < 0 ? undefined : { step: steps[at], left: steps.slice(0, at) };
 }
 
@@ -92,7 +124,7 @@ export function undo(history = NO_HISTORY): ScoreHistory {
     undone: [...history.pencil.undone, next.step],
   };
   if (next.step === 'score') return { ...back(history), ...(pencil && { pencil }) };
-  return { ...history, pencil: back(pencil!) };
+  return { ...(next.step === 'both' ? back(history) : history), pencil: back(pencil!) };
 }
 
 export function redo(history = NO_HISTORY): ScoreHistory {
@@ -100,7 +132,7 @@ export function redo(history = NO_HISTORY): ScoreHistory {
   if (!next) return history;
   const pencil = history.pencil && { ...history.pencil, undone: next.left, done: [...history.pencil.done, next.step] };
   if (next.step === 'score') return { ...forward(history), ...(pencil && { pencil }) };
-  return { ...history, pencil: forward(pencil!) };
+  return { ...(next.step === 'both' ? forward(history) : history), pencil: forward(pencil!) };
 }
 
 interface Versions<T> {
@@ -149,12 +181,17 @@ export function recordMarks(history = NO_HISTORY, next: PencilMark[], sameStep =
     done: history.past.map(() => 'score'),
     undone: [],
   };
+  const pencil = sameStep ? before : withStep({ ...history, pencil: before }, 'pencil').pencil!;
+  return { ...history, future: [], pencil: { ...pencil, ...marksAfter(before, next, sameStep), future: [] } };
+}
+
+/** Numbers new marks, and keeps only those that some version still has. */
+function marksAfter(before: PencilHistory, next: PencilMark[], sameStep = false) {
   let id = Math.max(0, ...before.marks.map((m) => m.id));
   const numbered = next.map((mark) => (mark.id ? mark : { ...mark, id: ++id }));
-  const { pencil } = sameStep ? { pencil: before } : withStep({ ...history, pencil: before }, 'pencil');
   const past = sameStep ? before.past : [...before.past, before.present].slice(-MOST_STEPS);
   const present = numbered.map((m) => m.id);
   const isUsed = new Set([...past.flat(), ...present]);
   const marks = [...before.marks, ...numbered.filter((m) => !before.marks.includes(m))].filter((m) => isUsed.has(m.id));
-  return { ...history, future: [], pencil: { ...pencil!, marks, past, present, future: [] } };
+  return { marks, past, present };
 }

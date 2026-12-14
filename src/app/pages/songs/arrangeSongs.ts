@@ -1,6 +1,6 @@
 import type { SavedSong } from '@/core/project/library';
 
-export type SongSource = 'recording' | 'sheet';
+export type SongSource = 'recording' | 'sheet' | 'written';
 export type Column = 'title' | 'composer' | 'source' | 'key' | 'speed' | 'length' | 'opened';
 
 export interface View {
@@ -13,7 +13,8 @@ export interface View {
 /** Every song, with the one that was open last first. */
 export const ALL: View = { find: '', from: [], sort: { by: 'opened', down: true } };
 
-export const sourceOf = ({ fromSheet }: SavedSong): SongSource => (fromSheet ? 'sheet' : 'recording');
+export const sourceOf = ({ fromSheet, written }: SavedSong): SongSource =>
+  written ? 'written' : fromSheet ? 'sheet' : 'recording';
 
 const plain = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare;

@@ -142,6 +142,27 @@ export function markFrom(drawn: Spot[][], rows: StaffRow[], colour: PencilColour
   return { id: 0, colour, kind: 'beside', at: note.start, lines: lines.map((line) => line.map(offset)) };
 }
 
+/** Marks after measures came or went. Those that moved are new, and those with nothing left go. */
+export function moveMarks(marks: PencilMark[], moved: (at: number) => number | undefined): PencilMark[] {
+  return marks.flatMap((mark): PencilMark[] => {
+    if (mark.kind !== 'over') {
+      const at = moved(mark.at);
+      if (at === undefined) return [];
+      return [at === mark.at ? mark : { ...mark, id: 0, at }];
+    }
+    const lines = mark.lines
+      .map((line) =>
+        line.flatMap(([at, ...rest]): TimedPoint[] => {
+          const next = moved(at);
+          return next === undefined ? [] : [[next, ...rest]];
+        }),
+      )
+      .filter((line) => line.length > 0);
+    if (!lines.length) return [];
+    return [JSON.stringify(lines) === JSON.stringify(mark.lines) ? mark : { ...mark, id: 0, lines }];
+  });
+}
+
 /** Attaches words to the note nearest to where they begin. */
 export function wordsAt(spot: Spot, text: string, rows: StaffRow[], colour: PencilColour): PencilMark | undefined {
   const row = rowNear(rows, spot.y);

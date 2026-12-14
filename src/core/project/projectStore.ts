@@ -43,6 +43,8 @@ export interface OpenProject {
   tracks: { readonly original?: Stereo; readonly backing?: Stereo };
   /** The song was read from sheet music: no recording, no difficulty levels. */
   fromSheet: boolean;
+  /** Started here from an empty page: measures, the key and the tempo can change. */
+  written: boolean;
   /** The score has repeats, jumps or pauses that the recording does not. */
   leavesRecording: boolean;
   /** Changes since the score was generated. */
@@ -71,13 +73,16 @@ export interface ProjectStore {
   leaveHardToRead: () => void;
   /** How scores can be made here: on the graphics card, only on the processor, or not at all. */
   speed: () => Promise<Speed>;
+  /** Opens an empty page to write a song in. */
+  startSong: () => Promise<void>;
   openFile: (file: File) => Promise<void>;
   openSong: (id: string) => Promise<void>;
   readSongs: () => Promise<void>;
   editSong: (id: string, details: SongDetails) => Promise<void>;
   deleteSong: (id: string) => Promise<void>;
   changeSettings: (settings: Partial<PracticeSettings>) => void;
-  changeScore: (score: Score) => void;
+  /** `marks` are the pencil marks, if they moved with the measures. */
+  changeScore: (score: Score, marks?: PencilMark[]) => void;
   /** Keeps these pencil marks. `sameStep` adds lines to the last one, which undo takes away together. */
   changeMarks: (marks: PencilMark[], sameStep?: boolean) => void;
   undo: () => void;

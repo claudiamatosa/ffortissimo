@@ -4,9 +4,11 @@ import { canFinger, canPlayOn } from './strings';
 import type {
   Alter,
   Finger,
+  Key,
   Loudness,
   Mark,
   MeasureSign,
+  Meter,
   Score,
   ScoreItem,
   Span,
@@ -23,6 +25,8 @@ export interface Edit {
   at: number;
   removed: number;
   shortened: number;
+  /** Where places in the score have gone, when measures came or went. Missing where nothing is left of them. */
+  moved?: (at: number) => number | undefined;
 }
 
 /** Choosing one of these replaces the others in its group. */
@@ -370,4 +374,143 @@ function tidy(notes: WrittenNote[], moved: Map<number, number>) {
       ...(kept.length > 0 && { spans: Object.fromEntries(kept) }),
     };
   });
+}
+
+/** Makes room in time at `from`, or takes away what is up to `until`. Bar lines have to be at both. */
+function shift(score: Score, from: number, until: number, by: number): Pick<Edit, 'removed' | 'shortened'> & Score {
+  let removed = 0;
+  let shortened = 0;
+  /** Where notes that slurs may point to have gone. */
+  const moved = new Map<number, number>();
+  const move = <T extends ScoreItem>(item: T): T[] => {
+    const end = endOf(item);
+    if (item.start >= until) {
+      moved.set(item.start, item.start + by);
+      return [{ ...item, start: item.start + by }];
+    }
+    if (item.start >= from) {
+      removed += Number(isNote(item));
+      moved.set(item.start, from - 1);
+      return [];
+    }
+    if (end <= from) return [item];
+    shortened += Number(isNote(item));
+    return [{ ...item, length: (until > from && end > until ? end + by : from) - item.start }];
+  };
+  const notes = score.notes.flatMap(move);
+  const rests = score.rests?.flatMap(move);
+  const tuplets = score.tuplets?.flatMap((t) => {
+    if (t.start >= until) return [{ ...t, start: t.start + by, end: t.end + by }];
+    return t.start >= from ? [] : [t];
+  });
+  return {
+    ...score,
+    notes: tidy(notes, moved),
+    ...(rests && { rests }),
+    ...(tuplets && { tuplets }),
+    removed,
+    shortened,
+  };
+}
+
+const withoutUndefined = (signs: [number, MeasureSign[]][]) =>
+  Object.fromEntries(signs.filter(([, list]) => list.length > 0));
+const signsIn = (score: Score) =>
+  Object.entries(score.signs ?? {}).map(([measure, signs]) => [Number(measure), signs] as const);
+
+/** Puts an empty measure after another one, which a note over the bar line between them is cut short for. */
+export function addMeasure(score: Score, after = score.measures - 1): Edit {
+  const at = barStart(score, after + 1);
+  const length = barLength(meterAt(score, after));
+  const { removed, shortened, ...next } = shift(score, at, at, length);
+  const later = (measure: number) => (measure > after ? measure + 1 : measure);
+  return {
+    score: {
+      ...next,
+      measures: score.measures + 1,
+      meters: score.meters.map((m) => ({ ...m, measure: later(m.measure) })),
+      ...(score.signs && { signs: withoutUndefined(signsIn(score).map(([m, signs]) => [later(m), signs])) }),
+    },
+    at,
+    removed,
+    shortened,
+    moved: (place) => (place >= at ? place + length : place),
+  };
+}
+
+/** Takes a measure away with everything in it. A score keeps at least one. */
+export function removeMeasure(score: Score, measure: number): Edit {
+  const from = barStart(score, measure);
+  if (score.measures < 2) return { score, at: from, removed: 0, shortened: 0 };
+  const until = barStart(score, measure + 1);
+  const { removed, shortened, ...next } = shift(score, from, until, from - until);
+  const earlier = (m: number) => (m > measure ? m - 1 : m);
+  const meters = score.meters
+    .map((m) => ({ ...m, measure: earlier(m.measure) }))
+    // The time signature of the measure after it, where both began one.
+    .filter((m, i, all) => all[i + 1]?.measure !== m.measure && m.measure < score.measures - 1);
+  return {
+    score: {
+      ...next,
+      measures: score.measures - 1,
+      meters,
+      ...(score.signs && {
+        signs: withoutUndefined(
+          signsIn(score)
+            .filter(([m]) => m !== measure)
+            .map(([m, signs]) => [earlier(m), signs]),
+        ),
+      }),
+    },
+    at: Math.min(from, barStart({ meters }, score.measures - 2)),
+    removed,
+    shortened,
+    moved: (place) => (place < from ? place : place < until ? undefined : place + from - until),
+  };
+}
+
+/** Notes keep how they sound, and are written as the new key does. */
+export const setKey = (score: Score, key: Key): Score => ({
+  ...score,
+  key,
+  notes: score.notes.map(({ alter: _, ...note }) => ({
+    ...note,
+    ...(note.graces && { graces: note.graces.map(({ alter: __, ...grace }) => grace) }),
+  })),
+});
+
+export const setTempo = (score: Score, bpm: number): Score => ({ ...score, bpm });
+
+type Signature = Pick<Meter, 'beats' | 'beatType'>;
+
+/** Not when a tuplet would go over a bar line, as it can only be written inside one measure. */
+export const canSetMeter = ({ tuplets = [] }: Score, meter: Signature) =>
+  tuplets.every((t) => Math.floor(t.start / barLength(meter)) === Math.floor((t.end - 1) / barLength(meter)));
+
+/** These are at the beginning of a measure, and the others at the end. */
+const AT_START: ReadonlySet<MeasureSign> = new Set<MeasureSign>([
+  'repeat-start',
+  'ending-1',
+  'ending-2',
+  'segno',
+  'coda',
+]);
+
+/** Notes stay where they are in time, and the bar lines move. */
+export function setMeter(score: Score, { beats, beatType }: Signature): Score {
+  if (!canSetMeter(score, { beats, beatType })) return score;
+  const length = barLength({ beats, beatType });
+  const signs: Record<number, MeasureSign[]> = {};
+  for (const [measure, list] of signsIn(score))
+    for (const sign of list) {
+      const at = AT_START.has(sign) ? barStart(score, measure) : barStart(score, measure + 1) - 1;
+      const next = Math.floor(at / length);
+      signs[next] = [...(signs[next] ?? []), sign];
+    }
+  return {
+    ...score,
+    meters: [{ measure: 0, beats, beatType }],
+    measures: Math.ceil(totalLength(score) / length),
+    ...(score.signs && { signs }),
+  };
 }

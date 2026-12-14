@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { LeaveDialog } from '@/app/components/saving/LeaveDialog/LeaveDialog';
 import { arrangeAudio } from '@/core/audio/arrange';
@@ -25,12 +25,14 @@ import {
   NO_HISTORY,
   record,
   recordMarks,
+  recordPage,
   redo,
   reset,
   type ScoreHistory,
   undo,
 } from '@/core/project/history';
 import type { Library, SavedSong } from '@/core/project/library';
+import { isBlank, newSong, withOwnTime } from '@/core/project/newSong';
 import { FILE_ENDING, openPracticeFile, savePracticeFile } from '@/core/project/practiceFile';
 import {
   type Job,
@@ -57,6 +59,9 @@ import { PATHS, songPath } from './paths';
 
 const DEFAULT_SETTINGS: PracticeSettings = { difficulty: 'Beginner', accompaniment: 'backing-metronome', position: 0 };
 
+/** Goes with the address of a song that nothing was written in yet. */
+const BLANK = 'blank';
+
 /** Holds the song being worked on, and keeps it saved in this browser. */
 export function ProjectProvider({
   engine,
@@ -70,7 +75,8 @@ export function ProjectProvider({
   children: ReactNode;
 }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const t = useT();
+  const { pathname, state } = useLocation();
   const [job, setJob] = useState<Job>();
   const [problem, setProblem] = useState<Problem | undefined>(() =>
     wasClosedMidway() ? { reason: 'closed' } : undefined,
@@ -82,7 +88,17 @@ export function ProjectProvider({
   const running = useRef<AbortController>(null);
   const opening = useRef<string>(undefined);
   const open = useWrittenProject(project);
-  const { status: saving, alreadySaved, forget, retry } = useAutosave(library, project, removeModels);
+  const {
+    status: saving,
+    alreadySaved,
+    forget,
+    retry,
+  } = useAutosave(
+    library,
+    // An empty page isn't kept, so that looking at one leaves nothing behind.
+    project && isBlank(project) ? undefined : project,
+    removeModels,
+  );
   const isUnsaved = (saving === 'no-space' || saving === 'blocked') && !(project && isCopied(project));
   // Waits for an answer before another song takes the place of one that isn't saved.
   const [leaving, setLeaving] = useState<{ answer: (leave: boolean) => void }>();
@@ -100,9 +116,11 @@ export function ProjectProvider({
   useEffect(() => (isWorking ? noteUnfinished() : undefined), [isWorking]);
 
   const page = useRef(pathname);
-  useEffect(() => {
+  const isBlankPage = useRef(false);
+  useLayoutEffect(() => {
     page.current = pathname;
-  }, [pathname]);
+    isBlankPage.current = state === BLANK;
+  }, [pathname, state]);
 
   const hasSomethingToLose = Boolean(job) || saving === 'saving' || isUnsaved;
   useEffect(() => {
@@ -230,6 +248,16 @@ export function ProjectProvider({
     }
   };
 
+  const startSong = async () => {
+    if (!(await mayReplaceSong())) return;
+    const song = newSong(t('compose.newSong'));
+    setHardToRead(undefined);
+    setProblem(undefined);
+    setProject(song);
+    // Nothing is kept yet, so after a refresh the page has to know that there is nothing to find.
+    void navigate(songPath(song.id, 'compose'), { state: BLANK });
+  };
+
   const openFile = async (file: File) => {
     if (!(await mayReplaceSong())) return;
     setHardToRead(undefined);
@@ -257,12 +285,14 @@ export function ProjectProvider({
         alreadySaved(song);
         setProject(song);
         setProblem(undefined);
+      } else if (isBlankPage.current) {
+        setProject({ ...newSong(t('compose.newSong')), id });
       } else if (page.current.includes(encodeURIComponent(id))) {
         setProblem({ reason: 'song-not-found' });
         void navigate(PATHS.songs, { replace: true });
       }
     },
-    [library, navigate, alreadySaved],
+    [library, navigate, alreadySaved, t],
   );
 
   const readSongs = useCallback(async () => {
@@ -277,7 +307,7 @@ export function ProjectProvider({
       const { difficulty } = p.settings;
       const before = p.edits?.[difficulty] ?? NO_HISTORY;
       const after = change(before);
-      return after === before ? p : outdated({ ...p, edits: { ...p.edits, [difficulty]: after } });
+      return after === before ? p : outdated(withOwnTime({ ...p, edits: { ...p.edits, [difficulty]: after } }));
     });
 
   const downloadSong = async (song: Project) => {
@@ -309,6 +339,7 @@ export function ProjectProvider({
     },
     leaveHardToRead: () => setHardToRead(undefined),
     speed: () => engine.speed(),
+    startSong,
     openFile,
     openSong,
     readSongs,
@@ -326,7 +357,8 @@ export function ProjectProvider({
       await readSongs();
     },
     changeSettings: (settings) => setProject((p) => p && { ...p, settings: { ...p.settings, ...settings } }),
-    changeScore: (score) => changeHistory((history) => record(history, score)),
+    changeScore: (score, marks) =>
+      changeHistory((history) => (project?.written ? recordPage(history, score, marks) : record(history, score))),
     changeMarks: (marks, sameStep) => changeHistory((history) => recordMarks(history, marks, sameStep)),
     undo: () => changeHistory(undo),
     redo: () => changeHistory(redo),
@@ -408,6 +440,7 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
       ...sheet,
       tracks,
       fromSheet: Boolean(project.sheet),
+      written: Boolean(project.written),
       changes: changeCount(history),
       listChanges: () => listChanges(generated, history),
       marks,

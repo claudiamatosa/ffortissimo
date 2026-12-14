@@ -19,6 +19,8 @@ export interface PracticeSettings {
   strings?: boolean;
   /** Whether pencil marks are shown. They are, unless this is false. */
   pencil?: boolean;
+  /** Whether notes are heard as they are written. They are, unless this is false. */
+  hearNotes?: boolean;
   /** How loud each sound is, where that was changed. */
   volumes?: Partial<Volumes>;
   /** How warm (below 0) or bright (above 0) the violin sounds. 0 is the default. */
@@ -61,6 +63,8 @@ export interface Project {
   grid: BeatGrid;
   /** The violin part as written, for songs from sheet music. The others are made from the melody. */
   sheet?: Score;
+  /** Started here from an empty page, so measures, the key and the tempo can change. `sheet` is the empty page. */
+  written?: boolean;
   /** The recording. Songs from sheet music have none. */
   original?: Stereo;
   /** The accompaniment: from the recording, or the piano part of sheet music. Missing when there is none. */

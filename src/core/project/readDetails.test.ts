@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { totalLength } from '@/core/score/bars';
 import { sampleProject, sheetProject } from '@/test/projects';
+import { newSong } from './newSong';
 import { readDetails } from './readDetails';
 
 const {
@@ -92,6 +93,29 @@ const changed = (path: string, value: unknown) => {
 };
 const MARK = 'edits.Expert.pencil.marks';
 const NOTE = 'edits.Expert.present.notes.0';
+
+const page = {
+  notes: [{ start: 20 * 960, length: 960, midi: 64 }],
+  measures: 6,
+  meters: [{ measure: 0, beats: 4, beatType: 4 }],
+  key: { tonic: 0, minor: false, fifths: 0, scale: [0, 2, 4, 5, 7, 9, 11] },
+  bpm: 84,
+  changes: 1,
+};
+const written = (over: Record<string, unknown> = {}, isWritten = true) => ({
+  ...JSON.parse(JSON.stringify(newSong('New song'))),
+  ...(!isWritten && { written: undefined }),
+  edits: { Beginner: { past: [null], present: { ...page, ...over }, future: [] } },
+});
+
+test('checks each version of a written song against its own measures', () => {
+  expect(readDetails(written()).edits!.Beginner!.present).toEqual(page);
+  expect(() => readDetails(written({ measures: 4 }))).toThrow();
+  expect(() => readDetails(written({ bpm: 'fast' }))).toThrow();
+  expect(() => readDetails(written({ key: undefined }))).toThrow();
+  // Other songs have the measures they came with.
+  expect(() => readDetails(written({}, false))).toThrow();
+});
 
 test('keeps everything a real song has', () => {
   expect(readDetails(JSON.parse(JSON.stringify(details)))).toEqual(details);

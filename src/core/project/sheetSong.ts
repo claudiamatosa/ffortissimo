@@ -10,7 +10,7 @@ import { readSheet } from './readDetails';
 import type { Project } from './types';
 
 /** Time for the last notes to ring after the final bar line, in seconds. */
-const RING = 2;
+export const RING = 2;
 /** The most piano sound a song may have, adding up every note, in seconds: ten notes at once for ten minutes. */
 const MOST_PIANO = 6000;
 
