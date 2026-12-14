@@ -33,7 +33,7 @@ const MOST_NOTES = 20_000;
 const MOST_MEASURES = 3000;
 const MOST_STEPS = 1000;
 const MOST_MARKS = 5000;
-const MOST_TAKES = 1000;
+export const MOST_TAKES = 1000;
 const MOST_LINES = 500;
 const MOST_POINTS = 2000;
 /** Further from a note than any page is wide, in staff line gaps. */

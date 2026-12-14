@@ -286,3 +286,32 @@ describe('voices in a song that is written here', () => {
     expect(Object.keys((await openPracticeFile(more)).voices!)).toEqual(['one']);
   });
 });
+
+/** Changes the size each part says it has, in the list at the end of a zip file. */
+function claiming(zip: Uint8Array, size: number) {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  for (let at = 0; at < zip.length - 4; at++)
+    if (view.getUint32(at, true) === 0x02014b50) view.setUint32(at + 24, size, true);
+  return zip;
+}
+
+test('counts what parts take, not what they say they take', async () => {
+  const { unzipSync, zipSync } = await import('fflate');
+  const files = unzipSync(new Uint8Array(await savePracticeFile(project).arrayBuffer()));
+  // Parts of 60 MB that say they have nothing. Three are more than all voices may take.
+  const large = new Uint8Array(60_000_000);
+  const voices = { 'voice/a.wav': large, 'voice/b.wav': large, 'voice/c.wav': large };
+  const zip = claiming(zipSync({ ...files, ...voices }, { level: 0 }), 0);
+  await expect(openPracticeFile(new Blob([zip as Uint8Array<ArrayBuffer>]))).rejects.toMatchObject({
+    reason: 'not-practice',
+    message: expect.stringContaining('wrong size'),
+  });
+});
+
+test('refuses more voices than a song can have', async () => {
+  const { zipSync } = await import('fflate');
+  const voices = Object.fromEntries(Array.from({ length: 1001 }, (_, i) => [`voice/${i}.wav`, new Uint8Array(1)]));
+  await expect(openPracticeFile(new Blob([zipSync(voices)]))).rejects.toMatchObject({
+    message: expect.stringContaining('too many voices'),
+  });
+});

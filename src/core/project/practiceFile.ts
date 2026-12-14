@@ -6,7 +6,7 @@ import { decodeOwnWav, encodeWav } from '@/core/audio/wav';
 import { EngineError } from '@/core/engine/types';
 import { withOwnAccompaniment } from './accompaniment';
 import { withOwnTime } from './newSong';
-import { type Details, readDetails } from './readDetails';
+import { type Details, MOST_TAKES, readDetails } from './readDetails';
 import type { Project, Recordings } from './types';
 
 /** What saved songs are called. */
@@ -91,12 +91,18 @@ export async function openPracticeFile(file: Blob): Promise<Project> {
   try {
     const seen = new Set<string>();
     let spoken = 0;
+    let voiceCount = 0;
     const files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
-      filter: ({ name, originalSize }) => {
+      filter: ({ name, size, originalSize, compression }) => {
         const isVoice = VOICE.test(name);
-        if (isVoice) spoken += originalSize;
-        if (isVoice ? spoken > VOICES_BYTES : !Object.hasOwn(LARGEST, name) || originalSize > LARGEST[name])
-          return false;
+        if (!isVoice && !Object.hasOwn(LARGEST, name)) return false;
+        // A part that isn't compressed is copied by its real size, and many could share the same bytes.
+        if (compression === 0 && size !== originalSize) throw new Error(`${name} has the wrong size`);
+        if (isVoice) {
+          spoken += originalSize;
+          if (++voiceCount > MOST_TAKES) throw new Error('too many voices');
+        }
+        if (isVoice ? spoken > VOICES_BYTES : originalSize > LARGEST[name]) return false;
         // Each repeat would take as much memory again.
         if (seen.has(name)) throw new Error(`${name} is there twice`);
         seen.add(name);
