@@ -11,8 +11,9 @@ import english from '@/i18n/en.json';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { fakeAudio } from '@/test/fakeAudio';
 
+let audio: ReturnType<typeof fakeAudio>;
 beforeEach(() => {
-  fakeAudio();
+  audio = fakeAudio();
   vi.stubGlobal('scrollTo', () => {});
 });
 afterEach(() => {
@@ -120,4 +121,42 @@ test('has the keyboard on the music after trying with the button', async () => {
   expect(song.surface).toHaveFocus();
   await song.user.keyboard('a');
   expect(song.written()).toHaveLength(5);
+});
+
+test('keeps measures as an idea, plays it and puts it into the score', async () => {
+  const song = await compose();
+  await song.key('Escape');
+  await song.user.click(screen.getByRole('radio', { name: 'Ideas' }));
+  await song.press('Keep measure 2');
+  expect(screen.getByText('Idea 1 is kept. The page is as it was.')).toBeInTheDocument();
+  expect(song.written()).toHaveLength(8);
+  expect(song.present().ideas).toHaveLength(1);
+
+  await song.press('Play Idea 1');
+  await vi.waitFor(() => expect(audio.sounding).toHaveLength(1));
+  await song.press('Stop Idea 1');
+  expect(audio.sounding).toHaveLength(0);
+
+  await song.press(/^Idea 1/);
+  // Nothing is selected, so it goes after the last note.
+  await song.press('Put in at measure 3');
+  expect(song.written()).toHaveLength(12);
+  expect(screen.getByText('Idea 1 is in the score from measure 3.')).toBeInTheDocument();
+  await song.press('Rename');
+  const name = screen.getByRole('textbox', { name: 'Name of the idea' });
+  await song.user.clear(name);
+  await song.user.type(name, 'Bridge{Enter}');
+  await song.press('Delete');
+  expect(song.present().ideas).toEqual([]);
+  await song.user.click(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' }));
+  expect(song.present().ideas).toMatchObject([{ name: 'Bridge' }]);
+});
+
+test('keeps the endings that are not chosen as ideas', async () => {
+  const song = await compose();
+  await tryThere(song);
+  await song.type('a');
+  await song.press('Keep only Ending 2');
+  expect(song.panel().getByRole('button', { name: /^Ending 1/ })).toBeInTheDocument();
+  expect(song.present().ideas).toMatchObject([{ name: 'Ending 1' }]);
 });

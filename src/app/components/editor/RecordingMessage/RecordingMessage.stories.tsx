@@ -6,7 +6,14 @@ export default { title: 'App/Editor/RecordingMessage', parameters: { width: 690 
 
 const recording = (over: Partial<Recording>) =>
   ({ phase: 'off', start: () => {}, stop: () => {}, dismiss: () => {}, ...over }) as Recording;
-const written = { count: 12, style: 'easy', hasSound: true, changeStyle: () => {}, deleteSound: () => {} } as const;
+const written = {
+  idea: undefined,
+  count: 12,
+  style: 'easy',
+  hasSound: true,
+  changeStyle: () => {},
+  deleteSound: () => {},
+} as const;
 
 export const Written: StoryObj = {
   render: () => <RecordingMessage recording={recording({ written })} onUndo={() => {}} />,

@@ -3,6 +3,12 @@
   gap: var(--space-8);
 }
 
+.ideas + .ideas {
+  margin-top: var(--space-14);
+  padding-top: var(--space-14);
+  border-top: 1px solid var(--border-on-dark);
+}
+
 .ideas h3 {
   font: var(--type-label-action);
   color: var(--text-on-dark-heading);

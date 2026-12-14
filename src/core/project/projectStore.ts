@@ -8,8 +8,10 @@ import type { Take } from '@/core/recording/take';
 import type { PencilMark } from '@/core/score/marks';
 import type { Performance } from '@/core/score/performance';
 import type { Score } from '@/core/score/types';
-import type { EndingChange, Endings } from './endings';
+import type { Endings } from './endings';
 import type { ChangeList } from './history';
+import type { Idea, KeptChange } from './kept';
+
 import type { SavedSong } from './library';
 import type { Source } from './sources';
 import type { PracticeSettings, Project, SongDetails } from './types';
@@ -59,6 +61,8 @@ export interface OpenProject {
   pieces: VoicePiece[];
   /** Other endings that were tried, in a song that is written here. */
   endings?: Endings;
+  /** Tunes that are kept with the song and aren't in the score. */
+  ideas: Idea[];
   marks: PencilMark[];
   canUndo: boolean;
   canRedo: boolean;
@@ -95,10 +99,12 @@ export interface ProjectStore {
    * the place of the last change.
    */
   addTake: (score: Score, take: Take, sound?: ArrayBuffer) => void;
-  /** Tries, chooses, renames or removes endings. Says whether the song is short enough for that. */
-  changeEndings: (change: EndingChange) => boolean;
+  /** Changes the endings or the ideas. Says whether the song is short enough for that. */
+  changeKept: (change: KeptChange) => boolean;
   /** The sound of every recording in the open song, by name. Some may only be in the library. */
   readVoices: () => Promise<Record<string, ArrayBuffer>>;
+  /** The same as addTake for an idea, which `change` writes. */
+  addIdeaTake: (change: KeptChange, take: Take, sound?: ArrayBuffer) => void;
   /** Deletes the sound of a recording, and keeps the notes. */
   deleteVoice: (take: string) => void;
   /** Keeps these pencil marks. `sameStep` adds lines to the last one, which undo takes away together. */

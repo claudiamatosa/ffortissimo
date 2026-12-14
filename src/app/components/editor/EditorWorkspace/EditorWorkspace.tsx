@@ -9,6 +9,7 @@ import { type PanelTab, PanelTabs } from '@/app/components/editor/PanelTabs/Pane
 import { RecordingMessage } from '@/app/components/editor/RecordingMessage/RecordingMessage';
 import { SelectedPanel } from '@/app/components/editor/SelectedPanel/SelectedPanel';
 import { useEndings } from '@/app/components/editor/useEndings';
+import { useIdeas } from '@/app/components/editor/useIdeas';
 import { usePanels } from '@/app/components/editor/usePanels';
 import { useRecording } from '@/app/components/editor/useRecording';
 import { useScoreEditor } from '@/app/components/editor/useScoreEditor';
@@ -73,9 +74,21 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
     },
   });
   const { isOn: isRecording } = recording;
-  const record = isRecording ? recording.stop : recording.start;
+  const record = isRecording ? recording.stop : () => recording.start();
 
   const endings = useEndings(editor);
+  const { section } = repeat;
+  const ideas = useIdeas({
+    editor,
+    marked: repeat.kind === 'section' ? { from: section.first, until: section.last + 1 } : undefined,
+    onPlay: () => {
+      if (playing) playback.toggle();
+    },
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the song starts, or a recording.
+  useEffect(() => {
+    if (playing || isRecording) ideas.stop();
+  }, [playing, isRecording]);
   const tabs = <PanelTabs tab={tab} onChange={setTab} />;
   const tryAnother = () => {
     setTab('ideas');
@@ -94,10 +107,10 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
 
   const recordingText = () => {
     if (recording.phase === 'asking') return { title: t('record.asking'), detail: t('record.askingHint') };
-    const { measure = 1 } = recording;
+    const { measure = 1, isIdea } = recording;
     return recording.phase === 'counting'
-      ? { title: t('record.countIn'), detail: t('record.from', { measure }) }
-      : { title: t('record.now'), detail: t('record.at', { measure }) };
+      ? { title: t('record.countIn'), detail: isIdea ? t('ideas.recording') : t('record.from', { measure }) }
+      : { title: t(isIdea ? 'ideas.recording' : 'record.now'), detail: t('record.at', { measure }) };
   };
 
   return (
@@ -149,6 +162,8 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
     >
       {composing && tab === 'ideas' ? (
         <IdeasPanel
+          ideas={ideas}
+          onRecord={() => recording.start('idea')}
           endings={{ ...endings, tryAnother: endings.tryAnother && tryAnother }}
           panel={{ ...panels.add, inert: isRecording }}
           heading={tabs}
@@ -188,7 +203,11 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
           zoom={zoom}
           playing={playing ? written : recording.preview && recording.at}
           preview={recording.preview}
-          ending={endings.chosen && { at: barStart(score, endings.measure!), name: endings.chosen.name }}
+          ending={
+            endings.chosen && !recording.isOn
+              ? { at: barStart(score, endings.measure!), name: endings.chosen.name }
+              : undefined
+          }
           voice={project.settings.voiceLine === false ? undefined : voice.lines}
           beatMarker={project.settings.beatMarker}
           marked={marked}

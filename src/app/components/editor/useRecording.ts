@@ -3,17 +3,21 @@ import { LEAD, MicrophoneError, type MicrophoneProblem, Recorder } from '@/core/
 import { renderViolin } from '@/core/audio/render';
 import { VOLUMES } from '@/core/audio/sound';
 import { encodeWav } from '@/core/audio/wav';
+import { addIdea, rewriteIdea } from '@/core/project/ideas';
+import { nextIdea } from '@/core/project/kept';
 import { isShortEnough } from '@/core/project/longest';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { notesIn } from '@/core/recording/notes';
+import { pieceOf } from '@/core/recording/pieces';
 import { HEARD_PER_SECOND, PitchFinder } from '@/core/recording/pitch';
 import { hasOwnKey, type Take, type TakeStyle, writeTake } from '@/core/recording/take';
 import { barLength, barStart, clickLength, measureAt, meterAt, totalLength } from '@/core/score/bars';
-import { addMeasure } from '@/core/score/edit';
+import { addMeasure, scoreUntil } from '@/core/score/edit';
 import { endOf, soundingNotes } from '@/core/score/items';
 import { toMusicXml } from '@/core/score/musicxml';
+import { findKey } from '@/core/score/score';
 import { TICKS_PER_QUARTER } from '@/core/score/ticks';
-import type { Score, SungNote } from '@/core/score/types';
+import type { Key, Score, SungNote } from '@/core/score/types';
 import { useT } from '@/i18n/useT';
 
 /** How often the page follows the recording, in milliseconds. */
@@ -95,15 +99,27 @@ interface Session {
 }
 
 /** What was heard, in seconds from the first beat. */
-function notesOf({ recorder, finder }: Session, score: Score): SungNote[] {
+function notesOf({ recorder, finder }: Session, key?: Key): SungNote[] {
   if (!finder) return [];
   const { soundFrom } = recorder;
   const skip = Math.max(0, Math.ceil((-EARLY - soundFrom) * HEARD_PER_SECOND));
   const from = soundFrom + skip / HEARD_PER_SECOND;
-  return notesIn(finder.heard.slice(skip), hasOwnKey(score) ? score.key : undefined)
+  return notesIn(finder.heard.slice(skip), key)
     .map((n) => ({ ...n, start: Math.max(0, n.start + from), end: n.end + from }))
     .filter((n) => n.end - n.start >= SHORTEST_NOTE);
 }
+
+/** A page without notes, for an idea in the time signature of the song. */
+const emptyPage = ({ key, bpm, meters }: Score): Score => ({
+  notes: [],
+  key,
+  bpm,
+  meters: [{ ...meters[0], measure: 0 }],
+  measures: 1,
+});
+
+/** Only the measures with notes, as an idea is put between others. */
+const withoutEnd = (score: Score) => scoreUntil(score, nextMeasure(score));
 
 type Phase = 'off' | 'explaining' | 'asking' | 'counting' | 'recording';
 
@@ -114,6 +130,8 @@ interface Written {
   after: Score;
   style: TakeStyle;
   hasSound: boolean;
+  /** The number of the idea it is in, and not on the page. */
+  idea?: number;
 }
 
 interface RecordingOptions {
@@ -126,8 +144,12 @@ interface RecordingOptions {
 /** Records into the open song. The notes appear while someone sings, and are written once it stops. */
 export function useRecording({ measure, onStart }: RecordingOptions) {
   const t = useT();
-  const { addTake, deleteVoice } = useProjectStore();
-  const { project, score, endings } = useOpenProject();
+  const { addTake, addIdeaTake, deleteVoice } = useProjectStore();
+  const { project, endings, ideas, ...open } = useOpenProject();
+  /** Records an idea, on an empty page of its own. */
+  const [isIdea, setIdea] = useState(false);
+  const key = hasOwnKey(open.score) ? open.score.key : undefined;
+  const score = useMemo(() => (isIdea ? emptyPage(open.score) : open.score), [isIdea, open.score]);
   const [phase, setPhase] = useState<Phase>('off');
   const [left, setLeft] = useState(0);
   /** Where in the score the recording is, in ticks. */
@@ -138,6 +160,13 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
   const session = useRef<Session>(undefined);
   /** Counts requests for the microphone, as one can be answered after it was cancelled. */
   const request = useRef(0);
+
+  /** It is still as it was left, so it can be written again in another rhythm. */
+  const isLeft =
+    written &&
+    (written.idea === undefined
+      ? isSame(written.after, open.score)
+      : ideas.find((idea) => idea.id === written.idea)?.kept.score === written.after);
 
   const { fingers = true, strings = true } = project.settings;
   const preview = useMemo(() => {
@@ -167,14 +196,21 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
   const stop = () => {
     const now = session.current;
     if (!now || now.recorder.position < 0) return end();
-    const notes = notesOf(now, score);
+    const notes = notesOf(now, key);
     const { sound, sampleRate } = now.recorder.stop();
     end();
     if (!notes.length) return setProblem('nothing');
     const take: Take = { id: crypto.randomUUID(), start: now.start, bpm: now.bpm, lead: LEAD, notes };
-    const after = writeTake(score, take, 'easy', canGrow).score;
-    addTake(after, take, encodeWav(sound, undefined, sampleRate));
-    setWritten({ take, before: score, after, style: 'easy', hasSound: true });
+    const voice = encodeWav(sound, undefined, sampleRate);
+    const { score: after } = writeTake(score, take, 'easy', canGrow, key ?? findKey(notes));
+    const common = { take, before: score, style: 'easy' as const, hasSound: true };
+    if (!isIdea) {
+      addTake(after, take, voice);
+      return setWritten({ ...common, after });
+    }
+    const music = withoutEnd(after);
+    addIdeaTake(addIdea({ score: music, pieces: [pieceOf(music, take)] }), take, voice);
+    setWritten({ ...common, after: music, idea: nextIdea(ideas) });
   };
 
   const follow = () => {
@@ -189,7 +225,7 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
     setAt(place);
     if (position - now.lookedAt < WRITE_EVERY) return;
     now.lookedAt = position;
-    setHeard({ start: now.start, bpm: now.bpm, notes: notesOf(now, score) });
+    setHeard({ start: now.start, bpm: now.bpm, notes: notesOf(now, key) });
   };
 
   // The timer and the microphone last longer than what they were started with.
@@ -212,15 +248,14 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
     [],
   );
 
-  const open = async () => {
+  const begin = async () => {
     onStart();
     setProblem(undefined);
     setWritten(undefined);
-    setPhase('asking');
     const id = ++request.current;
     // An ending that is still empty begins at its own measure, even when the one before it is empty too.
     const isEmpty = endings && !score.notes.some((n) => n.start >= barStart(score, endings.measure));
-    const first = measure ?? (isEmpty ? endings.measure : nextMeasure(score));
+    const first = isIdea ? 0 : (measure ?? (isEmpty ? endings.measure : nextMeasure(score)));
     const clicks = clicksAt(score, first);
     const volume = (project.settings.volumes?.metronome ?? VOLUMES.metronome) / 100;
     const violin = (project.settings.volumes?.violin ?? VOLUMES.violin) / 100;
@@ -229,7 +264,7 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
         measure: clicks.measure,
         volume,
         // An ending follows on from what is before it.
-        ...(first === endings?.measure && { before: (rate) => measureBefore(score, first, violin, rate) }),
+        ...(!isIdea && first === endings?.measure && { before: (rate) => measureBefore(score, first, violin, rate) }),
         onSound: (piece, sampleRate) => {
           const now = session.current;
           if (!now) return;
@@ -252,6 +287,12 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
     }
   };
 
+  // The page or the empty one has to be there first, so the microphone waits for it to be drawn.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each recording.
+  useEffect(() => {
+    if (phase === 'asking') void begin();
+  }, [phase]);
+
   return {
     phase,
     isOn: phase === 'asking' || isListening,
@@ -263,10 +304,12 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
     /** The page with what was heard so far. */
     preview: isListening ? drawn : undefined,
     problem,
-    start: () => {
+    isIdea,
+    /** Into the page, or an idea that is kept beside it. */
+    start: (what: 'page' | 'idea' = 'page') => {
       if (phase !== 'off') return;
-      if (wasExplained()) void open();
-      else setPhase('explaining');
+      setIdea(what === 'idea');
+      setPhase(wasExplained() ? 'asking' : 'explaining');
     },
     explained: () => {
       try {
@@ -274,7 +317,7 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
       } catch {
         // It is shown again next time.
       }
-      void open();
+      setPhase('asking');
     },
     stop,
     dismiss: () => {
@@ -282,21 +325,28 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
       setProblem(undefined);
     },
     /** The last recording, for as long as nothing else has changed. */
-    written: written &&
-      isSame(written.after, score) && {
-        count: written.after.notes.filter((n) => !written.before.notes.includes(n)).length,
-        style: written.style,
-        hasSound: written.hasSound,
-        changeStyle: (style: TakeStyle) => {
-          const after = writeTake(written.before, written.take, style, canGrow).score;
-          addTake(after, written.take);
-          setWritten({ ...written, after, style });
-        },
-        deleteSound: () => {
-          deleteVoice(written.take.id);
-          setWritten({ ...written, hasSound: false });
-        },
-      },
+    written:
+      written && isLeft
+        ? {
+            /** The number of the idea, when it isn't on the page. */
+            idea: written.idea,
+            count: written.after.notes.filter((n) => !written.before.notes.includes(n)).length,
+            style: written.style,
+            hasSound: written.hasSound,
+            changeStyle: (style: TakeStyle) => {
+              const { before, take, idea } = written;
+              const { score: next } = writeTake(before, take, style, canGrow, written.after.key);
+              const after = idea === undefined ? next : withoutEnd(next);
+              if (idea === undefined) addTake(after, take);
+              else addIdeaTake(rewriteIdea(idea, { score: after, pieces: [pieceOf(after, take)] }), take);
+              setWritten({ ...written, after, style });
+            },
+            deleteSound: () => {
+              deleteVoice(written.take.id);
+              setWritten({ ...written, hasSound: false });
+            },
+          }
+        : undefined,
   };
 }
 

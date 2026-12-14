@@ -359,3 +359,12 @@ test('checks other endings', () => {
   ])
     expect(() => read(wrong), JSON.stringify(wrong)).toThrow();
 });
+
+test('checks ideas', () => {
+  const idea = { id: 1, name: 'Bridge', kept: { score: { ...EMPTY_SCORE, measures: 2 }, pieces: [], marks: [] } };
+  const read = (ideas: unknown) => readDetails(written({ ideas }));
+  expect(read([idea])).toMatchObject({ edits: { Beginner: { present: { ideas: [idea] } } } });
+  const long = { ...idea, kept: { score: { ...EMPTY_SCORE, measures: 3, bpm: 1 } } };
+  for (const wrong of [[idea, idea], [{ id: 1 }], [long], [{ ...idea, id: 0 }], 'x'])
+    expect(() => read(wrong)).toThrow();
+});

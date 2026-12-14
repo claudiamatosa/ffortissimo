@@ -54,6 +54,7 @@ export function sampleOpen(over: Partial<Project> = {}, project = sampleProject(
     listChanges: () => ({ changes: [], earlier: 0 }),
     marks: [],
     pieces: [],
+    ideas: [],
     canUndo: false,
     canRedo: false,
   };

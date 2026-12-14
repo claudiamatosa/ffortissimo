@@ -39,7 +39,7 @@ test('tries an ending with only the keyboard, and finds both after a reload', as
   expect(await pitches(page)).toEqual([...START, 'E5', 'D5']);
   await page.getByRole('button', { name: 'Keep only Ending 2' }).click();
   await expect(page.getByTestId('ending-mark')).toBeHidden();
-  await expect(page.getByText('Ending 2 is kept, and the others are gone.')).toBeVisible();
+  await expect(page.getByText('Ending 2 is kept. Any others are in the other ideas.')).toBeVisible();
   expect(await pitches(page)).toEqual([...START, 'E5', 'D5']);
 });
 
@@ -61,4 +61,29 @@ test('records an ending after the measure before it', async ({ page }) => {
   await page.getByRole('button', { name: /^Ending 2/ }).click();
   await expect(page.getByTestId('voice-line')).toBeVisible();
   await close(page);
+});
+
+test('records an idea, finds it after a reload, and puts it into the score', async ({ page }) => {
+  await singInto(page, [69, 67, 66, 62]);
+  await twoMeasures(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('radio', { name: 'Ideas' }).click({ force: true });
+  await page.getByRole('button', { name: 'Record an idea' }).click();
+  await page.getByRole('button', { name: 'Use the microphone' }).click();
+  await expect(page.getByText('Measure 2', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Stop recording' }).click();
+  await expect(page.getByText('Idea 1 is kept, with 4 notes.')).toBeVisible();
+  expect(await pitches(page)).toEqual([...START, ...FIRST]);
+  await saved(page);
+  await page.reload();
+  await page.locator('.vf-note').first().waitFor();
+  await page.getByRole('radio', { name: 'Ideas' }).click({ force: true });
+  await page.getByRole('button', { name: 'Play Idea 1' }).click();
+  await expect(page.getByRole('button', { name: 'Stop Idea 1' })).toBeVisible();
+  // It stops by itself at the end.
+  await expect(page.getByRole('button', { name: 'Play Idea 1' })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole('button', { name: /^Idea 1/ }).click();
+  await page.getByRole('button', { name: 'Put in at measure 3' }).click();
+  expect(await pitches(page)).toEqual([...START, ...FIRST, 'A4', 'G4', 'F#4', 'D4']);
+  await expect(page.getByTestId('voice-line')).toBeVisible();
 });

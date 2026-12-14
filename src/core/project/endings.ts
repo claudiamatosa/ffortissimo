@@ -1,16 +1,10 @@
-import { piecesFrom, type VoicePiece, withPiecesFrom } from '@/core/recording/pieces';
+import { withPiecesFrom } from '@/core/recording/pieces';
 import { barStart, measureAt, totalLength } from '@/core/score/bars';
-import { scoreFrom, withScoreFrom } from '@/core/score/edit';
-import { moveMarks, type PencilMark } from '@/core/score/marks';
+import { withScoreFrom } from '@/core/score/edit';
+import { moveMarks } from '@/core/score/marks';
 import type { Score } from '@/core/score/types';
-import { marksIn, recordPage, type ScoreHistory } from './history';
-
-/** Music that is kept beside the score, with everything that belongs to it. Places count from its own beginning. */
-export interface KeptMusic {
-  score: Score;
-  pieces?: VoicePiece[];
-  marks?: PencilMark[];
-}
+import { applyHistory, marksIn, recordPage, type ScoreHistory } from './history';
+import { type KeptChange, type KeptMusic, keepFrom, withIdeas } from './kept';
 
 export interface Ending {
   id: number;
@@ -28,24 +22,7 @@ export interface Endings {
   list: Ending[];
 }
 
-/** A change to the history of a song, as one step. `score` is the one that `history` gives. */
-export type EndingChange = (history: ScoreHistory | undefined, score: Score) => ScoreHistory | undefined;
-
 const endingsIn = (history?: ScoreHistory) => history?.present?.endings;
-
-function keepFrom(history: ScoreHistory | undefined, score: Score, measure: number): KeptMusic {
-  const at = barStart(score, measure);
-  const pieces = piecesFrom(history?.present?.pieces ?? [], at);
-  const marks = moveMarks(marksIn(history), (place) => (place >= at ? place - at : undefined)).map((mark) => ({
-    ...mark,
-    id: 0,
-  }));
-  return {
-    score: scoreFrom(score, measure),
-    ...(pieces.length > 0 && { pieces }),
-    ...(marks.length > 0 && { marks }),
-  };
-}
 
 /** Writes an ending into the score, and the list of them that there is then. */
 function write(
@@ -70,7 +47,7 @@ const allKept = (history: ScoreHistory | undefined, score: Score, { measure, cho
 
 /** Keeps what is there, and gives an empty page from that measure on. Later ones begin where the first did. */
 export const tryAnother =
-  (from: number): EndingChange =>
+  (from: number): KeptChange =>
   (history, score) => {
     const now = endingsIn(history) ?? { measure: from, chosen: 1, list: [{ id: 1 }] };
     const { measure } = now;
@@ -97,7 +74,7 @@ const choose = (
 
 /** Puts an ending into the score, in the place of the one that is there, which is kept. */
 export const chooseEnding =
-  (id: number): EndingChange =>
+  (id: number): KeptChange =>
   (history, score) => {
     const now = endingsIn(history);
     if (!now || now.chosen === id || !now.list.some((e) => e.id === id)) return history;
@@ -105,7 +82,7 @@ export const chooseEnding =
   };
 
 /** Takes the ending in the score away, and puts the one before it there. The last one left is the music of the song. */
-export const deleteEnding: EndingChange = (history, score) => {
+export const deleteEnding: KeptChange = (history, score) => {
   const now = endingsIn(history);
   if (!now) return history;
   const at = now.list.findIndex((e) => e.id === now.chosen);
@@ -113,12 +90,31 @@ export const deleteEnding: EndingChange = (history, score) => {
   return choose(history, score, { ...now, list }, list[Math.max(0, at - 1)].id, list.length === 1);
 };
 
-/** The ending in the score becomes the music of the song, and the others go. */
-export const keepEnding: EndingChange = (history, score) =>
-  endingsIn(history) ? recordPage(history, score, { endings: undefined }) : history;
+/** Takes the ending in the score away as well, and keeps it as an idea. `name` is what it was called. */
+export const endingToIdea =
+  (name: string): KeptChange =>
+  (history, score) => {
+    const now = endingsIn(history);
+    const after = now && deleteEnding(history, score);
+    if (!after) return history;
+    const ideas = withIdeas(history, [{ name, kept: keepFrom(history, score, now.measure) }]);
+    return recordPage(after, applyHistory(score, after), { ideas, sameStep: true });
+  };
+
+/** The ending in the score becomes the music of the song, and the others become ideas. */
+export const keepEnding =
+  (nameOf: (ending: Ending) => string): KeptChange =>
+  (history, score) => {
+    const now = endingsIn(history);
+    if (!now) return history;
+    const others = now.list.flatMap((ending) =>
+      ending.kept?.score.notes.length ? [{ name: nameOf(ending), kept: ending.kept }] : [],
+    );
+    return recordPage(history, score, { endings: undefined, ideas: withIdeas(history, others) });
+  };
 
 export const renameEnding =
-  (id: number, name: string): EndingChange =>
+  (id: number, name: string): KeptChange =>
   (history, score) => {
     const now = endingsIn(history);
     if (!now) return history;

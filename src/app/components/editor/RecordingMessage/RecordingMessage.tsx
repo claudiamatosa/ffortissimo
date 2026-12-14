@@ -8,11 +8,17 @@ import styles from './RecordingMessage.module.css';
 export function RecordingMessage({ recording, onUndo }: { recording: Recording; onUndo: () => void }) {
   const t = useT();
   const { problem, written, start, dismiss } = recording;
+  const count = written ? written.count : 0;
+  const keptText = () =>
+    written && written.idea !== undefined
+      ? t('record.writtenIdea', { name: t('ideas.name', { number: written.idea }), count })
+      : t('record.written', { count });
+  const text = written && !written.hasSound ? t('record.deleted') : keptText();
   return (
     <div role="status">
       {problem && (
         <MessageLine text={t(`record.problem.${problem}`)}>
-          <button type="button" onClick={start}>
+          <button type="button" onClick={() => start(recording.isIdea ? 'idea' : 'page')}>
             {t('record.again')}
           </button>
           <button type="button" onClick={dismiss}>
@@ -21,7 +27,7 @@ export function RecordingMessage({ recording, onUndo }: { recording: Recording; 
         </MessageLine>
       )}
       {!problem && written && (
-        <MessageLine text={t(written.hasSound ? 'record.written' : 'record.deleted', { count: written.count })}>
+        <MessageLine text={text}>
           <Choice
             className={styles.style}
             surface="dark"

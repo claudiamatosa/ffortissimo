@@ -2,7 +2,7 @@
 
 **Goal:** hear and see what was sung together with the notes, try several endings without losing any, and keep tunes that have no place in the song yet.
 
-**Status:** approved on 2026-12-14. Steps 1 and 2 are built. This is part 3 of Compose (`2026-12-14-compose-design.md`).
+**Status:** approved on 2026-12-14. Steps 1 to 3 are built. This is part 3 of Compose (`2026-12-14-compose-design.md`).
 
 **Not included:** a second violin, mute and solo, and "Into" and "Hear while you sing" (part 4), the voice in Practice, Arrange and audio exports, and songs that came from a recording or a file.
 
@@ -24,16 +24,16 @@ It is built in four steps, and each one is useful without the ones after it.
 - The new ending can be recorded or typed.
 - The panel lists the endings, with the length and the shape of the tune. Choosing one puts it in the score. **One is in the score at a time**, and that one is played, practised, printed and exported.
 - The measures before the endings are shared, so a correction there counts for all of them. Changes after that belong to the ending in the score.
-- **All endings start at the same measure.** To try endings somewhere else, "Keep this ending" finishes first: the chosen one becomes the normal music, and the others become ideas. Until step 3 is built, the others go, and undo brings them back.
-- The ending in the score can be renamed, deleted or kept. Moving one to the ideas comes with step 3.
+- **All endings start at the same measure.** To try endings somewhere else, "Keep this ending" finishes first: the chosen one becomes the normal music, and the others become ideas.
+- The ending in the score can be renamed, deleted, kept, or made an idea.
 - The time signature can't be changed while there are several endings, as the bar lines of the others would move too. The menu says so.
 - When an ending is recorded, the measure before it is played with the clicks of the count, so that the new one can follow on from it.
 
 ## 3. Other ideas
 
 - An idea is a short tune that is kept with the song and is not in the score.
-- **Record an idea** in the panel records one without touching the page. The measures that are selected can also be kept as an idea.
-- Each idea can be played, renamed and deleted. **Put into the score** writes it at the selected measure, in place of what is there. The idea is kept, so it can be used again.
+- **Record an idea** in the panel records one without touching the page. Measures of the page can also be kept as an idea: from the selected note to the last one, or the part that is marked with Repeat.
+- Each idea can be played, renamed and deleted. **Put in at measure 3** writes it at the selected measure, or after the last note, in place of what is there. It follows the time signature, key and tempo of the song, and an empty page gets the key of the idea. The idea is kept, so it can be used again.
 - Ideas keep their own sound, in the same way as recordings on the page.
 
 ## 4. Ideas on a phone
@@ -48,7 +48,7 @@ There are two panels today, "Add" on the left and "Selected note" on the right. 
 
 ## Undo
 
-Trying, choosing, keeping and deleting an ending, and putting an idea into the score, are one step each. Recording, renaming and deleting an idea are not changes to the page. Deleting one shows a message with "Undo".
+Everything here is one step each, also for ideas, which the plan had apart from undo at first. Otherwise, undoing "Keep" would bring the endings back and leave copies of them in the ideas.
 
 ## Approaches
 
@@ -69,7 +69,7 @@ Trying, choosing, keeping and deleting an ending, and putting an idea into the s
 
 ## Figma
 
-F1 to F4 show an earlier idea of these panels. The voice over the notes is on F10, and the Sound panel with the voice on F11. Trying another ending is F12, and two endings F13. Still to draw: the ideas, and the menu for one. The phone screen is updated. F1 to F4 stay marked as later, for part 4. Figma is done before the code of each step.
+F1 to F4 show an earlier idea of these panels. The voice over the notes is on F10, and the Sound panel with the voice on F11. Trying another ending is F12, and two endings F13, with the ideas in the same panel. Recording an idea is F14. The phone screen is updated. F1 to F4 stay marked as later, for part 4. Figma is done before the code of each step.
 
 ## Tests
 

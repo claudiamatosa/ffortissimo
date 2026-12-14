@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EndingList } from '@/app/components/editor/useEndings';
+import type { IdeaList } from '@/app/components/editor/useIdeas';
 import { IdeasPanel } from './IdeasPanel';
 
 export default { title: 'App/Editor/IdeasPanel', parameters: { width: 300 } } satisfies Meta;
@@ -14,13 +15,33 @@ const endings = (over: Partial<EndingList>): EndingList => ({
   rename: () => {},
   remove: () => true,
   keep: () => true,
+  makeIdea: () => true,
   ...over,
 });
 
-export const WithoutEndings: StoryObj = { render: () => <IdeasPanel endings={endings({ tryAnother: undefined })} /> };
+const ideas = (over: Partial<IdeaList> = {}): IdeaList => ({
+  list: [],
+  measure: 0,
+  stop: () => {},
+  toggle: () => {},
+  put: () => {},
+  rename: () => {},
+  remove: () => {},
+  keep: undefined,
+  ...over,
+});
+
+export const WithoutEndings: StoryObj = {
+  render: () => <IdeasPanel endings={endings({ tryAnother: undefined })} ideas={ideas()} onRecord={() => {}} />,
+};
 export const TwoEndings: StoryObj = {
   render: () => (
     <IdeasPanel
+      onRecord={() => {}}
+      ideas={ideas({
+        list: [{ id: 1, name: 'Idea 1', notes, seconds: 6, isPlaying: false }],
+        keep: { from: 3, to: 4, now: () => {} },
+      })}
       endings={endings({
         measure: 2,
         list: [

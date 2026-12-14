@@ -3,6 +3,7 @@ import { describeChange, type ScoreChange } from '@/core/score/describe';
 import type { PencilMark } from '@/core/score/marks';
 import type { Score } from '@/core/score/types';
 import type { Endings } from './endings';
+import type { Idea } from './kept';
 
 /** The last four only for songs that are written here, where they can change. */
 interface ScoreVersion
@@ -12,6 +13,8 @@ interface ScoreVersion
   pieces?: VoicePiece[];
   /** Other endings that were tried. */
   endings?: Endings;
+  /** Tunes that are kept with the song and aren't in the score. */
+  ideas?: Idea[];
   /** How many changes led here from the generated score. */
   changes: number;
 }
@@ -29,6 +32,7 @@ interface PageChange {
   marks?: PencilMark[];
   pieces?: VoicePiece[];
   endings?: Endings;
+  ideas?: Idea[];
   sameStep?: boolean;
 }
 
@@ -53,7 +57,7 @@ export const changeCount = (history?: ScoreHistory) => history?.present?.changes
 
 export function applyHistory(generated: Score, history?: ScoreHistory): Score {
   if (!history?.present) return generated;
-  const { changes: _, pieces: _p, endings: _e, notes, rests, signs, tuplets, ...page } = history.present;
+  const { changes: _, pieces: _p, endings: _e, ideas: _i, notes, rests, signs, tuplets, ...page } = history.present;
   return { ...generated, ...page, notes, rests, signs, tuplets };
 }
 
@@ -92,7 +96,7 @@ export const record = (history = NO_HISTORY, { notes, rests, signs, tuplets }: S
  * `sameStep` writes over the last change, such as the same recording in another rhythm.
  */
 export function recordPage(history = NO_HISTORY, score: Score, change: PageChange = {}): ScoreHistory {
-  const { marks, pieces = history.present?.pieces, sameStep } = change;
+  const { marks, pieces = history.present?.pieces, ideas = history.present?.ideas, sameStep } = change;
   // Leaving them out keeps them, and undefined takes them away.
   const endings = 'endings' in change ? change.endings : history.present?.endings;
   const { notes, rests, signs, tuplets, measures, meters, key, bpm } = score;
@@ -108,6 +112,7 @@ export function recordPage(history = NO_HISTORY, score: Score, change: PageChang
     bpm,
     ...(pieces && { pieces: withinScore(pieces, score) }),
     ...(endings && { endings }),
+    ...(ideas && { ideas }),
     changes,
   };
   const { past, present, pencil } = history;
@@ -129,9 +134,11 @@ export function recordPage(history = NO_HISTORY, score: Score, change: PageChang
 export const takesIn = (history?: ScoreHistory) =>
   new Set(
     [history?.present, ...(history?.past ?? []), ...(history?.future ?? [])].flatMap((version) =>
-      [version?.pieces, ...(version?.endings?.list.map((ending) => ending.kept?.pieces) ?? [])].flatMap(
-        (pieces) => pieces?.map((piece) => piece.take) ?? [],
-      ),
+      [
+        version?.pieces,
+        ...(version?.endings?.list ?? []).map((ending) => ending.kept?.pieces),
+        ...(version?.ideas ?? []).map((idea) => idea.kept.pieces),
+      ].flatMap((pieces) => pieces?.map((piece) => piece.take) ?? []),
     ),
   );
 

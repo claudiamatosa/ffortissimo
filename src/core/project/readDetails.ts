@@ -2,7 +2,7 @@ import { LONGEST_SAVED, MAX_SECONDS } from '@/core/audio/decode';
 import { BRIGHTEST, VOLUMES, type Volumes, WARMEST } from '@/core/audio/sound';
 import type { VoicePiece } from '@/core/recording/pieces';
 import type { Take } from '@/core/recording/take';
-import { barFinder, barStart, totalLength } from '@/core/score/bars';
+import { barFinder, totalLength } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import type { Offset, PencilColour, PencilMark, TimedPoint } from '@/core/score/marks';
 import { DIFFICULTIES, makeScore } from '@/core/score/score';
@@ -24,9 +24,11 @@ import type {
   WrittenNote,
   WrittenRest,
 } from '@/core/score/types';
-import type { Endings, KeptMusic } from './endings';
+import type { Endings } from './endings';
 import type { PencilHistory, ScoreHistory, Step } from './history';
-import { isShortEnough, isShortLength } from './longest';
+import type { Idea, KeptMusic } from './kept';
+
+import { isShortEnough } from './longest';
 import type { Accompaniment, Project } from './types';
 
 export type Details = Omit<Project, 'id' | 'original' | 'backing'>;
@@ -306,10 +308,9 @@ function readPieces(value: unknown, total: number): VoicePiece[] {
 
 const MOST_ENDINGS = 50;
 
-/** Each could be put into the score, so each has to fit there. */
-function readEndings(value: unknown, page: Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'>): Endings {
+function readEndings(value: unknown, measures: number): Endings {
   const endings = record(value);
-  const measure = whole(endings.measure, 0, page.measures);
+  const measure = whole(endings.measure, 0, measures);
   const chosen = whole(endings.chosen, 1, 1e9);
   const found = list(endings.list, MOST_ENDINGS, (item) => {
     const ending = record(item);
@@ -318,7 +319,7 @@ function readEndings(value: unknown, page: Pick<Score, 'measures' | 'meters' | '
     return {
       id,
       ...(ending.name !== undefined && { name: text(ending.name) }),
-      ...(ending.kept !== undefined && { kept: readKept(ending.kept, measure, page) }),
+      ...(ending.kept !== undefined && { kept: readKept(ending.kept) }),
     };
   });
   check(found.length > 1 && found.some((e) => e.id === chosen), 'endings');
@@ -326,11 +327,26 @@ function readEndings(value: unknown, page: Pick<Score, 'measures' | 'meters' | '
   return { measure, chosen, list: found };
 }
 
-function readKept(value: unknown, measure: number, page: Pick<Score, 'meters' | 'bpm'>): KeptMusic {
+const MOST_IDEAS = 200;
+
+function readIdeas(value: unknown): Idea[] {
+  const ideas = list(value, MOST_IDEAS, (item) => {
+    const idea = record(item);
+    return {
+      id: whole(idea.id, 1, 1e9),
+      ...(idea.name !== undefined && { name: text(idea.name) }),
+      kept: readKept(idea.kept),
+    };
+  });
+  check(new Set(ideas.map((idea) => idea.id)).size === ideas.length, 'two ideas with one number');
+  return ideas;
+}
+
+/** Whether it still fits into the song, where the tempo can change, is checked when it is put there. */
+function readKept(value: unknown): KeptMusic {
   const kept = record(value);
   const score = readSheet(kept.score);
-  check(measure + score.measures <= MOST_MEASURES, 'measures');
-  check(isShortLength(barStart(page, measure) + totalLength(score), page.bpm) && isShortEnough(score), 'length');
+  check(isShortEnough(score), 'length');
   const length = totalLength(score);
   return {
     score,
@@ -344,7 +360,7 @@ function readKept(value: unknown, measure: number, page: Pick<Score, 'meters' | 
 
 function readPage(
   page: Record<string, unknown>,
-): Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'> & { pieces?: VoicePiece[]; endings?: Endings } {
+): Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'> & { pieces?: VoicePiece[]; endings?: Endings; ideas?: Idea[] } {
   const measures = whole(page.measures, 1, MOST_MEASURES);
   const own = {
     measures,
@@ -356,7 +372,8 @@ function readPage(
   return {
     ...own,
     ...(page.pieces !== undefined && { pieces: readPieces(page.pieces, totalLength(own)) }),
-    ...(page.endings !== undefined && { endings: readEndings(page.endings, own) }),
+    ...(page.endings !== undefined && { endings: readEndings(page.endings, own.measures) }),
+    ...(page.ideas !== undefined && { ideas: readIdeas(page.ideas) }),
   };
 }
 

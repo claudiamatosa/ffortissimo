@@ -250,3 +250,27 @@ test('records an ending at its own measure', async () => {
   expect(endings!.list[0].kept!.pieces).toHaveLength(1);
   expect(song()!.takes).toHaveLength(2);
 });
+
+test('records an idea beside the page, and writes it again as it was sung', async () => {
+  const { user, record, hear, press, written, song } = await compose();
+  await record([62, 64]);
+  await press('Stop recording');
+  await user.click(screen.getByRole('radio', { name: 'Ideas' }));
+  await press('Record an idea');
+  expect(screen.getByText('Recording an idea')).toBeInTheDocument();
+  await hear(tones([0], SOON + 4 * beat));
+  await hear(tones([69, 71, 73, 0], beat));
+  await press('Stop recording');
+  expect(screen.getByText('Idea 1 is kept, with 3 notes.')).toBeInTheDocument();
+  expect(written()).toHaveLength(2);
+  const idea = () => song()!.edits!.Beginner!.present!.ideas![0];
+  expect(idea().kept.score.notes.map((n) => n.midi)).toEqual([69, 71, 73]);
+  expect(idea().kept.score.measures).toBe(1);
+  expect(Object.keys(song()!.voices!)).toHaveLength(2);
+  const before = song()!.edits!.Beginner!.past.length;
+  await user.click(screen.getByRole('radio', { name: 'As sung' }));
+  expect(idea().kept.score.notes).toHaveLength(3);
+  expect(song()!.edits!.Beginner!.past).toHaveLength(before);
+  await press('Delete the sound');
+  expect(Object.keys(song()!.voices!)).toHaveLength(1);
+});

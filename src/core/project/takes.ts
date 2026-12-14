@@ -6,7 +6,8 @@ import { pieceOf, type VoicePiece, withinScore, withPiece } from '@/core/recordi
 import type { Take } from '@/core/recording/take';
 import type { Score } from '@/core/score/types';
 import { outdated } from './copy';
-import { recordPage, type ScoreHistory, takesIn } from './history';
+import { applyHistory, recordPage, type ScoreHistory, takesIn } from './history';
+import type { KeptChange } from './kept';
 import { withOwnTime } from './newSong';
 import type { Project } from './types';
 
@@ -35,6 +36,22 @@ export function withTake(song: Project, score: Score, take: Take, sound?: ArrayB
         ...(sound && { voices: { ...song.voices, [take.id]: sound } }),
       }),
     ),
+  );
+}
+
+/** The same for an idea, which `change` writes. The page stays as it is. */
+export function withIdeaTake(song: Project, change: KeptChange, take: Take, sound?: ArrayBuffer): Project {
+  const { difficulty } = song.settings;
+  const history = song.edits?.[difficulty];
+  const next = change(history, applyHistory(song.sheet!, history));
+  if (!next) return song;
+  return outdated(
+    withOwnTakes({
+      ...song,
+      edits: { ...song.edits, [difficulty]: next },
+      takes: [...(song.takes ?? []).filter((t) => t.id !== take.id), take],
+      ...(sound && { voices: { ...song.voices, [take.id]: sound } }),
+    }),
   );
 }
 

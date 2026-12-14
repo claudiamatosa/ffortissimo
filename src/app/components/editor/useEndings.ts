@@ -1,12 +1,6 @@
 import type { ScoreEditor } from '@/app/components/editor/useScoreEditor';
-import {
-  chooseEnding,
-  deleteEnding,
-  type EndingChange,
-  keepEnding,
-  renameEnding,
-  tryAnother,
-} from '@/core/project/endings';
+import { chooseEnding, deleteEnding, endingToIdea, keepEnding, renameEnding, tryAnother } from '@/core/project/endings';
+import type { KeptChange } from '@/core/project/kept';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { barStart, measureAt } from '@/core/score/bars';
 import { scoreFrom } from '@/core/score/edit';
@@ -29,12 +23,12 @@ export interface ListedEnding {
 /** The endings of the open song, and what can be done with them. */
 export function useEndings(editor: ScoreEditor) {
   const t = useT();
-  const { changeEndings } = useProjectStore();
+  const { changeKept } = useProjectStore();
   const { score, endings } = useOpenProject();
   const nameOf = ({ id, name }: { id: number; name?: string }) => name ?? t('endings.name', { number: id });
 
-  const change = (by: EndingChange, text: string) => {
-    const isDone = changeEndings(by);
+  const change = (by: KeptChange, text: string) => {
+    const isDone = changeKept(by);
     editor.stopAdding();
     editor.select(undefined);
     editor.say(isDone ? text : t('endings.tooLong'));
@@ -68,10 +62,11 @@ export function useEndings(editor: ScoreEditor) {
     choose: ({ id, name }: ListedEnding) => change(chooseEnding(id), t('endings.chosen', { name })),
     rename: ({ id }: ListedEnding, name: string) => {
       const isNumber = name === t('endings.name', { number: id });
-      changeEndings(renameEnding(id, isNumber ? '' : name));
+      changeKept(renameEnding(id, isNumber ? '' : name));
     },
     remove: ({ name }: ListedEnding) => change(deleteEnding, t('endings.deleted', { name })),
-    keep: ({ name }: ListedEnding) => change(keepEnding, t('endings.kept', { name })),
+    makeIdea: ({ name }: ListedEnding) => change(endingToIdea(name), t('endings.madeIdea', { name })),
+    keep: ({ name }: ListedEnding) => change(keepEnding(nameOf), t('endings.kept', { name })),
   };
 }
 

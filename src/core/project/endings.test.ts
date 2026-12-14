@@ -3,13 +3,15 @@ import type { Score, WrittenNote } from '@/core/score/types';
 import {
   chooseEnding,
   deleteEnding,
-  type EndingChange,
+  type Ending,
+  endingToIdea,
   keepEnding,
   moveEndings,
   renameEnding,
   tryAnother,
 } from './endings';
 import { applyHistory, marksIn, recordMarks, recordPage, type ScoreHistory, takesIn, undo } from './history';
+import type { KeptChange } from './kept';
 import { EMPTY_SCORE } from './newSong';
 
 const BAR = 3840;
@@ -27,7 +29,7 @@ const four: Score = {
 };
 const start = (score = four, more = {}) => recordPage(undefined, score, more);
 const score = (history?: ScoreHistory) => applyHistory(EMPTY_SCORE, history);
-const apply = (history: ScoreHistory, ...changes: EndingChange[]) =>
+const apply = (history: ScoreHistory, ...changes: KeptChange[]) =>
   changes.reduce((now, change) => change(now, score(now))!, history);
 const pitches = (history?: ScoreHistory) => score(history).notes.map((n) => n.midi);
 const endings = (history: ScoreHistory) => history.present!.endings!;
@@ -145,6 +147,8 @@ test('takes recordings and pencil marks along', () => {
   expect(marksIn(undo(back))).toEqual([]);
 });
 
+const nameOf = ({ id, name }: Ending) => name ?? `Ending ${id}`;
+
 test('renames, deletes and keeps', () => {
   const three = apply(start(), tryAnother(2), tryAnother(2));
   const named = apply(three, renameEnding(1, 'Slow'));
@@ -155,12 +159,12 @@ test('renames, deletes and keeps', () => {
   const one = apply(two, deleteEnding);
   expect(one.present!.endings).toBeUndefined();
   expect(pitches(one)).toEqual([60, 62, 64, 65]);
-  const kept = apply(named, chooseEnding(1), keepEnding);
+  const kept = apply(named, chooseEnding(1), keepEnding(nameOf));
   expect(kept.present!.endings).toBeUndefined();
   expect(pitches(kept)).toEqual([60, 62, 64, 65]);
   expect(endings(undo(kept)).list).toHaveLength(3);
   // Without endings there is nothing to do.
-  for (const change of [deleteEnding, keepEnding, chooseEnding(1), renameEnding(1, 'x')])
+  for (const change of [deleteEnding, keepEnding(nameOf), endingToIdea('x'), chooseEnding(1), renameEnding(1, 'x')])
     expect(apply(kept, change)).toBe(kept);
 });
 
@@ -171,4 +175,24 @@ test('moves with measures before it', () => {
   expect(moveEndings(now, four, longer, (at) => (at >= BAR ? at + BAR : at)).measure).toBe(3);
   expect(moveEndings(now, four, longer, (at) => (at >= 3 * BAR ? at + BAR : at)).measure).toBe(2);
   expect(moveEndings(now, four, shorter, (at) => (at < BAR ? undefined : at - BAR)).measure).toBe(1);
+});
+
+test('makes ideas of the endings that are not kept', () => {
+  const second = add(apply(start(), tryAnother(2)), 2, 70);
+  const third = apply(second, renameEnding(1, 'Slow'), tryAnother(2), chooseEnding(2));
+  const kept = apply(third, keepEnding(nameOf));
+  // The third one was empty.
+  expect(kept.present!.ideas).toMatchObject([{ id: 1, name: 'Slow' }]);
+  expect(kept.present!.ideas![0].kept.score.notes.map((n) => [n.start, n.midi])).toEqual([
+    [0, 64],
+    [BAR, 65],
+  ]);
+  expect(undo(kept).present!.ideas).toBeUndefined();
+
+  const moved = apply(second, endingToIdea('Ending 2'));
+  expect(pitches(moved)).toEqual([60, 62, 64, 65]);
+  expect(moved.present!.ideas).toMatchObject([{ name: 'Ending 2' }]);
+  expect(moved.present!.ideas![0].kept.score.notes.map((n) => n.midi)).toEqual([70]);
+  // One step.
+  expect(pitches(undo(moved))).toEqual([60, 62, 70]);
 });

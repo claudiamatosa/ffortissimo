@@ -32,6 +32,8 @@ import {
   type ScoreHistory,
   undo,
 } from '@/core/project/history';
+import type { Idea } from '@/core/project/kept';
+
 import type { Library, SavedSong } from '@/core/project/library';
 import { isShortEnough } from '@/core/project/longest';
 import { isBlank, newSong, withOwnTime } from '@/core/project/newSong';
@@ -45,7 +47,7 @@ import {
 } from '@/core/project/projectStore';
 import { sheetSong } from '@/core/project/sheetSong';
 import { isPicturedMusic, type Source } from '@/core/project/sources';
-import { compressVoice, withOwnTakes, withoutVoice, withTake } from '@/core/project/takes';
+import { compressVoice, withIdeaTake, withOwnTakes, withoutVoice, withTake } from '@/core/project/takes';
 import type { PracticeSettings, Project } from '@/core/project/types';
 import { forgetUnfinished, noteUnfinished, wasClosedMidway } from '@/core/project/unfinished';
 import { useAutosave } from '@/core/project/useAutosave';
@@ -66,6 +68,7 @@ const DEFAULT_SETTINGS: PracticeSettings = { difficulty: 'Beginner', accompanime
 
 /** Always the same one, so that nothing is worked out again. */
 const NO_PIECES: VoicePiece[] = [];
+const NO_IDEAS: Idea[] = [];
 
 /** Goes with the address of a song that nothing was written in yet. */
 const BLANK = 'blank';
@@ -395,7 +398,7 @@ export function ProjectProvider({
       setProject((p) => (p && p.id === id ? withTake(p, score, take, sound) : p));
       if (sound) void shrinkVoice(take.id, sound);
     },
-    changeEndings: (change) => {
+    changeKept: (change) => {
       if (!project?.sheet || !open) return false;
       const history = project.edits?.[project.settings.difficulty];
       const after = change(history, open.score);
@@ -408,6 +411,11 @@ export function ProjectProvider({
       // What was recorded just now is here, even where the storage of the browser is blocked.
       const kept = await library.voices(project.id).catch(() => ({}));
       return { ...kept, ...project.voices };
+    },
+    addIdeaTake: (change, take, sound) => {
+      const { id } = project ?? {};
+      setProject((p) => (p && p.id === id ? withIdeaTake(p, change, take, sound) : p));
+      if (sound) void shrinkVoice(take.id, sound);
     },
     deleteVoice: (id) => setProject((p) => p && outdated(withoutVoice(p, id))),
     changeMarks: (marks, sameStep) => changeHistory((history) => recordMarks(history, marks, sameStep)),
@@ -496,6 +504,7 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
       marks,
       pieces: version?.pieces ?? NO_PIECES,
       endings: version?.endings,
+      ideas: version?.ideas ?? NO_IDEAS,
       canUndo: canUndo(history),
       canRedo: canRedo(history),
     }

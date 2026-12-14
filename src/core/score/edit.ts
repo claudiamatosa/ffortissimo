@@ -520,6 +520,27 @@ export function scoreFrom(score: Score, measure: number): Score {
   };
 }
 
+/** The music before a measure, which has to be at least the second. */
+export function scoreUntil(score: Score, measure: number): Score {
+  const at = barStart(score, measure);
+  const { removed: _, shortened: __, ...rest } = shift(score, at, Math.max(at, totalLength(score)), 0);
+  return {
+    ...rest,
+    measures: Math.min(measure, score.measures),
+    meters: score.meters.filter((m) => m.measure < measure),
+    ...(score.signs && { signs: withoutUndefined(signsIn(score).flatMap(([m, s]) => (m < measure ? [[m, s]] : []))) }),
+  };
+}
+
+/** The same music in another time signature. Triplets that a bar line would cut become plain notes. */
+export function fitMeter(score: Score, meter: Signature): Score {
+  const isSame = (m: Signature) => m.beats === meter.beats && m.beatType === meter.beatType;
+  if (score.meters.every(isSame)) return score;
+  let next = score;
+  while (!canSetMeter(next, meter)) next = removeTuplet(next, next.tuplets![0]).score;
+  return setMeter(next, meter);
+}
+
 /** Puts other music in the place of everything from a measure on, in the key and tempo of the score. */
 export function withScoreFrom(score: Score, measure: number, other: Score): Score {
   const at = barStart(score, measure);
