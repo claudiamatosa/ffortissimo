@@ -136,9 +136,78 @@
     width: 100%;
   }
 
+  /* Only the formats, then the way to a saved song. The bar below says what matters first. */
   .kinds {
     grid-template-columns: 1fr;
-    gap: var(--space-12);
-    margin-top: 0;
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+  }
+
+  .limits {
+    display: none;
+  }
+
+  /* Still read out, so that each line keeps its name. */
+  .kinds dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .kinds div:last-child {
+    margin-top: var(--space-20);
+  }
+}
+
+/* With room to drop: as drawn on the desktop screens. */
+@media (min-width: 701px) {
+  .zone {
+    gap: 0;
+  }
+
+  .icon,
+  .icon svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  .words {
+    margin-top: var(--space-24);
+  }
+
+  .words h2 {
+    font-size: 2.125rem;
+    line-height: 1.5;
+  }
+
+  .buttons {
+    margin-top: var(--space-6);
+  }
+
+  .zone .buttons label {
+    min-height: 56px;
+    padding-inline: var(--space-20);
+    font: var(--type-label-button);
+  }
+
+  .kinds {
+    margin-top: 68px;
+  }
+
+  .kinds dt {
+    font-size: 1.3125rem;
+    line-height: 1.5;
+  }
+
+  .kinds dd,
+  .limits {
+    font: var(--type-body-default);
+    font-size: 1.0625rem;
+  }
+
+  .limits {
+    margin-top: 64px;
   }
 }

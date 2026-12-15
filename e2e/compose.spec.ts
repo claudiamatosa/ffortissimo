@@ -149,6 +149,23 @@ test('opens again from a file, with the measures it has', async ({ page }) => {
   expect(await measures(page)).toBe(6);
 });
 
+test('starts from the first visit and from Add music, except on phones', async ({ page }) => {
+  await page.goto('/?engine=ok');
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  const button = page.getByRole('button', { name: 'Compose a song' });
+  if (isPhone()) {
+    await expect(button).toHaveCount(0);
+    await page.goto('/?engine=ok#/add');
+    await expect(page.getByRole('button', { name: 'Compose a song' })).toBeHidden();
+    return;
+  }
+  await button.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Compose New song' })).toBeVisible();
+  await page.goto('/?engine=ok#/add');
+  await page.getByRole('button', { name: 'Compose a song' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Compose New song' })).toBeVisible();
+});
+
 test('starts with C, except on phones', async ({ page }) => {
   await page.goto('/?engine=ok');
   await page.getByRole('heading', { level: 1 }).waitFor();

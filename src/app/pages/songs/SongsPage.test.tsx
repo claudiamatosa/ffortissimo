@@ -18,6 +18,8 @@ test('lists saved songs, the latest first, with the same ones above as sheets', 
 });
 
 test('finds songs while typing, says how many, and goes back to all', async () => {
+  // A week after the test songs were added, the reminder to save copies is a second status.
+  localStorage.setItem('copies-not-now', String(Date.now()));
   const { user } = renderInApp(<SongsPage />, { songs });
   await user.keyboard('/');
   expect(screen.getByRole('searchbox', { name: 'Find a song' })).toHaveFocus();
@@ -39,6 +41,16 @@ test('filters by where songs came from', async () => {
   expect(screen.getByRole('button', { name: 'Filters, 1' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Clear' }));
   expect(rows()).toHaveLength(4);
+});
+
+test('shows each filter beside the search, with a cross that takes it away', async () => {
+  const { user } = renderInApp(<SongsPage />, { songs });
+  await user.click(screen.getByRole('button', { name: 'Filters' }));
+  await user.click(screen.getByRole('checkbox', { name: /Recordings/ }));
+  await user.keyboard('{Escape}');
+  await user.click(screen.getByRole('button', { name: 'Remove filter: Recordings' }));
+  expect(rows()).toHaveLength(4);
+  expect(screen.queryByRole('button', { name: /Remove filter/ })).not.toBeInTheDocument();
 });
 
 test('sorts by the headings, and turns the order around', async () => {
@@ -75,6 +87,8 @@ test('welcomes people who have no songs yet', async () => {
   const file = new File([], 'song.ffortissimo');
   await user.upload(screen.getByLabelText('Open a saved file'), file);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(file);
+  await user.click(screen.getByRole('button', { name: 'Compose a song' }));
+  expect(store.startSong).toHaveBeenCalledOnce();
   await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Add music' }));
   expect(path()).toBe('/add');
 });

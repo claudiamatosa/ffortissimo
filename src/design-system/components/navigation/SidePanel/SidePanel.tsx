@@ -38,7 +38,11 @@ export function SidePanel({
   const [isCollapsed, setCollapsed] = useState(startsCollapsed);
   const collapsed = open === undefined ? isCollapsed : !open;
   return (
-    <aside className={cx(styles.panel, collapsed && styles.collapsed)} aria-label={title} inert={inert}>
+    <aside
+      className={cx(styles.panel, side === 'left' && styles.left, collapsed && styles.collapsed)}
+      aria-label={title}
+      inert={inert}
+    >
       <header>
         {heading && !collapsed ? heading : <h2>{title}</h2>}
         <button

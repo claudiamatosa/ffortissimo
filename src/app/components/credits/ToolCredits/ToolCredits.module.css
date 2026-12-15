@@ -1,0 +1,28 @@
+.credits {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.credits a {
+  font: var(--type-label-button);
+  color: var(--text-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .credits {
+    gap: 0;
+  }
+
+  .credits a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

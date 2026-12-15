@@ -23,6 +23,12 @@
   fill: var(--surface-paper);
 }
 
+.step strong {
+  font:
+    700 1.0625rem / 1.294 'Cabin Variable',
+    sans-serif;
+}
+
 .step small {
   font: var(--type-body-compact);
   color: var(--text-on-dark-secondary);

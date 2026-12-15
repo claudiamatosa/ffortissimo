@@ -9,6 +9,11 @@
   color: var(--text-on-dark);
 }
 
+/* The tools on the left need less room than the details on the right. */
+.left {
+  width: 236px;
+}
+
 .panel[inert] {
   opacity: 0.5;
 }

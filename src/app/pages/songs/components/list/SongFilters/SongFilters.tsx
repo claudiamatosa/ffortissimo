@@ -53,7 +53,7 @@ export function SongFilters({ songs, view, onChange }: SongFiltersProps) {
                   onChange({ from: target.checked ? [...from, source] : from.filter((other) => other !== source) })
                 }
               />
-              {t(`songs.from.${source}`)}
+              {t(`songs.filterBy.${source}`)}
               <span>{songs.filter((song) => sourceOf(song) === source).length}</span>
             </label>
           ))}

@@ -45,7 +45,30 @@ html:has(.page) {
 
 .count {
   margin-right: auto;
-  font: var(--type-body-default);
+  font: var(--type-label-button);
+}
+
+/* As tall as the search, so the bar keeps one line. */
+.ledge .filter {
+  flex: none;
+  min-height: 44px;
+  background: var(--surface-bar-control);
+}
+
+.ledge .filter > :first-child {
+  padding-left: var(--space-18);
+  font: var(--type-label-button);
+}
+
+.ledge .filter > :last-child {
+  width: 44px;
+}
+
+/* Written as .page .action so that it wins over the button's own size. */
+.page .action {
+  min-height: 44px;
+  padding-inline: var(--space-18);
+  font: var(--type-label-button);
 }
 
 .list {
@@ -84,6 +107,11 @@ html:has(.page) {
   }
 
   .count:empty {
+    display: none;
+  }
+
+  /* The filters button says how many there are. */
+  .ledge .filter {
     display: none;
   }
 }

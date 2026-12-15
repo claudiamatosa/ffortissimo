@@ -5,3 +5,8 @@
   padding-bottom: var(--space-8);
   border-bottom: 1px solid var(--border-on-dark);
 }
+
+.strings h3 {
+  font: var(--type-heading-item);
+  color: var(--text-on-dark-heading);
+}

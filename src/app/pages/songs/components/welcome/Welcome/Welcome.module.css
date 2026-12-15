@@ -9,7 +9,7 @@
   flex: 1;
   align-items: center;
   justify-content: center;
-  gap: 88px;
+  gap: 86px;
   padding: var(--space-36) var(--space-24);
 }
 
@@ -25,11 +25,14 @@
 }
 
 .words {
-  max-width: 660px;
+  max-width: 760px;
 }
 
+/* Larger than other pages: this is the first thing anyone sees. */
 .words h1 {
   font: var(--type-display-page);
+  font-size: 3.5rem;
+  line-height: 1.143;
   color: var(--text-on-dark);
 }
 
@@ -38,9 +41,11 @@
 }
 
 .words p {
-  max-width: 62ch;
-  margin-top: var(--space-20);
+  max-width: 640px;
+  margin-top: var(--space-40);
   font: var(--type-body-large);
+  font-size: 1.375rem;
+  line-height: 1.455;
   color: var(--text-on-dark-secondary);
 }
 
@@ -48,13 +53,40 @@
   margin-top: var(--space-36);
 }
 
+.words .action {
+  min-height: 56px;
+  padding-inline: var(--space-20);
+  font: var(--type-label-button);
+}
+
+/* A link to look at, but a button to press, as it opens the file window. */
+.words .openFile {
+  min-height: 44px;
+  margin-top: var(--space-18);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--type-label-button);
+  font-size: 1.125rem;
+  color: var(--text-on-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.words .openFile:hover {
+  background: none;
+  text-decoration-thickness: 2px;
+}
+
 .edge {
   display: grid;
   place-items: center;
-  min-height: 100px;
+  min-height: 116px;
   padding: var(--space-20) var(--space-24);
   background: var(--surface-bar);
   font: var(--type-body-large);
+  font-size: 1.1875rem;
+  font-weight: 500;
   color: var(--text-on-dark);
   text-align: center;
 }
@@ -83,5 +115,10 @@
   .words h1 {
     font-size: 2rem;
     line-height: 1.2;
+  }
+
+  .words p {
+    margin-top: var(--space-20);
+    font-size: 1.125rem;
   }
 }

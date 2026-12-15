@@ -116,18 +116,33 @@
   height: 34px;
 }
 
-/* Too little room beside the sheets, so the heading would be behind them. */
+/* Three sheets, lower at the sides so that the heading stays clear of them. */
 @media (max-width: 1400px) {
   .farLeft,
   .farRight {
     display: none;
   }
 
-  .recent h2 {
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .recent {
+    height: 304px;
+  }
+
+  .sheet.middle a {
+    top: 20px;
+  }
+
+  .sheet.left a {
+    top: 70px;
+    margin-left: -485px;
+  }
+
+  .sheet.right a {
+    top: 56px;
+    margin-left: 209px;
+  }
+
+  .play {
+    top: 198px;
   }
 }
 
@@ -147,15 +162,25 @@
   }
 
   .sheet.right a {
+    top: 56px;
     margin-left: 120px;
   }
 
   .sheet.left a {
+    top: 54px;
     margin-left: -410px;
   }
 
   .play {
     top: 140px;
+  }
+
+  /* No room beside the sheets, so it is only read out. */
+  .recent h2 {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 

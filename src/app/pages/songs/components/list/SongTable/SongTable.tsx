@@ -4,15 +4,16 @@ import { SortHeading } from '@/app/pages/songs/components/list/SortHeading/SortH
 import type { SavedSong } from '@/core/project/library';
 import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 import styles from './SongTable.module.css';
 
 const COLUMNS: { column: Column; className?: string }[] = [
   { column: 'title', className: styles.title },
   { column: 'composer', className: styles.composer },
-  { column: 'source', className: styles.extra },
-  { column: 'key', className: styles.extra },
+  { column: 'source', className: cx(styles.extra, styles.source) },
+  { column: 'key', className: cx(styles.extra, styles.key) },
   { column: 'speed', className: styles.speed },
-  { column: 'length', className: styles.extra },
+  { column: 'length', className: cx(styles.extra, styles.length) },
   { column: 'opened' },
 ];
 

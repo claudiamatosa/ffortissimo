@@ -7,7 +7,7 @@ const links = () => screen.getAllByRole('link').map((link) => link.getAttribute(
 
 test('says the music stays on the device, and credits every tool', () => {
   renderInApp(<ToolCredits />);
-  expect(screen.getByRole('heading', { level: 3, name: 'Private and open source' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 2, name: 'Private and open source' })).toBeInTheDocument();
   expect(screen.getByText(/processed on this device and never uploaded/)).toBeInTheDocument();
   expect(links()).toEqual([
     'https://github.com/facebookresearch/demucs',

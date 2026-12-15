@@ -23,6 +23,7 @@ const strings = (score: ReturnType<ReturnType<typeof setUp>['changed']>) =>
 
 test('lists every string with the finger, and chooses another', async () => {
   const { user, changed } = setUp();
+  expect(screen.getByRole('region', { name: 'String and finger' })).toBeInTheDocument();
   expect(screen.getAllByRole('radio').map((r) => r.parentElement!.textContent)).toEqual([
     'A stringopen',
     'D stringfinger 4',

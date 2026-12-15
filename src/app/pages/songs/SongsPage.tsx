@@ -11,6 +11,7 @@ import { ACCEPTED_FILES } from '@/core/project/practiceFile';
 import { useProjectStore } from '@/core/project/projectStore';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
+import { Chip } from '@/design-system/components/actions/Chip/Chip';
 import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
 import { Notice } from '@/design-system/components/feedback/Notice/Notice';
 import { SearchField } from '@/design-system/components/forms/SearchField/SearchField';
@@ -54,11 +55,11 @@ export function SongsPage() {
         actions={
           <>
             {canCompose && (
-              <Button appearance="outlined-on-dark" onClick={() => void startSong()}>
+              <Button appearance="quiet" className={styles.action} onClick={() => void startSong()}>
                 {t('mode.compose')}
               </Button>
             )}
-            <ButtonLink appearance="on-dark" to={PATHS.import} label={t('songs.add')}>
+            <ButtonLink appearance="on-dark" className={styles.action} to={PATHS.import} label={t('songs.add')}>
               <Icon name="plus" className={styles.plus} />
               <span className={styles.add}>{t('songs.add')}</span>
             </ButtonLink>
@@ -82,7 +83,7 @@ export function SongsPage() {
             </Notice>
           </div>
         )}
-        {songs && !hasSongs && <Welcome />}
+        {songs && !hasSongs && <Welcome onCompose={canCompose ? () => void startSong() : undefined} />}
         {songs && hasSongs && (
           <>
             <h1 className={shared.visuallyHidden} tabIndex={-1}>
@@ -97,6 +98,15 @@ export function SongsPage() {
                 value={view.find}
                 onChange={(find) => change({ find })}
               />
+              {view.from.map((source) => (
+                <Chip
+                  key={source}
+                  className={styles.filter}
+                  label={t(`songs.filterBy.${source}`)}
+                  remove={t('songs.removeFilter', { name: t(`songs.filterBy.${source}`) })}
+                  onRemove={() => change({ from: view.from.filter((other) => other !== source) })}
+                />
+              ))}
               <p className={styles.count} role="status">
                 {isNarrowed && t('songs.count', { shown: shown.length, all: songs.length })}
               </p>

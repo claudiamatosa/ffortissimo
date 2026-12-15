@@ -22,7 +22,16 @@ const NEEDS_SAVED = new Set(['unsupported', 'not-practice', 'newer-practice']);
 
 export function ImportPage() {
   const t = useT();
-  const { process, openFile, speed, problem: latest, hardToRead, readAnyway, leaveHardToRead } = useProjectStore();
+  const {
+    process,
+    openFile,
+    speed,
+    problem: latest,
+    hardToRead,
+    readAnyway,
+    leaveHardToRead,
+    startSong,
+  } = useProjectStore();
   const isPhone = useMediaQuery(SMALL_SCREEN);
   // A recording chosen in a browser without WebGPU, waiting for the person to decide.
   const [slowFile, setSlowFile] = useState<File>();
@@ -85,7 +94,7 @@ export function ImportPage() {
   );
   const waiting = slowFile?.name ?? (refused ? undefined : hardToRead);
 
-  let panel: ReactNode = <OutputOverview />;
+  let panel: ReactNode = <OutputOverview onCompose={() => void startSong()} />;
   if (waiting)
     panel = (
       <SidePage title={t('import.source')}>

@@ -27,7 +27,8 @@ export function StringChoice({ editor, note, played }: StringChoiceProps) {
     return t(position > 1 ? 'string.high' : 'string.finger', { finger });
   };
   return (
-    <div className={styles.strings}>
+    <section className={styles.strings} aria-labelledby="string-and-finger">
+      <h3 id="string-and-finger">{t('panel.stringAndFinger')}</h3>
       <Fingerboard midi={note.midi} places={places} current={played.string} />
       <Choice
         layout="menu"
@@ -51,6 +52,6 @@ export function StringChoice({ editor, note, played }: StringChoiceProps) {
           },
         ]}
       />
-    </div>
+    </section>
   );
 }

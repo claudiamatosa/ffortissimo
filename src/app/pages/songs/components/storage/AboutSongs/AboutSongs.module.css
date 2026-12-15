@@ -18,7 +18,17 @@
   justify-items: start;
   gap: var(--space-8);
   font: var(--type-body-default);
+  font-size: 1.0625rem;
   color: var(--text-secondary);
+}
+
+.sheet h2 {
+  font: var(--type-heading-section);
+  color: var(--text-primary);
+}
+
+.sheet section > button {
+  margin-top: var(--space-8);
 }
 
 .sheet section + section {
