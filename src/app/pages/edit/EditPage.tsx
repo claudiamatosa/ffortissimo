@@ -12,7 +12,7 @@ export function EditPage() {
   const title = t('edit.title', { title: project.title });
   if (!isSmall) return <EditorWorkspace title={title} label={t('mode.arrange')} />;
   return (
-    <SongShell title={title}>
+    <SongShell title={title} bare>
       <BiggerScreenNotice />
     </SongShell>
   );

@@ -149,4 +149,6 @@ test('says on a phone that composing needs more room', async () => {
   await userEvent.click(screen.getByRole('link', { name: 'Practice' }));
   await userEvent.click(await screen.findByRole('link', { name: 'Compose' }));
   expect(await screen.findByRole('heading', { name: 'Composing needs a bigger screen' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
 });

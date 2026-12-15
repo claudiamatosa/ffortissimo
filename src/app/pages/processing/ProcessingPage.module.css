@@ -1,0 +1,18 @@
+/* Phones show only how far it is, and a shorter reminder. */
+@media (max-width: 700px) {
+  .wide {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .percent {
+    font: var(--type-heading-score);
+  }
+}
+
+@media (min-width: 701px) {
+  .narrow {
+    display: none;
+  }
+}

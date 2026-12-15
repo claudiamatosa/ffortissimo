@@ -41,13 +41,10 @@
   width: 100%;
 }
 
-/* Bigger tools for fingers leave room for fewer in a row. */
+/* A little bigger for fingers, and still five to a row, as drawn for tablets. */
 @media (pointer: coarse) {
-  .toolGroup {
-    grid-column: 1 / -1;
-  }
-
-  .toolGroup .tools {
-    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  .tools > button {
+    min-width: 38px;
+    min-height: 38px;
   }
 }

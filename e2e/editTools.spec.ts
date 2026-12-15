@@ -330,3 +330,28 @@ test('exports the notes as they were changed', async ({ page }) => {
   const xml = (await exported(page, 'For other music apps MusicXML')).bytes.toString();
   expect(xml).toContain('<pitch><step>G</step><alter>1</alter><octave>4</octave></pitch>');
 });
+
+test('fits five tools in a row, and the panels as close as drawn', async ({ page }) => {
+  await reachEditor(page);
+  await openPanel(page, 'Add');
+  const boxes = await addPanel(page)
+    .getByRole('group', { name: 'Length' })
+    .getByRole('button')
+    .evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().toJSON() as DOMRect));
+  const row = boxes.filter(({ top }) => top === boxes[0].top);
+  expect(row).toHaveLength(5);
+  const tablet = (page.viewportSize()?.width ?? 0) <= 1200;
+  for (const { width, height } of row) {
+    expect(width).toBeGreaterThanOrEqual(tablet ? 38 : 36);
+    expect(height).toBeGreaterThanOrEqual(tablet ? 38 : 36);
+  }
+  const gaps = await page.locator('main').evaluate((main) => {
+    const boxes = [...main.children]
+      .map((child) => child.getBoundingClientRect())
+      .filter(({ width, height }) => width > 0 && height > 100)
+      .sort((a, b) => a.left - b.left);
+    return boxes.slice(1).map((box, i) => Math.round(box.left - boxes[i].right));
+  });
+  expect(gaps).toEqual(gaps.map(() => (tablet ? 12 : 16)));
+  expect(gaps.length).toBeGreaterThan(0);
+});

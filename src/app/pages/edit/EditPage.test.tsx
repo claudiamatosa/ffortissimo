@@ -514,6 +514,9 @@ test('asks for a bigger screen on phones', async () => {
   const { user, store, path } = renderInApp(<EditPage />, { open: sampleOpen(), path: '/songs/winter/edit' });
   expect(screen.getByRole('heading', { name: 'Arranging needs a bigger screen' })).toBeInTheDocument();
   expect(screen.queryByRole('application')).not.toBeInTheDocument();
+  // Nothing can be changed here, so the bar has only the song name, and there is no line of shortcuts.
+  for (const name of ['Undo', 'Redo', 'Export']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+  expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Save to this phone' }));
   expect(store.saveFile).toHaveBeenCalledOnce();
   await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Back to Practice' }));

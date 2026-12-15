@@ -17,3 +17,23 @@
   font: var(--type-body-default);
   color: var(--text-on-dark-secondary);
 }
+
+/* Phones show only the latest news, under the steps. The log keeps the heading as its name. */
+@media (max-width: 700px) {
+  .activity {
+    padding-top: var(--space-8);
+    border-top: 0;
+  }
+
+  .activity h3 {
+    display: none;
+  }
+
+  .activity li:not(:last-child) {
+    display: none;
+  }
+
+  .activity ol {
+    font-size: 1.0625rem;
+  }
+}

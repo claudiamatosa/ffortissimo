@@ -49,6 +49,14 @@
   }
 }
 
+/* Tablets have room for a bigger button, and fingers find it more easily. */
+@media (min-width: 701px) and (pointer: coarse) {
+  .playButton {
+    width: 88px;
+    height: 88px;
+  }
+}
+
 /* A phone on its side has little height, and the music needs it. */
 @media (max-height: 480px) {
   .playButton {

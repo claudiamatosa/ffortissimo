@@ -6,6 +6,14 @@
   width: 100%;
 }
 
+/* The same size as the other tools in the row, as drawn for tablets. */
+@media (pointer: coarse) {
+  .tool > button {
+    min-width: 38px;
+    min-height: 38px;
+  }
+}
+
 /* Joined to the sheet, over the gap between the rows. */
 .open > button {
   border-radius: var(--radius-7) var(--radius-7) 0 0;

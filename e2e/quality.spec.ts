@@ -361,9 +361,11 @@ test('everything a finger presses is big enough', async ({ page, hasTouch }) => 
         // In the list of songs, the whole row is the link.
         .map((element) => ({ element, target: (element.matches('a') && element.closest('[data-song]')) || element }))
         .map(({ element, target }) => ({ element, box: target.getBoundingClientRect() }))
+        // Editor tools are 38 pixels on tablets, as drawn, so that five fit in a row.
+        .map(({ element, box }) => ({ element, box, least: element.closest('fieldset') ? 38 : 44 }))
         .filter(
-          ({ element, box }) =>
-            box.width > 0 && element.getAttribute('href') !== '#content' && (box.width < 44 || box.height < 44),
+          ({ element, box, least }) =>
+            box.width > 0 && element.getAttribute('href') !== '#content' && (box.width < least || box.height < least),
         )
         .map(({ element, box }) => `${element.ariaLabel ?? element.textContent} ${box.width}x${box.height}`),
     );

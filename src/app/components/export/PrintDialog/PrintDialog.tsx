@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { scorePdf } from '@/app/components/export/scorePdf';
 import { useScoreFile } from '@/app/components/export/useScoreFile';
 import { type Shown, ViolinChoice } from '@/app/components/score/ViolinChoice/ViolinChoice';
+import { shownHelp } from '@/app/shownHelp';
 import { useOpenProject } from '@/core/project/projectStore';
 import { forViolin, isOf } from '@/core/score/violins';
 import { Button } from '@/design-system/components/actions/Button/Button';
@@ -17,6 +18,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
   const { name, write } = useScoreFile();
   const [strings, setStrings] = useState(true);
   const [fingers, setFingers] = useState(true);
+  const [noteNames, setNoteNames] = useState(false);
   const { score, marks } = useOpenProject();
   const [shown, setShown] = useState<Shown>('both');
   const [pencil, setPencil] = useState(true);
@@ -27,7 +29,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
     setState('working');
     try {
       const violin = score.other && shown !== 'both' ? shown : undefined;
-      const music = write({ strings, fingers, letters: true }, violin);
+      const music = write(shownHelp(t, score, { strings, fingers, noteNames }), violin);
       // Alone, either one is the first on the paper.
       const own = violin ? marks.filter(isOf(violin)).map((mark) => forViolin(mark, 1)) : marks;
       const pdf = await scorePdf(music, pencil ? own : []);
@@ -49,6 +51,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
             switches={[
               { name: t('help.strings'), on: strings, onChange: setStrings },
               { name: t('help.fingers'), on: fingers, onChange: setFingers },
+              { name: t('help.noteNames'), on: noteNames, onChange: setNoteNames },
               { name: t('help.pencil'), on: pencil, onChange: setPencil },
             ]}
           />

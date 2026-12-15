@@ -118,7 +118,11 @@ test('makes a score slowly after the warning', async ({ page }) => {
   await chooseFile(page);
   await expect(page.getByRole('dialog', { name: 'Making the score here will be slow' })).toBeVisible();
   await page.getByRole('button', { name: 'Make it anyway' }).click();
-  await expect(page.getByText('This may take a long time.')).toBeVisible();
+  // Phones have room only for a short reminder.
+  const phone = (page.viewportSize()?.width ?? 0) <= 700;
+  await expect(
+    page.getByText(phone ? 'Keep this page open until it is ready.' : 'This may take a long time.'),
+  ).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: /^Practice / })).toBeVisible();
 });
 

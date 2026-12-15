@@ -9,8 +9,10 @@ import { PATHS } from '@/app/paths';
 import { useProjectStore } from '@/core/project/projectStore';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 import { formatTime } from '@/shared/format';
 import { overallProgress } from './overallProgress';
+import styles from './ProcessingPage.module.css';
 
 export function ProcessingPage() {
   const t = useT();
@@ -43,7 +45,16 @@ export function ProcessingPage() {
       }
       bar={
         <MessageBar
-          title={t('processing.percent', { percent: percent / 100, now: t(`processing.now.${step}`) })}
+          title={
+            <>
+              <span className={styles.wide}>
+                {t('processing.percent', { percent: percent / 100, now: t(`processing.now.${step}`) })}
+              </span>
+              <span className={cx(styles.narrow, styles.percent)}>
+                {t('processing.percentShort', { percent: percent / 100 })}
+              </span>
+            </>
+          }
           progress={{ label: t('processing.overall'), percent }}
           action={
             <Button appearance="on-bar" size="large" onClick={() => void navigate(PATHS.import, { replace: true })}>
@@ -51,7 +62,10 @@ export function ProcessingPage() {
             </Button>
           }
         >
-          {!isGettingTools && <span>{t(wait)}</span>} <span>{t('processing.keepOpen')}</span>
+          <span className={styles.wide}>
+            {!isGettingTools && <span>{t(wait)}</span>} <span>{t('processing.keepOpen')}</span>
+          </span>
+          <span className={styles.narrow}>{t('processing.keepOpenShort')}</span>
         </MessageBar>
       }
     >

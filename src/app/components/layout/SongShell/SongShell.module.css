@@ -45,10 +45,20 @@
   outline: none;
 }
 
-@media (max-width: 1000px) {
+/* Three panels in a row leave less room between them. */
+.main.dense {
+  gap: var(--space-16);
+}
+
+@media (max-width: 1200px) {
   .main {
     gap: var(--space-12);
     padding: var(--space-16) var(--space-20);
+  }
+
+  .main.dense {
+    gap: var(--space-12);
+    padding-inline: var(--space-12);
   }
 }
 

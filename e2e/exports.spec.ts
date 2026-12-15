@@ -20,6 +20,18 @@ test('exports a PDF', async ({ page }) => {
   expect(pdf.bytes.length).toBeGreaterThan(5000);
 });
 
+test('prints note names only when asked', async ({ page }) => {
+  await reachPractice(page);
+  const plain = await exported(page, 'To print PDF');
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'To print PDF', exact: true }).click();
+  const names = page.getByRole('dialog', { name: 'Print the score' }).getByRole('switch', { name: 'Note names' });
+  await expect(names).not.toBeChecked();
+  await names.click();
+  const named = await download(page, /^Save as PDF$/);
+  expect(named.bytes.length).toBeGreaterThan(plain.bytes.length);
+});
+
 test('exports three different audio tracks', async ({ page }) => {
   await reachPractice(page);
   const files = [

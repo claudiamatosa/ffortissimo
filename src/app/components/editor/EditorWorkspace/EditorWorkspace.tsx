@@ -121,6 +121,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
   return (
     <SongShell
       title={title}
+      dense
       onUndo={editor.undo}
       onRedo={editor.redo}
       shortcuts={[

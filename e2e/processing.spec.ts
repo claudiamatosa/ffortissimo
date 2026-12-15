@@ -7,7 +7,9 @@ test('shows progress and can be cancelled', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Making your violin score' })).toBeVisible();
   const bar = page.getByRole('progressbar');
   await expect.poll(async () => Number(await bar.getAttribute('aria-valuenow'))).toBeGreaterThan(10);
-  await expect(page.getByText('Keep this tab open until the score is ready.')).toBeVisible();
+  const phone = (page.viewportSize()?.width ?? 0) <= 700;
+  const reminder = phone ? 'Keep this page open until it is ready.' : 'Keep this tab open until the score is ready.';
+  await expect(page.getByText(reminder)).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -59,6 +61,35 @@ test('keeps a readable log of what has happened', async ({ page }) => {
   const steps = await seen();
   for (const step of ['Separate the voice', 'Find the notes'])
     expect(steps.filter((text) => text.includes(step)).join()).toContain('Finished 0:06 of 0:12');
+});
+
+test('shows less on phones: how far it is, the latest news and a short reminder', async ({ page }) => {
+  const phone = (page.viewportSize()?.width ?? 0) <= 700;
+  await openApp(page, 'slow');
+  await chooseFile(page);
+  const log = page.getByRole('log', { name: 'What’s happening' });
+  await expect(log).toContainText('The audio tools are ready');
+  const first = log.getByText('Opened northbound.mp3, 0:12 long');
+  const heading = page.getByRole('heading', { name: 'What’s happening' });
+  const details = page.getByText('northbound.mp3 · 0:12');
+  const percent = page.getByText(/^\d+%$/);
+  const percentAndStep = page.getByText(/^\d+%, /);
+  if (phone) {
+    await expect(first).toBeHidden();
+    await expect(heading).toBeHidden();
+    await expect(details).toBeHidden();
+    await expect(log.locator('li').last()).toBeVisible();
+    await expect(percent).toBeVisible();
+    await expect(percentAndStep).toBeHidden();
+    await expect(page.getByText('Keep this tab open until the score is ready.')).toBeHidden();
+  } else {
+    await expect(first).toBeVisible();
+    await expect(heading).toBeVisible();
+    await expect(details).toBeVisible();
+    await expect(percentAndStep).toBeVisible();
+    await expect(percent).toBeHidden();
+    await expect(page.getByText('Keep this page open until it is ready.')).toBeHidden();
+  }
 });
 
 test('shows where the work stopped, and credits the tools on Your songs', async ({ page }) => {

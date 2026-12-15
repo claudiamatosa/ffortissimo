@@ -18,7 +18,7 @@ export function ComposePage() {
   if (!written) return <Navigate to={songPath(project.id, 'edit')} replace />;
   if (isSmall)
     return (
-      <SongShell title={title}>
+      <SongShell title={title} bare>
         <BiggerScreenNotice title={t('compose.small.title')} />
       </SongShell>
     );

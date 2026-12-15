@@ -10,6 +10,7 @@ import { SaveStatus } from '@/app/components/saving/SaveStatus/SaveStatus';
 import { useWindowTitle } from '@/app/hooks/useWindowTitle';
 import { useOpenProject } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
+import { cx } from '@/shared/cx';
 import styles from './SongShell.module.css';
 
 interface SongShellProps {
@@ -22,11 +23,25 @@ interface SongShellProps {
   shortcuts?: Shortcut[];
   /** The playback bar. */
   bar?: ReactNode;
+  /** Less room between the panels, for the three of the editor. */
+  dense?: boolean;
+  /** Only the song name in the bar, and no shortcuts, where nothing can be changed or exported. */
+  bare?: boolean;
   children: ReactNode;
 }
 
 /** What every mode of a song has around it. The page never scrolls; the music and the panels do. */
-export function SongShell({ title, actions, onUndo, onRedo, shortcuts = [], bar, children }: SongShellProps) {
+export function SongShell({
+  title,
+  actions,
+  onUndo,
+  onRedo,
+  shortcuts = [],
+  bar,
+  bare,
+  dense,
+  children,
+}: SongShellProps) {
   const t = useT();
   const { project, written } = useOpenProject();
   useWindowTitle(title);
@@ -35,11 +50,13 @@ export function SongShell({ title, actions, onUndo, onRedo, shortcuts = [], bar,
     <div className={styles.shell}>
       <TopBar
         actions={
-          <>
-            {actions}
-            <UndoRedo onUndo={onUndo} onRedo={onRedo} />
-            <ExportPanel />
-          </>
+          !bare && (
+            <>
+              {actions}
+              <UndoRedo onUndo={onUndo} onRedo={onRedo} />
+              <ExportPanel />
+            </>
+          )
         }
       >
         <div className={styles.name}>
@@ -50,14 +67,16 @@ export function SongShell({ title, actions, onUndo, onRedo, shortcuts = [], bar,
         </div>
         <ModeTabs songId={project.id} written={written} />
       </TopBar>
-      <main id="content" className={styles.main} tabIndex={-1}>
+      <main id="content" className={cx(styles.main, dense && styles.dense)} tabIndex={-1}>
         <SaveProblem />
         {children}
       </main>
       {bar}
-      <ShortcutsBar shortcuts={[...shortcuts, undo]}>
-        <SaveStatus />
-      </ShortcutsBar>
+      {!bare && (
+        <ShortcutsBar shortcuts={[...shortcuts, undo]}>
+          <SaveStatus />
+        </ShortcutsBar>
+      )}
     </div>
   );
 }

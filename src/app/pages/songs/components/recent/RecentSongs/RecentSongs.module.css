@@ -51,10 +51,10 @@
 
 .sheet.middle a {
   z-index: 3;
-  top: 24px;
+  top: 27px;
   width: 400px;
   height: 420px;
-  margin-left: -200px;
+  margin-left: -203px;
   rotate: 0.8deg;
   text-align: center;
 }
@@ -65,45 +65,45 @@
 
 .sheet.right a {
   z-index: 2;
-  top: 34px;
-  margin-left: 214px;
+  top: 46px;
+  margin-left: 202px;
   rotate: 2.5deg;
   text-align: right;
 }
 
 .sheet.left a {
   z-index: 2;
-  top: 36px;
-  margin-left: -504px;
+  top: 42px;
+  margin-left: -490px;
   rotate: -2.5deg;
 }
 
 .sheet.farRight a {
   z-index: 1;
-  top: 60px;
+  top: 72px;
   width: 280px;
-  margin-left: 430px;
+  margin-left: 414px;
   rotate: 5deg;
   text-align: right;
 }
 
 .sheet.farLeft a {
   z-index: 1;
-  top: 62px;
+  top: 69px;
   width: 280px;
-  margin-left: -710px;
+  margin-left: -687px;
   rotate: -5deg;
 }
 
 .play {
   position: absolute;
-  top: 214px;
+  top: 217px;
   left: 50%;
   display: grid;
   place-items: center;
   width: 76px;
   height: 76px;
-  margin-left: -38px;
+  margin-left: -35px;
   border: 6px solid var(--action-play-edge);
   border-radius: 50%;
   background: var(--action-play);
@@ -129,6 +129,7 @@
 
   .sheet.middle a {
     top: 20px;
+    margin-left: -200px;
   }
 
   .sheet.left a {
@@ -143,6 +144,7 @@
 
   .play {
     top: 198px;
+    margin-left: -38px;
   }
 }
 

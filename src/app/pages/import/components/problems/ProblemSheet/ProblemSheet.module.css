@@ -32,6 +32,42 @@
   margin-top: var(--space-12);
 }
 
+/* As drawn: larger words, a little above the middle of the page. */
+@media (min-width: 701px) {
+  .problem {
+    gap: 0;
+    padding: var(--space-28) var(--space-20) 120px;
+  }
+
+  .icon,
+  .icon svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  .problem h2 {
+    margin-top: 26px;
+    font: var(--type-heading-score);
+    font-size: 2.25rem;
+  }
+
+  .problem p {
+    max-width: 560px;
+    font: var(--type-body-large);
+    font-size: 1.25rem;
+  }
+
+  .actions {
+    margin-top: 38px;
+  }
+
+  .problem .actions > * {
+    min-height: 54px;
+    padding-inline: var(--space-20);
+    font: var(--type-label-button);
+  }
+}
+
 @media (max-width: 700px) {
   .problem h2 {
     font: var(--type-heading-section);

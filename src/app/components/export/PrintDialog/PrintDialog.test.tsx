@@ -30,6 +30,8 @@ test('prints strings and finger numbers, named after the song and level', async 
   await user.click(save());
   expect(printed()).toContain('<text>D</text>');
   expect(printed()).toContain('<fingering>');
+  // Note names only when asked.
+  expect(printed()).not.toContain('<lyric number="1">');
   expect(vi.mocked(scorePdf).mock.lastCall![1]).toEqual(marks);
   expect(download).toHaveBeenCalledExactlyOnceWith('winter-song-expert.pdf', made);
   expect(onClose).toHaveBeenCalledOnce();
@@ -47,6 +49,20 @@ test('leaves out what is switched off', async () => {
   expect(vi.mocked(scorePdf).mock.lastCall![1]).toEqual([]);
   // Only for this print, not on the music.
   expect(store.changeSettings).not.toHaveBeenCalled();
+});
+
+test('prints note names when asked, in the order of Playing help', async () => {
+  vi.mocked(scorePdf).mockResolvedValue(new Blob());
+  const { user } = setUp();
+  const [fingers, names, pencil] = ['Finger numbers', 'Note names', 'Pencil marks'].map((name) =>
+    screen.getByRole('switch', { name }),
+  );
+  expect(names).not.toBeChecked();
+  expect(fingers.compareDocumentPosition(names)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(names.compareDocumentPosition(pencil)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  await user.click(screen.getByRole('switch', { name: 'Note names' }));
+  await user.click(save());
+  expect(printed()).toContain('<lyric number="1">');
 });
 
 test('makes one PDF at a time, and stays open when it fails', async () => {
