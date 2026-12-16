@@ -51,6 +51,19 @@ test('leaves out what is switched off', async () => {
   expect(store.changeSettings).not.toHaveBeenCalled();
 });
 
+test('prints only the fingers on another string than usual, when asked', async () => {
+  vi.mocked(scorePdf).mockResolvedValue(new Blob());
+  const { user } = setUp();
+  const every = screen.getByRole('radio', { name: 'On every note' });
+  expect(every).toBeChecked();
+  await user.click(screen.getByRole('radio', { name: 'Only where the string isn’t the usual one' }));
+  await user.click(save());
+  // Winter song has none of those, so nothing is numbered.
+  expect(printed()).not.toContain('<fingering>');
+  await user.click(screen.getByRole('switch', { name: 'Finger numbers' }));
+  expect(screen.queryByRole('radio', { name: 'On every note' })).toBeNull();
+});
+
 test('makes one PDF at a time, and stays open when it fails', async () => {
   let fail!: (error: Error) => void;
   vi.mocked(scorePdf).mockReturnValue(

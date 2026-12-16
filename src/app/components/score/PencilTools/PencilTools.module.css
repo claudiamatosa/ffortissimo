@@ -42,6 +42,12 @@
   color: var(--text-primary);
 }
 
+.tools button:disabled {
+  background: none;
+  color: var(--text-on-dark-disabled);
+  cursor: default;
+}
+
 .tools button:focus-visible {
   outline-color: var(--focus-ring-on-dark);
 }

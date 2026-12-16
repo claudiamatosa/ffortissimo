@@ -118,6 +118,22 @@ test('leaves out fingers or strings, also those someone chose', () => {
   expect(texts(write({ strings: false }), 'fingering, string')).toEqual(['1', '1', '1']);
 });
 
+test('numbers only the notes played on another string than usual, where asked', () => {
+  // A on the D string with the 4th finger, in place of the open A. B on the A string, higher than on the E string.
+  // D on the D string, as usual.
+  const notes = [
+    { start: 0, length: 4 * S, midi: 69, string: 'D' as const, finger: 4 as const },
+    { start: 4 * S, length: 4 * S, midi: 83, string: 'A' as const },
+    { start: 8 * S, length: 4 * S, midi: 62 },
+  ];
+  const write = (help: Help) =>
+    new DOMParser().parseFromString(toMusicXml(score(notes), 'Song', 'Violin', help), 'text/xml');
+  const all = texts(write({ strings: false }), 'fingering');
+  const unusual = texts(write({ strings: false, fingers: 'unusual' }), 'fingering');
+  expect(all).toHaveLength(3);
+  expect(unusual).toEqual(all.slice(0, 2));
+});
+
 test('numbers a tied note once', () => {
   const tied = score([
     { ...THREE[0], tied: true },

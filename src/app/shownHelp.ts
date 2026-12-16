@@ -4,7 +4,7 @@ import type { Score } from '@/core/score/types';
 import type { useT } from '@/i18n/useT';
 import { noteName } from './noteNames';
 
-type Shown = Pick<PracticeSettings, 'fingers' | 'strings' | 'noteNames'>;
+type Shown = Pick<PracticeSettings, 'strings' | 'noteNames'> & Pick<Help, 'fingers'>;
 
 /** What is written around the notes on the page, from the switches in Playing help. */
 export const shownHelp = (

@@ -7,6 +7,7 @@ import { useOpenProject } from '@/core/project/projectStore';
 import { forViolin, isOf } from '@/core/score/violins';
 import { Button } from '@/design-system/components/actions/Button/Button';
 import { Dialog } from '@/design-system/components/feedback/Dialog/Dialog';
+import { Choice } from '@/design-system/components/forms/Choice/Choice';
 import { SwitchList } from '@/design-system/components/forms/SwitchList/SwitchList';
 import { useT } from '@/i18n/useT';
 import { download } from '@/shared/download';
@@ -17,6 +18,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
   const { name, write } = useScoreFile();
   const [fingers, setFingers] = useState(true);
+  const [which, setWhich] = useState<'all' | 'unusual'>('all');
   const { score, marks } = useOpenProject();
   const [shown, setShown] = useState<Shown>('both');
   const [pencil, setPencil] = useState(true);
@@ -28,7 +30,8 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
     try {
       const violin = score.other && shown !== 'both' ? shown : undefined;
       // Paper has finger numbers at most: strings and note names are for learning on the screen.
-      const music = write(shownHelp(t, score, { strings: false, fingers, noteNames: false }), violin);
+      const numbered = fingers && (which === 'all' ? true : 'unusual');
+      const music = write(shownHelp(t, score, { strings: false, fingers: numbered, noteNames: false }), violin);
       // Alone, either one is the first on the paper.
       const own = violin ? marks.filter(isOf(violin)).map((mark) => forViolin(mark, 1)) : marks;
       const pdf = await scorePdf(music, pencil ? own : []);
@@ -46,12 +49,23 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
       details={
         <div className={styles.options}>
           {score.other && <ViolinChoice value={shown} onChange={setShown} />}
-          <SwitchList
-            switches={[
-              { name: t('help.fingers'), on: fingers, onChange: setFingers },
-              { name: t('help.pencil'), on: pencil, onChange: setPencil },
-            ]}
-          />
+          <SwitchList switches={[{ name: t('help.fingers'), on: fingers, onChange: setFingers }]} />
+          {fingers && (
+            <>
+              <Choice
+                layout="menu"
+                label={t('print.fingers')}
+                options={[
+                  { value: 'all', label: t('print.fingers.all') },
+                  { value: 'unusual', label: t('print.fingers.unusual') },
+                ]}
+                value={which}
+                onChange={setWhich}
+              />
+              <p>{t('print.fingers.hint')}</p>
+            </>
+          )}
+          <SwitchList switches={[{ name: t('help.pencil'), on: pencil, onChange: setPencil }]} />
           {state === 'failed' && (
             <p role="alert" className={styles.error}>
               {t('print.failed')}

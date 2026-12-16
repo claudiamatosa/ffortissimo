@@ -31,6 +31,9 @@ export const canPlayOn = (string: ViolinString, midi: number) =>
 
 export const isOpenNote = (midi: number) => Object.values(OPEN).includes(midi);
 
+/** The string a note is usually played on: the highest that is low enough, as in first position. */
+export const usualString = (midi: number) => STRINGS.find((string) => OPEN[string] <= midi);
+
 /** Lines and spaces above the open string, which is what the fingers follow. */
 const stepsAbove = (string: ViolinString, { midi, alter }: Pitch, fifths: number) =>
   staffPlace(midi, fifths, alter) - staffPlace(OPEN[string], 0, spell(OPEN[string], 0).alter);

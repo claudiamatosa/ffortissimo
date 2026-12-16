@@ -4,9 +4,9 @@ import { close, exported, openShow, reachPractice, reachSheet, saved, toArrange,
 import { expect, type Page, test } from './test';
 
 const marks = (page: Page) => page.getByTestId('pencil-marks').first().locator('[data-mark]');
-const surface = (page: Page) => page.getByRole('application', { name: /^(Write on the music|Rub out)/ });
+const surface = (page: Page) => page.getByRole('application', { name: /^(Write on the music|Erase)/ });
 const tool = (page: Page, name: string) =>
-  page.getByRole('toolbar', { name: 'Pencil tools' }).getByRole('button', { name });
+  page.getByRole('toolbar', { name: 'Pencil tools' }).getByRole('button', { name, exact: true });
 
 /** On phones, the pencil is under More. */
 async function takePencil(page: Page) {
@@ -80,7 +80,7 @@ test('chooses no notes while the pencil is on', async ({ page }) => {
   await expect(place).toHaveText(before!);
 });
 
-test('types words with only the keyboard, undoes and rubs them out', async ({ page }) => {
+test('types words with only the keyboard, undoes and erases them', async ({ page }) => {
   await takePencil(page);
   await type(page, 'light bow here');
   const words = page.getByRole('list', { name: 'Pencil marks' });
@@ -89,21 +89,33 @@ test('types words with only the keyboard, undoes and rubs them out', async ({ pa
   await expect(marks(page)).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+Shift+z');
   await expect(marks(page)).toHaveCount(1);
-  await tool(page, 'Rub out').click();
+  await tool(page, 'Erase').click();
   await surface(page).press('ArrowRight');
   await expect(page.getByText('“light bow here”, Measure 1, beat 1')).toBeAttached();
   await surface(page).press('Delete');
   await expect(marks(page)).toHaveCount(0);
 });
 
-test('rubs out what is pressed', async ({ page }) => {
+test('erases what is pressed', async ({ page }) => {
   await takePencil(page);
   await ring(page, 1, 2);
   await expect(marks(page)).toHaveCount(1);
-  await tool(page, 'Rub out').click();
+  await tool(page, 'Erase').click();
   const box = (await marks(page).first().boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + 2);
   await expect(marks(page)).toHaveCount(0);
+});
+
+test('erases all the marks at once, and undo brings them back', async ({ page }) => {
+  await takePencil(page);
+  await ring(page, 1, 2);
+  await type(page, 'slow');
+  await expect(marks(page)).toHaveCount(2);
+  await tool(page, 'Erase all').click();
+  await expect(marks(page)).toHaveCount(0);
+  await expect(tool(page, 'Erase all')).toBeDisabled();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(marks(page)).toHaveCount(2);
 });
 
 test('hides marks, and shows them on the full screen to read', async ({ page }) => {

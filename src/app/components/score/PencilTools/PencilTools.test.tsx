@@ -25,17 +25,17 @@ test('starts with the red pencil, and goes back to its button when done', async 
   expect(screen.getByRole('button', { name: 'Pencil' })).toHaveFocus();
 });
 
-test('writes words in either colour, and rubs out in none', async () => {
+test('writes words in either colour, and erases in none', async () => {
   const { press } = await setUp();
   await press('Words');
   await press('Blue pencil');
   expect(pressed()).toEqual(['Blue pencil', 'Words']);
-  await press('Rub out');
-  expect(pressed()).toEqual(['Rub out']);
+  await press('Erase');
+  expect(pressed()).toEqual(['Erase']);
   await press('Blue pencil');
   expect(pressed()).toEqual(['Blue pencil']);
-  await press('Rub out');
-  await press('Rub out');
+  await press('Erase');
+  await press('Erase');
   expect(pressed()).toEqual(['Blue pencil']);
 });
 
@@ -43,4 +43,23 @@ test('shows pencil marks again, if they were hidden', async () => {
   const { settings } = sampleProject();
   const { store } = await setUp(sampleOpen({ settings: { ...settings, pencil: false } }));
   expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ pencil: true });
+});
+
+test('erases all the marks at once, which undo brings back', async () => {
+  const mark = {
+    id: 1,
+    colour: 'red' as const,
+    kind: 'words' as const,
+    at: 0,
+    by: [0, 7] as [number, number],
+    text: 'soft',
+  };
+  const { press, store } = await setUp({ ...sampleOpen(), marks: [mark] });
+  await press('Erase all');
+  expect(store.changeMarks).toHaveBeenCalledExactlyOnceWith([]);
+});
+
+test('has nothing to erase all of without marks', async () => {
+  await setUp();
+  expect(screen.getByRole('button', { name: 'Erase all' })).toBeDisabled();
 });

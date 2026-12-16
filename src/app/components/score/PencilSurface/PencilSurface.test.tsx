@@ -169,7 +169,7 @@ test('rubs out with only the keyboard', () => {
 
 test('says when there is nothing to rub out', () => {
   setUp({ tool: 'rub' });
-  expect(screen.getByText('There are no pencil marks to rub out')).toBeInTheDocument();
+  expect(screen.getByText('There are no pencil marks to erase')).toBeInTheDocument();
 });
 
 test('is put down with Escape, and leaves other keys alone', () => {

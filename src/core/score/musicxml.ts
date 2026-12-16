@@ -1,7 +1,7 @@
 import { measureAt } from './bars';
 import { endOf, isNote, itemsOf, split, VALUES } from './items';
 import { spell } from './spelling';
-import { fingerings, type Place, STRINGS } from './strings';
+import { fingerings, type Place, STRINGS, usualString } from './strings';
 import { TICKS_PER_QUARTER } from './ticks';
 import type { Finger, Jump, Mark, MeasureSign, Score, ScoreItem, Tuplet, ViolinString, WrittenNote } from './types';
 import { withViolin } from './violins';
@@ -34,7 +34,8 @@ const JUMPS: Record<Jump, [words: string, sound: string]> = {
 
 /** What is written about how to play the notes. */
 export interface Help {
-  fingers?: boolean;
+  /** `unusual` numbers only the notes on another string than usual, such as a 4th finger in place of an open string. */
+  fingers?: boolean | 'unusual';
   strings?: boolean;
   /** Writes strings as letters below the music, as they are shown and printed, and not as signs for other apps. */
   letters?: boolean;
@@ -87,7 +88,8 @@ function measuresXml(score: Score, { fingers = true, strings = true, letters = f
     const change = strings && place && place.string !== onString ? place.string : undefined;
     if (change) onString = change;
     // Played once, so the number is only where a tied note begins.
-    const finger = fingers && !tiedFrom ? place?.finger : undefined;
+    const isUnusual = place && note && place.string !== usualString(note.midi);
+    const finger = fingers && !tiedFrom && (fingers !== 'unusual' || isUnusual) ? place?.finger : undefined;
     const tuplet = (score.tuplets ?? []).find((t) => t.start <= item.start && item.start < t.end);
     // Inside a tuplet, each note and rest is written whole, as long as it is drawn.
     const pieces = tuplet

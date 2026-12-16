@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { mixedMeters } from '@/test/projects';
-import { canPlayOn, fingerings, placesFor } from './strings';
+import { canPlayOn, fingerings, placesFor, usualString } from './strings';
 import type { Alter, WrittenNote } from './types';
 
 type Part = Partial<WrittenNote> & { midi: number };
@@ -111,4 +111,9 @@ test('knows the edges of each string', () => {
   expect(canPlayOn('E', 100)).toBe(true);
   expect(canPlayOn('G', 74)).toBe(true);
   expect(canPlayOn('G', 75)).toBe(false);
+});
+
+test('finds the usual string of a note: the highest that is low enough', () => {
+  expect([55, 61, 62, 69, 75, 76, 95].map(usualString)).toEqual(['G', 'G', 'D', 'A', 'A', 'E', 'E']);
+  expect(usualString(50)).toBeUndefined();
 });

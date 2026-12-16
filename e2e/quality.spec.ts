@@ -168,7 +168,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   'rubbing out': async (page) => {
     await screens.writing(page);
     await page.getByRole('textbox', { name: 'Words to write' }).press('Enter');
-    await page.getByRole('button', { name: 'Rub out' }).click();
+    await page.getByRole('button', { name: 'Erase', exact: true }).click();
     await page.getByRole('application').press('ArrowRight');
   },
   composing: async (page) => {

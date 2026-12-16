@@ -1,5 +1,6 @@
 import type { Pencil } from '@/app/hooks/usePencil';
 import { useReturnFocus } from '@/app/hooks/useReturnFocus';
+import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
 import styles from './PencilTools.module.css';
@@ -13,10 +14,12 @@ const OTHERS = [
   ['rub', 'pencil.rub'],
 ] as const;
 
-/** Turns the pencil on, then gives the two colours, words and rubbing out. */
+/** Turns the pencil on, then gives the two colours, words, erasing one mark and erasing them all. */
 export function PencilTools({ pencil }: { pencil: Pencil }) {
   const t = useT();
   const { on, tool, colour } = pencil;
+  const { marks } = useOpenProject();
+  const { changeMarks } = useProjectStore();
   const button = useReturnFocus(on);
   if (!on)
     return (
@@ -41,6 +44,10 @@ export function PencilTools({ pencil }: { pencil: Pencil }) {
           {t(label)}
         </button>
       ))}
+      {/* Undo brings them back. */}
+      <button type="button" disabled={marks.length === 0} onClick={() => changeMarks([])}>
+        {t('pencil.eraseAll')}
+      </button>
       <button type="button" className={styles.done} onClick={pencil.close}>
         {t('message.done')}
       </button>
