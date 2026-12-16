@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet, useParams } from 'react-router';
 import { useProjectStore } from '@/core/project/projectStore';
+import { NoteProgress } from '@/design-system/components/feedback/NoteProgress/NoteProgress';
 import { useT } from '@/i18n/useT';
 import styles from './RequireProject.module.css';
 
@@ -18,7 +19,7 @@ export function RequireProject() {
     <Outlet key={id} context={open} />
   ) : (
     <main className={styles.opening}>
-      <p role="status">{t('songs.opening')}</p>
+      <NoteProgress label={t('songs.opening')} />
     </main>
   );
 }

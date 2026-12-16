@@ -1,0 +1,123 @@
+.noteProgress {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-20);
+  color: var(--text-on-dark);
+  font: var(--type-body-large);
+}
+
+.staff {
+  width: 208px;
+  height: 64px;
+  overflow: visible;
+  stroke: var(--text-on-dark-secondary);
+  stroke-width: 1.5;
+}
+
+/* Waiting notes are outlined. Each fills with gold in turn, like a bar that fills, and all start again together. */
+.note {
+  color: var(--text-on-dark-secondary);
+  fill: currentcolor;
+  fill-opacity: 0;
+  stroke: currentcolor;
+  /* Each on its own, as a shorthand without a name is built as none. */
+  animation-duration: 2.4s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.note:nth-of-type(1) {
+  animation-name: first;
+}
+
+.note:nth-of-type(2) {
+  animation-name: second;
+}
+
+.note:nth-of-type(3) {
+  animation-name: third;
+}
+
+.note:nth-of-type(4) {
+  animation-name: fourth;
+}
+
+.note:nth-of-type(5) {
+  animation-name: fifth;
+}
+
+@keyframes first {
+  4%,
+  88% {
+    color: var(--action-play);
+    fill-opacity: 1;
+  }
+}
+
+@keyframes second {
+  0%,
+  18% {
+    color: var(--text-on-dark-secondary);
+    fill-opacity: 0;
+  }
+
+  22%,
+  88% {
+    color: var(--action-play);
+    fill-opacity: 1;
+  }
+}
+
+@keyframes third {
+  0%,
+  36% {
+    color: var(--text-on-dark-secondary);
+    fill-opacity: 0;
+  }
+
+  40%,
+  88% {
+    color: var(--action-play);
+    fill-opacity: 1;
+  }
+}
+
+@keyframes fourth {
+  0%,
+  54% {
+    color: var(--text-on-dark-secondary);
+    fill-opacity: 0;
+  }
+
+  58%,
+  88% {
+    color: var(--action-play);
+    fill-opacity: 1;
+  }
+}
+
+@keyframes fifth {
+  0%,
+  72% {
+    color: var(--text-on-dark-secondary);
+    fill-opacity: 0;
+  }
+
+  76%,
+  88% {
+    color: var(--action-play);
+    fill-opacity: 1;
+  }
+}
+
+/* Without motion, three of the five are filled, as drawn in Figma. */
+@media (prefers-reduced-motion: reduce) {
+  .note {
+    animation: none;
+  }
+
+  .note:nth-of-type(-n + 3) {
+    color: var(--action-play);
+    fill-opacity: 1;
+  }
+}

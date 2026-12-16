@@ -94,3 +94,27 @@ test('reaches the songs from every page', async ({ page }) => {
   await page.getByRole('banner').getByRole('link', { name: 'Your songs' }).click();
   await expect(songRows(page)).toHaveCount(1);
 });
+
+test('shows notes filling in turn while a song opens, on the background of the app', async ({ page }) => {
+  await reachPractice(page);
+  await page.waitForTimeout(500);
+  // The browser storage answers late, so the page stays on its way to the song for a while.
+  await page.addInitScript(() => {
+    const own = Object.getOwnPropertyDescriptor(IDBRequest.prototype, 'onsuccess')!;
+    Object.defineProperty(IDBRequest.prototype, 'onsuccess', {
+      get() {
+        return own.get!.call(this);
+      },
+      set(done) {
+        own.set!.call(this, done && ((event: Event) => setTimeout(() => done.call(this, event), 1500)));
+      },
+    });
+  });
+  await page.reload();
+  const opening = page.getByRole('status').filter({ hasText: 'Opening your song…' });
+  await expect(opening).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(5);
+  const background = await page.locator('main').evaluate((main) => getComputedStyle(main).backgroundColor);
+  expect(background).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 20_000 });
+});

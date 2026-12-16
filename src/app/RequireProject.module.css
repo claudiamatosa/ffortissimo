@@ -4,5 +4,5 @@
   place-items: center;
   min-height: 100vh;
   padding-bottom: var(--space-36);
-  color: var(--text-secondary);
+  background: var(--background-app);
 }
