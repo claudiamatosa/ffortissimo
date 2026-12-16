@@ -8,22 +8,34 @@
 
 .staff {
   width: 208px;
-  height: 64px;
+  height: 72px;
   overflow: visible;
   stroke: var(--text-on-dark-secondary);
   stroke-width: 1.5;
 }
 
-/* Waiting notes are outlined. Each fills with gold in turn, like a bar that fills, and all start again together. */
+/* Each note turns gold in turn, like a bar that fills, and all start again together. */
 .note {
   color: var(--text-on-dark-secondary);
-  fill: currentcolor;
-  fill-opacity: 0;
   stroke: currentcolor;
   /* Each on its own, as a shorthand without a name is built as none. */
   animation-duration: 2.4s;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
+}
+
+.head,
+.beam {
+  fill: currentcolor;
+}
+
+.beam {
+  stroke: none;
+}
+
+.head.open,
+.mark {
+  fill: none;
 }
 
 .note:nth-of-type(1) {
@@ -50,7 +62,6 @@
   4%,
   88% {
     color: var(--action-play);
-    fill-opacity: 1;
   }
 }
 
@@ -58,13 +69,11 @@
   0%,
   18% {
     color: var(--text-on-dark-secondary);
-    fill-opacity: 0;
   }
 
   22%,
   88% {
     color: var(--action-play);
-    fill-opacity: 1;
   }
 }
 
@@ -72,13 +81,11 @@
   0%,
   36% {
     color: var(--text-on-dark-secondary);
-    fill-opacity: 0;
   }
 
   40%,
   88% {
     color: var(--action-play);
-    fill-opacity: 1;
   }
 }
 
@@ -86,13 +93,11 @@
   0%,
   54% {
     color: var(--text-on-dark-secondary);
-    fill-opacity: 0;
   }
 
   58%,
   88% {
     color: var(--action-play);
-    fill-opacity: 1;
   }
 }
 
@@ -100,17 +105,15 @@
   0%,
   72% {
     color: var(--text-on-dark-secondary);
-    fill-opacity: 0;
   }
 
   76%,
   88% {
     color: var(--action-play);
-    fill-opacity: 1;
   }
 }
 
-/* Without motion, three of the five are filled, as drawn in Figma. */
+/* Without motion, three of the five are gold, as drawn in Figma. */
 @media (prefers-reduced-motion: reduce) {
   .note {
     animation: none;
@@ -118,6 +121,5 @@
 
   .note:nth-of-type(-n + 3) {
     color: var(--action-play);
-    fill-opacity: 1;
   }
 }

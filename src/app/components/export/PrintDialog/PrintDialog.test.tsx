@@ -23,14 +23,14 @@ const setUp = () => {
 const save = () => screen.getByRole('button', { name: 'Save as PDF' });
 const printed = () => vi.mocked(scorePdf).mock.lastCall![0];
 
-test('prints strings and finger numbers, named after the song and level', async () => {
+test('prints finger numbers, named after the song and level, without strings or note names', async () => {
   const made = new Blob();
   vi.mocked(scorePdf).mockResolvedValue(made);
   const { user, onClose } = setUp();
+  expect(screen.getAllByRole('switch')).toHaveLength(2);
   await user.click(save());
-  expect(printed()).toContain('<text>D</text>');
   expect(printed()).toContain('<fingering>');
-  // Note names only when asked.
+  expect(printed()).not.toContain('<text>D</text>');
   expect(printed()).not.toContain('<lyric number="1">');
   expect(vi.mocked(scorePdf).mock.lastCall![1]).toEqual(marks);
   expect(download).toHaveBeenCalledExactlyOnceWith('winter-song-expert.pdf', made);
@@ -40,29 +40,15 @@ test('prints strings and finger numbers, named after the song and level', async 
 test('leaves out what is switched off', async () => {
   vi.mocked(scorePdf).mockResolvedValue(new Blob());
   const { user, store } = setUp();
-  await user.click(screen.getByRole('switch', { name: 'Strings' }));
-  await user.click(screen.getByRole('switch', { name: 'Finger numbers' }));
-  await user.click(screen.getByRole('switch', { name: 'Pencil marks' }));
+  const [fingers, pencil] = ['Finger numbers', 'Pencil marks'].map((name) => screen.getByRole('switch', { name }));
+  expect(fingers.compareDocumentPosition(pencil)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  await user.click(fingers);
+  await user.click(pencil);
   await user.click(save());
-  expect(printed()).not.toContain('<text>D</text>');
   expect(printed()).not.toContain('<fingering>');
   expect(vi.mocked(scorePdf).mock.lastCall![1]).toEqual([]);
   // Only for this print, not on the music.
   expect(store.changeSettings).not.toHaveBeenCalled();
-});
-
-test('prints note names when asked, in the order of Playing help', async () => {
-  vi.mocked(scorePdf).mockResolvedValue(new Blob());
-  const { user } = setUp();
-  const [fingers, names, pencil] = ['Finger numbers', 'Note names', 'Pencil marks'].map((name) =>
-    screen.getByRole('switch', { name }),
-  );
-  expect(names).not.toBeChecked();
-  expect(fingers.compareDocumentPosition(names)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  expect(names.compareDocumentPosition(pencil)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  await user.click(screen.getByRole('switch', { name: 'Note names' }));
-  await user.click(save());
-  expect(printed()).toContain('<lyric number="1">');
 });
 
 test('makes one PDF at a time, and stays open when it fails', async () => {

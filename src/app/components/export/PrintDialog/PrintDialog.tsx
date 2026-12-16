@@ -16,9 +16,7 @@ import styles from './PrintDialog.module.css';
 export function PrintDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
   const { name, write } = useScoreFile();
-  const [strings, setStrings] = useState(true);
   const [fingers, setFingers] = useState(true);
-  const [noteNames, setNoteNames] = useState(false);
   const { score, marks } = useOpenProject();
   const [shown, setShown] = useState<Shown>('both');
   const [pencil, setPencil] = useState(true);
@@ -29,7 +27,8 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
     setState('working');
     try {
       const violin = score.other && shown !== 'both' ? shown : undefined;
-      const music = write(shownHelp(t, score, { strings, fingers, noteNames }), violin);
+      // Paper has finger numbers at most: strings and note names are for learning on the screen.
+      const music = write(shownHelp(t, score, { strings: false, fingers, noteNames: false }), violin);
       // Alone, either one is the first on the paper.
       const own = violin ? marks.filter(isOf(violin)).map((mark) => forViolin(mark, 1)) : marks;
       const pdf = await scorePdf(music, pencil ? own : []);
@@ -49,9 +48,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
           {score.other && <ViolinChoice value={shown} onChange={setShown} />}
           <SwitchList
             switches={[
-              { name: t('help.strings'), on: strings, onChange: setStrings },
               { name: t('help.fingers'), on: fingers, onChange: setFingers },
-              { name: t('help.noteNames'), on: noteNames, onChange: setNoteNames },
               { name: t('help.pencil'), on: pencil, onChange: setPencil },
             ]}
           />
