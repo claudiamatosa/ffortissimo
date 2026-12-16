@@ -10,3 +10,5 @@ const meta = {
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
+
+export const Quiet: StoryObj<typeof meta> = { args: { name: 'Arrange', detail: 'Needs a bigger screen', quiet: true } };

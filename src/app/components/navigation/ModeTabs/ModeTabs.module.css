@@ -33,6 +33,14 @@
   }
 }
 
+/* Up to a tablet held upright, as wide as their words, so the song name has room too. */
+@media (max-width: 1024px) {
+  .modes a {
+    min-width: 0;
+    padding: 0 var(--space-12);
+  }
+}
+
 /* The menu on the playback bar has them there. */
 @media (max-width: 700px) {
   .modes {

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { duetOpen, sampleOpen } from '@/test/projects';
 import { renderInApp } from '@/test/renderInApp';
@@ -47,4 +47,23 @@ test('shows one of two violins at a time on a phone', async () => {
   await user.click(screen.getByRole('switch', { name: 'Violin 1' }));
   expect(store.changeSettings).toHaveBeenLastCalledWith({ muted: [1] });
   vi.unstubAllGlobals();
+});
+
+test('lists what opens something else first, and the switches after', async () => {
+  const { user } = renderInApp(<MorePanel follow onFollow={vi.fn()} onPencil={vi.fn()} />, {
+    open: duetOpen(),
+    path: '/songs/winter/practice',
+  });
+  await user.click(screen.getByRole('button', { name: 'More' }));
+  const sheet = within(screen.getByRole('dialog'));
+  const rows = [
+    sheet.getByRole('button', { name: /^Sound/ }),
+    sheet.getByRole('button', { name: /^Pencil/ }),
+    sheet.getByRole('link', { name: /^Arrange/ }),
+    sheet.getByRole('link', { name: /^Compose/ }),
+  ];
+  const choices = [...sheet.getAllByRole('radio', { name: /^Violin/ }), ...sheet.getAllByRole('switch')];
+  const isBefore = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  for (const [i, row] of rows.slice(1).entries()) expect(isBefore(rows[i], row)).toBe(true);
+  for (const choice of choices) expect(isBefore(rows.at(-1)!, choice)).toBe(true);
 });

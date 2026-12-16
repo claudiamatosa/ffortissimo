@@ -26,3 +26,14 @@
   height: 20px;
   color: var(--text-primary);
 }
+
+/* Pages that need a bigger screen: an outline instead of a fill, and grey words. */
+.row.quiet {
+  border: 1px solid var(--border-subtle);
+  background: none;
+}
+
+.quiet strong,
+.quiet svg {
+  color: var(--text-secondary);
+}

@@ -100,13 +100,6 @@ export function MorePanel({ follow, onFollow, onPencil }: MorePanelProps) {
                     onClick={() => show('level')}
                   />
                 )}
-                {violins.areTwo && (
-                  <ViolinChoice withBoth={violins.canShowBoth} value={violins.shown} onChange={violins.show} />
-                )}
-                <div className={styles.show}>
-                  <h3>{t('help.show')}</h3>
-                  <ShowSwitches follow={follow} onFollow={onFollow} />
-                </div>
                 <MoreRow
                   name={t('pencil.open')}
                   detail={t('more.pencil')}
@@ -115,12 +108,26 @@ export function MorePanel({ follow, onFollow, onPencil }: MorePanelProps) {
                     onPencil();
                   }}
                 />
-                <MoreRow name={t('mode.arrange')} detail={t('more.biggerScreen')} to={songPath(project.id, 'edit')} />
+                <MoreRow
+                  name={t('mode.arrange')}
+                  detail={t('more.biggerScreen')}
+                  to={songPath(project.id, 'edit')}
+                  quiet
+                />
                 <MoreRow
                   name={t('mode.compose')}
                   detail={t('more.biggerScreen')}
                   to={songPath(project.id, 'compose')}
+                  quiet
                 />
+                {/* What opens something else comes first, and what is switched here after it. */}
+                {violins.areTwo && (
+                  <ViolinChoice withBoth={violins.canShowBoth} value={violins.shown} onChange={violins.show} />
+                )}
+                <div className={styles.show}>
+                  <h3>{t('help.show')}</h3>
+                  <ShowSwitches follow={follow} onFollow={onFollow} />
+                </div>
               </>
             )}
           </div>
