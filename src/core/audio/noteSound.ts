@@ -13,7 +13,8 @@ export class NoteSound {
   play(midi: number, volume: number) {
     this.context ??= new AudioContext();
     const { context } = this;
-    void context.resume();
+    // Closing while the sound is starting is an error in some browsers, and nothing waits for it.
+    context.resume().catch(() => {});
     const samples = renderViolin([{ start: 0, end: LASTS, midi }], LASTS, RATE);
     const buffer = context.createBuffer(1, samples.length, RATE);
     buffer.copyToChannel(samples, 0);
