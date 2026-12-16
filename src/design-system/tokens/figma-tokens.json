@@ -13,6 +13,7 @@
     "gold-300": "#f1dcb0",
     "gold-500": "#cdbb96",
     "gold-logo": "#db9d23",
+    "gold-logo-light": "#eeab28",
     "paper": "#f6f3f7",
     "grey-100": "#e7e3e8",
     "grey-200": "#d4d0d7",
@@ -91,6 +92,7 @@
     "brand/logo": "gold-logo"
   },
   "semanticLight": {
+    "brand/logo": "gold-logo-light",
     "background/app": "grey-100",
     "surface/panel": "paper",
     "surface/dark-control": "grey-200",
