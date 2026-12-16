@@ -304,6 +304,8 @@ test('shows one panel at a time where there is no room for two', async ({ page }
   await openPanel(page, 'Add');
   await expect.poll(isOpen).toEqual([true, true]);
   await page.setViewportSize({ width: 834, height: 1112 });
+  // Where there is room for one, Add closes first, as the window narrows.
+  await expect.poll(isOpen).toEqual([false, true]);
   await openPanel(page, 'Selected note');
   await openPanel(page, 'Add');
   await expect.poll(isOpen).toEqual([true, false]);
