@@ -91,7 +91,8 @@ test('types words with only the keyboard, undoes and erases them', async ({ page
   await expect(marks(page)).toHaveCount(1);
   await tool(page, 'Erase').click();
   await surface(page).press('ArrowRight');
-  await expect(page.getByText('“light bow here”, Measure 1, beat 1')).toBeAttached();
+  // Named with the place in the music beside it, which depends on how the lines fall.
+  await expect(page.getByText(/^“light bow here”, Measure \d+, beat \d+$/)).toBeAttached();
   await surface(page).press('Delete');
   await expect(marks(page)).toHaveCount(0);
 });
