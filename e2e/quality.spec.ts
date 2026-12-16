@@ -99,9 +99,9 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await screens.songs(page);
     await page.getByRole('button', { name: 'More for northbound' }).click();
   },
-  'about the app': async (page) => {
+  settings: async (page) => {
     await screens.songs(page);
-    await page.getByRole('button', { name: /^1 song, / }).click();
+    await page.getByRole('button', { name: 'Settings' }).click();
   },
   'deleting a song': async (page) => {
     await screens.songs(page);

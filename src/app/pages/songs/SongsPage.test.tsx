@@ -73,7 +73,7 @@ test('adds music with the letter A', async () => {
 
 test('shows the space that songs take, and switches the shortcuts off', async () => {
   const { user, path } = renderInApp(<SongsPage />, { songs });
-  await user.click(screen.getByRole('button', { name: '4 songs, 24 MB' }));
+  await user.click(screen.getByRole('button', { name: 'Settings' }));
   expect(screen.getByRole('heading', { name: '4 songs use 24 MB' })).toBeInTheDocument();
   await user.click(screen.getByRole('switch', { name: 'Shortcuts with one key' }));
   await user.keyboard('a');
@@ -83,12 +83,11 @@ test('shows the space that songs take, and switches the shortcuts off', async ()
 
 test('chooses the colours, or leaves them to the device', async () => {
   const { user } = renderInApp(<SongsPage />, { songs });
-  await user.click(screen.getByRole('button', { name: '4 songs, 24 MB' }));
-  expect(screen.getByRole('radio', { name: 'Automatic' })).toBeChecked();
-  expect(screen.getByText('Automatic follows the setting of this device.')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Settings' }));
+  expect(screen.getByRole('radio', { name: 'Default' })).toBeChecked();
   await user.click(screen.getByRole('radio', { name: 'Dark' }));
   expect(document.documentElement.dataset.theme).toBe('dark');
-  await user.click(screen.getByRole('radio', { name: 'Automatic' }));
+  await user.click(screen.getByRole('radio', { name: 'Default' }));
   expect(document.documentElement.dataset.theme).toBeUndefined();
 });
 

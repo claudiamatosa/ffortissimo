@@ -11,7 +11,7 @@ export const Default: StoryObj = {
         { keys: 'A', does: 'add music' },
       ]}
     >
-      9 songs, 84 MB
+      Settings
     </ShortcutsBar>
   ),
 };

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-/** Automatic follows the setting of the device. */
+/** The default follows the setting of the device. */
 export type Colours = 'auto' | 'light' | 'dark';
 
 const SETTING = 'colours';

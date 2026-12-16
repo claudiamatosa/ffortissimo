@@ -337,7 +337,7 @@ test('removes the downloaded audio tools', async ({ page }) => {
     await cache.put(url, new Response('model'));
   }, MODELS.beats.url);
   await page.goto('/?engine=ok#/');
-  await page.getByRole('button', { name: 'About ffortissimo' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByText('Music tools use 83 MB')).toBeVisible();
   await page.getByRole('button', { name: 'Remove music tools' }).click();
   await expect(page.getByText(/Music tools use/)).toBeHidden();
@@ -441,19 +441,13 @@ test('follows the device for colours, until someone chooses, and keeps the choic
   await page.emulateMedia({ colorScheme: 'light' });
   await expect.poll(background).not.toBe(dark);
   const light = await background();
-  await page
-    .getByRole('button', { name: /^(About ffortissimo|\d+ songs?, )/ })
-    .first()
-    .click();
+  await page.getByRole('button', { name: 'Settings' }).first().click();
   await page.getByRole('radio', { name: 'Dark' }).check({ force: true });
   await expect.poll(background).toBe(dark);
   await page.reload();
   await page.getByRole('heading', { level: 1 }).waitFor();
   expect(await background()).toBe(dark);
-  await page
-    .getByRole('button', { name: /^(About ffortissimo|\d+ songs?, )/ })
-    .first()
-    .click();
-  await page.getByRole('radio', { name: 'Automatic' }).check({ force: true });
+  await page.getByRole('button', { name: 'Settings' }).first().click();
+  await page.getByRole('radio', { name: 'Default' }).check({ force: true });
   await expect.poll(background).toBe(light);
 });

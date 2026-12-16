@@ -45,6 +45,9 @@
   min-height: 0;
   overflow: auto;
   padding: var(--space-28) var(--space-24);
+  /* Where the sheet goes on under a bar, its end stays clear of it. */
+  padding-bottom: calc(var(--space-28) + var(--under-bar, 0px));
+  scroll-padding-bottom: var(--under-bar, 0px);
 }
 
 .viewport:focus-visible {
