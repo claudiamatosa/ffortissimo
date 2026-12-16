@@ -212,7 +212,9 @@ test('shows every empty measure, so notes can be added there', async ({ page }) 
   await shows(page, 'Measure 5');
   await expect(page.locator('[data-selected]')).toHaveCount(1);
   await openPanel(page, 'Add');
-  const place = await page.locator('[data-selected] .vf-note').boundingBox();
+  // The music is drawn again as the panel opens, so the place is read once it is there.
+  let place: { x: number; y: number; width: number } | null = null;
+  await expect.poll(async () => (place = await page.locator('[data-selected] .vf-note').boundingBox())).not.toBeNull();
   await chooseMode(page, 'Note');
   await page.mouse.click(place!.x + place!.width / 2, place!.y);
   await chooseMode(page, 'Select');

@@ -134,13 +134,13 @@ test('chooses a string for every later note of the same pitch', async ({ page })
   await expect(changes(page)).toHaveText('No changes yet');
 });
 
-test('asks what to print', async ({ page }) => {
+test('prints without finger numbers when asked, and the page keeps its strings', async ({ page }) => {
   await reachPractice(page);
   const all = await exported(page, 'To print PDF');
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   await page.getByRole('button', { name: 'To print PDF' }).click();
   const dialog = page.getByRole('dialog', { name: 'Print the score' });
-  for (const name of ['Strings', 'Finger numbers']) await dialog.getByRole('switch', { name }).click();
+  await dialog.getByRole('switch', { name: 'Finger numbers' }).click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     dialog.getByRole('button', { name: 'Save as PDF' }).click(),

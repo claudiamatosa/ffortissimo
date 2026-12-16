@@ -29,6 +29,8 @@ export async function singInto(page: Page, pitches: number[], beat = 60 / 84) {
         if (this.loop && microphone) sing(context.currentTime + when - this.context.currentTime + this.loopEnd);
         start.call(this, when, ...rest);
       };
+      // This singer hears the clicks the moment they are played, whatever headphones the computer has.
+      Object.defineProperty(AudioContext.prototype, 'outputLatency', { get: () => 0 });
       MediaDevices.prototype.getUserMedia = async () => {
         context = new AudioContext();
         await context.resume();

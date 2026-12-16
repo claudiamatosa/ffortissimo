@@ -164,7 +164,9 @@ test('records into an imported song, and stops at its last measure', async ({ pa
   await page.getByLabel('Choose a file').setInputFiles('e2e/fixtures/ode-to-joy.musicxml');
   await page.waitForURL(/practice/);
   await page.getByRole('link', { name: 'Compose' }).click();
-  await page.locator('.vf-note').last().click();
+  // The last note, chosen with the keyboard, which every browser can reach.
+  await page.locator('[data-score-keys]').focus();
+  for (let i = 0; i < 80; i++) await page.keyboard.press('ArrowRight');
   await recordButton(page).click();
   const dialog = page.getByRole('dialog', { name: 'Record into this page' });
   if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Use the microphone' }).click();
