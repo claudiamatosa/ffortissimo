@@ -17,7 +17,19 @@
 .row .title {
   padding-left: var(--space-24);
   font: var(--type-heading-item);
-  overflow-wrap: anywhere;
+  font-size: 1.0625rem;
+}
+
+.open {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.titleText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The whole row is the link, except the menu. */

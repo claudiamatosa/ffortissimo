@@ -70,9 +70,12 @@ export function SongRow({ song }: { song: SavedSong }) {
             />
           </div>
         ) : (
-          <Link to={songPath(id, 'practice')}>
+          <Link to={songPath(id, 'practice')} className={styles.open}>
             {play}
-            {title}
+            {/* On one line, cut short where there is no room. All of it shows on hover. */}
+            <span className={styles.titleText} title={title}>
+              {title}
+            </span>
           </Link>
         )}
       </th>

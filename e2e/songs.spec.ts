@@ -152,6 +152,25 @@ test('renames a song, also in the name of the file', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Slow version' })).toBeVisible();
 });
 
+test('keeps a long song name on one line, cut short, with all of it for screen readers', async ({ page }) => {
+  const name = 'Twenty-Four Progressive Lessons for the Violin, Opus 35, from the first to the last';
+  await reachPractice(page);
+  await saved(page);
+  await toSongs(page);
+  await withSong(page, 'northbound', 'Edit details');
+  await page.getByLabel('Song name').fill(name);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  // In the list, not on the sheets of recent songs above it.
+  const link = page.getByRole('rowheader', { name }).getByRole('link');
+  await expect(link).toBeVisible();
+  const words = await link.evaluate((element) => {
+    const text = element.querySelector(':scope > span:last-child')!;
+    return { lines: text.getBoundingClientRect().height, cut: text.scrollWidth > text.clientWidth };
+  });
+  expect(words.lines).toBeLessThan(30);
+  expect(words.cut).toBe(true);
+});
+
 test('remembers the place in a practice', async ({ page }) => {
   await reachPractice(page);
   await page.getByRole('slider', { name: 'Position' }).fill('6');
