@@ -92,5 +92,8 @@ test('keeps a song whose recordings are too large for one value in Chrome', asyn
   // Two recordings of eight minutes take about 25 seconds on GitHub's machines.
   await shrunk(page, 'chromium', 70_000);
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Practice Long song' })).toBeVisible();
+  // Opening the two recordings again can take longer than usual on GitHub's machines.
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice Long song' })).toBeVisible({
+    timeout: 30_000,
+  });
 });
