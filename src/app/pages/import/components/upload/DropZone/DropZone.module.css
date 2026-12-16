@@ -35,8 +35,7 @@
   text-wrap: balance;
 }
 
-.choosing,
-.photo {
+.choosing {
   display: none;
 }
 
@@ -95,10 +94,6 @@
 @media (pointer: coarse) {
   .kinds .link {
     min-height: 44px;
-  }
-
-  .photo {
-    display: block;
   }
 }
 

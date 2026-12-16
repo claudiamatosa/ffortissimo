@@ -4,6 +4,7 @@ import { isAcceptedFile } from '@/core/project/sources';
 import { FileButton } from '@/design-system/components/actions/FileButton/FileButton';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
 import { useT } from '@/i18n/useT';
+import { opensCamera } from '@/shared/camera';
 import { cx } from '@/shared/cx';
 import styles from './DropZone.module.css';
 
@@ -24,7 +25,7 @@ interface DropZoneProps {
   initialState?: DropZoneState;
 }
 
-/** The sheet where music is dropped, chosen or photographed. Saved songs can be opened here too. */
+/** The sheet where music is dropped, chosen or, where the camera can open, photographed. Saved songs can be opened here too. */
 export function DropZone({ onFiles, accept, onSaved, initialState = 'default' }: DropZoneProps) {
   const t = useT();
   const id = useId();
@@ -75,11 +76,11 @@ export function DropZone({ onFiles, accept, onSaved, initialState = 'default' }:
         >
           {t('drop.choose')}
         </FileButton>
-        <span className={styles.photo}>
+        {opensCamera() && (
           <FileButton size="large" capture accept="image/*" onFile={(file) => choose([file])}>
             {t('drop.photo')}
           </FileButton>
-        </span>
+        )}
       </div>
       <dl className={styles.kinds}>
         <div>

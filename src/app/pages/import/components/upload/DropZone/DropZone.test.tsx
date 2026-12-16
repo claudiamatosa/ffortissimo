@@ -1,8 +1,13 @@
 import { createEvent, fireEvent, screen } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { ACCEPTED_FILES } from '@/core/project/sources';
+import * as camera from '@/shared/camera';
 import { renderInApp } from '@/test/renderInApp';
 import { DropZone } from './DropZone';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const song = new File(['x'], 'Song.FLAC');
 const notes = new File(['x'], 'notes.txt');
@@ -77,13 +82,20 @@ test('opens a saved song, dropped or chosen', async () => {
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-test('takes a photo of sheet music with the camera', async () => {
+test('takes a photo of sheet music where the camera can open', async () => {
+  vi.spyOn(camera, 'opensCamera').mockReturnValue(true);
   const { user, onFiles } = setUp();
   const photo = screen.getByLabelText('Take a photo of sheet music');
   expect(photo).toHaveAttribute('capture', 'environment');
   const picture = new File(['x'], 'image.jpg', { type: 'image/jpeg' });
   await user.upload(photo, picture);
   expect(onFiles).toHaveBeenCalledExactlyOnceWith([picture]);
+});
+
+test('has no photo button where the camera cannot open', () => {
+  vi.spyOn(camera, 'opensCamera').mockReturnValue(false);
+  setUp();
+  expect(screen.queryByLabelText('Take a photo of sheet music')).not.toBeInTheDocument();
 });
 
 test('takes several pictures of pages at once', async () => {

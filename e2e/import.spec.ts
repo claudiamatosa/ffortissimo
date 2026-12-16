@@ -27,6 +27,17 @@ test('opens the file window from the upload icon', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: /^Practice / })).toBeVisible();
 });
 
+test('offers a photo only where the camera can open', async ({ page }) => {
+  await openApp(page);
+  const photo = page.getByText('Take a photo of sheet music');
+  await expect(page.getByText('Choose a file')).toBeVisible();
+  await expect(photo).toHaveCount(0);
+  // Browsers on phones and tablets have this; the ones in these tests don't.
+  await page.addInitScript(() => Object.defineProperty(HTMLInputElement.prototype, 'capture', { value: '' }));
+  await openApp(page);
+  await expect(photo).toBeVisible();
+});
+
 test('accepts a song dropped onto the page', async ({ page }) => {
   await openApp(page);
   const transfer = await page.evaluateHandle(
