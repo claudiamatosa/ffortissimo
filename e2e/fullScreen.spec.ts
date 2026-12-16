@@ -140,3 +140,14 @@ test('keeps the place in the score without following the notes', async ({ page }
   await page.locator('.vf-note').last().waitFor();
   await expect(page.locator('.vf-note').last()).toBeInViewport();
 });
+
+test('lines the close button up with the end of the playback bar', async ({ page }) => {
+  await reachFullScreen(page);
+  const rightOf = async (box: Promise<{ x: number; width: number } | null>) => {
+    const { x, width } = (await box)!;
+    return Math.round(x + width);
+  };
+  const slider = page.getByRole('slider', { name: 'Position' });
+  // On every device, as a window in full screen can't change its size.
+  expect(await rightOf(closeButton(page).boundingBox())).toBe(await rightOf(slider.boundingBox()));
+});

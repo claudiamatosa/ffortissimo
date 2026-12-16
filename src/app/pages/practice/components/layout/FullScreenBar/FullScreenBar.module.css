@@ -41,6 +41,13 @@
   outline-color: var(--focus-ring-on-dark);
 }
 
+/* In line with the playback bar below, which has less room up to a tablet held upright. */
+@media (max-width: 1024px) {
+  .bar {
+    padding: 0 var(--space-16);
+  }
+}
+
 /* A phone on its side has little height, and the music needs it. */
 @media (max-height: 480px) {
   .bar {

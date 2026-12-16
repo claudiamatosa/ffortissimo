@@ -60,6 +60,14 @@
     margin-bottom: calc(-1 * var(--space-6));
   }
 
+  .bar.small {
+    padding: var(--space-8) var(--space-16);
+  }
+
+  .small .slider {
+    margin-bottom: 0;
+  }
+
   .place {
     flex: 1;
     min-width: 0;
