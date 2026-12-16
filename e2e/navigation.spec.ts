@@ -9,6 +9,26 @@ test('gives every page its own address', async ({ page }) => {
   await expect(page).toHaveURL(/#\/songs\/[\w-]+\/practice$/);
 });
 
+test('opens Settings from the gear at the bottom of every page', async ({ page }) => {
+  const gear = page.getByRole('button', { name: 'Settings', exact: true });
+  const sheet = page.getByRole('group', { name: 'Settings', exact: true });
+  const opens = async () => {
+    await gear.click();
+    await expect(sheet.getByRole('heading', { name: 'Colours' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+  };
+  await openApp(page);
+  await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
+  await opens();
+  await chooseFile(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+  await opens();
+  await toSongs(page);
+  await gear.click();
+  await expect(sheet.getByRole('heading', { name: /^1 song uses/ })).toBeVisible();
+});
+
 test('moves between pages with the browser’s back and forward buttons', async ({ page }) => {
   await reachPractice(page);
   // Processing is finished, so Back skips it.

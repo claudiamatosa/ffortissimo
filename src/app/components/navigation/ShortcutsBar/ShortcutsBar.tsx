@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { AllShortcuts } from '@/app/components/navigation/AllShortcuts/AllShortcuts';
+import { Settings } from '@/app/components/settings/Settings/Settings';
 import { useShortcutSetting } from '@/app/hooks/useShortcuts';
 import { useT } from '@/i18n/useT';
 import styles from './ShortcutsBar.module.css';
@@ -9,7 +10,7 @@ export interface Shortcut {
   does: string;
 }
 
-/** The line at the bottom: the shortcuts of this page, and something about what is open. Phones have no keys. */
+/** The line at the bottom: the shortcuts of this page, something about what is open, and Settings. Phones have no keys. */
 export function ShortcutsBar({ shortcuts, children }: { shortcuts: Shortcut[]; children?: ReactNode }) {
   const t = useT();
   const [on] = useShortcutSetting();
@@ -32,6 +33,7 @@ export function ShortcutsBar({ shortcuts, children }: { shortcuts: Shortcut[]; c
       <button type="button" className={styles.all} onClick={() => setShowing(true)}>
         {t('shortcuts.all')}
       </button>
+      <Settings />
       {showing && <AllShortcuts onClose={() => setShowing(false)} />}
     </footer>
   );

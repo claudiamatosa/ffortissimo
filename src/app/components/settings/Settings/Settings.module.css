@@ -1,9 +1,22 @@
+/* The gear is 20 px in a larger button, so the margins put its edges where the drawing has them. */
+.settings {
+  flex: none;
+  margin-inline: -6px;
+}
+
+/* One class, so that the open button keeps the colours of the sheet. */
 .button {
-  min-height: 32px;
-  font: var(--type-body-compact);
   color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+}
+
+.button[aria-expanded='false']:hover {
+  color: var(--text-on-dark);
+}
+
+.settings .button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
 }
 
 .sheet {
@@ -45,7 +58,8 @@
 }
 
 @media (pointer: coarse) {
-  .button {
+  .settings .button {
+    min-width: 44px;
     min-height: 44px;
   }
 }

@@ -28,3 +28,13 @@ test('opens the list of all shortcuts, even when they are switched off', async (
   await user.click(screen.getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
+
+test('opens Settings from the gear after All shortcuts', async () => {
+  const { user } = renderInApp(bar);
+  const gear = screen.getByRole('button', { name: 'Settings' });
+  expect(screen.getByRole('button', { name: 'All shortcuts' }).compareDocumentPosition(gear)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  await user.click(gear);
+  expect(screen.getByRole('group', { name: 'Settings' })).toBeInTheDocument();
+});

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { TopBar } from '@/app/components/layout/TopBar/TopBar';
 import { BackToSongs } from '@/app/components/navigation/BackToSongs/BackToSongs';
+import { Settings } from '@/app/components/settings/Settings/Settings';
 import { useWindowTitle } from '@/app/hooks/useWindowTitle';
 import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
@@ -39,7 +40,10 @@ export function AppShell({ title, songTitle, panel, bar, children, hidesSheetOnP
         {panel}
       </main>
       {bar}
-      <footer className={styles.private}>{t('app.private')}</footer>
+      <footer className={styles.private}>
+        <p>{t('app.private')}</p>
+        <Settings />
+      </footer>
     </div>
   );
 }

@@ -11,7 +11,7 @@ export const Default: StoryObj = {
         { keys: 'A', does: 'add music' },
       ]}
     >
-      Settings
+      Only in this browser
     </ShortcutsBar>
   ),
 };

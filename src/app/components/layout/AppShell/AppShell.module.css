@@ -50,10 +50,19 @@
 
 .private {
   flex: none;
-  padding: 5px var(--space-24);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  min-height: 32px;
+  padding: 0 var(--space-24);
   background: var(--surface-dark-control);
   font: var(--type-body-compact);
   color: var(--text-on-dark-secondary);
+}
+
+.private :focus-visible {
+  outline-color: var(--focus-ring-on-dark);
 }
 
 @media (max-width: 1000px) {
@@ -84,8 +93,13 @@
     font: var(--type-heading-item);
   }
 
-  /* The bar says it there, when there is something to choose. */
+  /* The bar says it there, when there is something to choose, so only Settings is left. */
   .private {
+    justify-content: end;
+    padding: 0 var(--space-16);
+  }
+
+  .private p {
     display: none;
   }
 }

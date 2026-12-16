@@ -73,6 +73,7 @@ export type IconName =
   | 'saving'
   | 'search'
   | 'segno'
+  | 'settings'
   | 'sharp'
   | 'signal'
   | 'sixteenth'
