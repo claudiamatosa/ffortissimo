@@ -42,18 +42,25 @@
   border-width: 3px;
 }
 
-@media (max-width: 700px) {
-  .playButton {
-    width: 72px;
-    height: 72px;
-  }
-}
-
-/* Tablets have room for a bigger button, and fingers find it more easily. */
-@media (min-width: 701px) and (pointer: coarse) {
+/* Tablets held sideways have room for a bigger button, and fingers find it more easily. */
+@media (min-width: 1025px) and (pointer: coarse) {
   .playButton {
     width: 88px;
     height: 88px;
+  }
+}
+
+/* Up to a tablet held upright, the bar is smaller and leaves more room for the music. */
+@media (max-width: 1024px) {
+  .playButton {
+    width: 56px;
+    height: 56px;
+    border-width: 3px;
+  }
+
+  .playButton svg {
+    width: 26px;
+    height: 26px;
   }
 }
 

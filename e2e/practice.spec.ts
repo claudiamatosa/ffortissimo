@@ -289,3 +289,22 @@ test('keeps every setting in reach on a phone on its side', async ({ page }) => 
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('keeps the playback bar small up to an upright tablet, and the buttons in reach', async ({ page }) => {
+  await reachPractice(page);
+  const bar = page.getByRole('region', { name: 'Playback' });
+  const play = page.getByRole('button', { name: 'Play', exact: true });
+  const speed = page.getByRole('button', { name: /^Speed/ });
+  for (const [width, height] of [
+    [390, 844],
+    [834, 1112],
+    [1024, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => (await play.boundingBox())?.height, `${width}`).toBe(56);
+    expect((await speed.boundingBox())?.height, `${width}`).toBe(52);
+    expect((await bar.boundingBox())!.height, `${width}`).toBeLessThanOrEqual(170);
+  }
+  await page.setViewportSize({ width: 1280, height: 960 });
+  await expect.poll(async () => (await play.boundingBox())?.height).toBeGreaterThanOrEqual(80);
+});

@@ -38,6 +38,20 @@
   outline-offset: 3px;
 }
 
+/* Up to a tablet held upright, the bar is smaller and leaves more room for the music. */
+@media (max-width: 1024px) {
+  .recordButton {
+    width: 56px;
+    height: 56px;
+    border-width: 3px;
+  }
+
+  .mark {
+    width: 20px;
+    height: 20px;
+  }
+}
+
 /* A phone on its side has little height, and the music needs it. */
 @media (max-height: 480px) {
   .recordButton {

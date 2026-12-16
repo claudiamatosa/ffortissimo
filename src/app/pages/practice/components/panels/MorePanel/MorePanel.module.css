@@ -14,6 +14,16 @@
   color: var(--text-on-dark);
 }
 
+@media (max-width: 1024px) {
+  .more {
+    flex-basis: 44px;
+  }
+
+  .button {
+    min-height: 52px;
+  }
+}
+
 .button:focus-visible {
   outline-color: var(--focus-ring-on-dark);
 }

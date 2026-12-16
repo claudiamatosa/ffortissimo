@@ -48,6 +48,22 @@
   padding: var(--space-16) var(--space-8) var(--space-12);
 }
 
+/* Up to a tablet held upright, the bar is smaller. */
+@media (max-width: 1024px) {
+  .setting .button {
+    min-height: 52px;
+    padding: 0 var(--space-12);
+  }
+
+  .words {
+    font-size: 0.8125rem;
+  }
+
+  .words strong {
+    font-size: 1rem;
+  }
+}
+
 /* Three controls share a phone, so the sheet is as wide as the bar instead. */
 @media (max-width: 700px) {
   .setting {
@@ -55,14 +71,10 @@
     flex: 1 1 auto;
   }
 
-  .setting .button {
-    padding: 0 var(--space-12);
-  }
-
   .setting .sheet {
-    right: var(--space-14);
-    bottom: 80px;
-    left: var(--space-14);
+    right: var(--space-16);
+    bottom: 64px;
+    left: var(--space-16);
     max-width: none;
     border-radius: var(--radius-10);
   }
