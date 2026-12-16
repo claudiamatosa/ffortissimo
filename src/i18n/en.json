@@ -199,6 +199,7 @@
   "ideas.rename.label": "Name of the idea",
   "ideas.stop": "Stop {name}",
   "ideas.title": "Ideas",
+  "ideas.noRoom": "This idea is longer than the measures left from here.",
   "ideas.tooLong": "The song would be too long with this idea.",
   "ideas.tooMany": "A song can keep up to {most} ideas. Delete one first.",
   "import.another": "Choose another file",

@@ -218,6 +218,26 @@ test('keeps a sheet music song', () => {
   expect(readDetails(roundTrip(sheetDetails))).toEqual(sheetDetails);
 });
 
+test('keeps what was composed in an imported song, and the timing it came with', () => {
+  const take = { id: 'a-1', start: 0, bpm: 84, lead: 0.5, notes: [{ start: 0, end: 1, midi: 62 }] };
+  const key = { tonic: 2, minor: false, fifths: 2, scale: [2, 4, 6, 7, 9, 11, 1] };
+  const second = { notes: [{ start: 0, length: 960, midi: 69 }] };
+  const idea = { id: 1, kept: { score: newSong('').sheet } };
+  const { notes, rests } = sheetDetails.sheet!;
+  const present = { notes, rests, key, second, pieces: [{ take: 'a-1', at: 0, from: 0, length: 960 }], ideas: [idea] };
+  const composed = roundTrip({
+    ...sheetDetails,
+    takes: [take],
+    edits: {
+      Beginner: { past: [null], present: { ...present, changes: 1, measures: 99, bpm: 1, endings: {} }, future: [] },
+    },
+  });
+  const read = readDetails(composed);
+  expect(read.takes).toEqual([take]);
+  expect(read.edits!.Beginner!.present).toEqual(roundTrip({ ...present, changes: 1 }));
+  expect(() => readDetails({ ...composed, takes: [{ ...take, id: '../evil' }] })).toThrow();
+});
+
 test('refuses a sheet that could break the song', () => {
   const sheet = sheetDetails.sheet!;
   const last = totalLength(sheet);

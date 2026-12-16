@@ -15,7 +15,7 @@ export const ACCEPTED_FILES = FILE_ENDING;
 
 /** Version 6 added the metronome with the original recording, and version 7 songs written from an empty page. */
 const VERSION = 7;
-/** Other songs still open in the version of the app before that. */
+/** Other songs still open in the version of the app before that, unless something was composed in them. */
 const VERSION_OF_OTHERS = 6;
 /** The first version that ffortissimo files have. Files from before the app had that name don't open. */
 const FIRST_VERSION = 5;
@@ -65,7 +65,7 @@ export function savePracticeFile(
   const zip = zipSync(
     {
       'project.json': [
-        strToU8(JSON.stringify({ version: project.written ? VERSION : VERSION_OF_OTHERS, ...details })),
+        strToU8(JSON.stringify({ version: isComposed(project) ? VERSION : VERSION_OF_OTHERS, ...details })),
         { level: 6 },
       ],
       ...recording('original', original),
@@ -141,5 +141,19 @@ export async function openPracticeFile(file: Blob): Promise<Project> {
       ...((compressed.original || compressed.backing) && { compressed }),
       ...(Object.keys(voices).length > 0 && { voices }),
     }),
+  );
+}
+
+/** Written here, or with something only Compose adds, which the version before can't read. */
+function isComposed({ written, takes, edits }: Project) {
+  const versions = Object.values(edits ?? {}).flatMap((history) => [
+    history.present,
+    ...history.past,
+    ...history.future,
+  ]);
+  return (
+    Boolean(written) ||
+    takes !== undefined ||
+    versions.some((version) => version && ['key', 'second', 'pieces', 'ideas'].some((part) => part in version))
   );
 }

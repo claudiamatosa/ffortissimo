@@ -225,6 +225,12 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await openSetting(page, 'Sound');
     await page.getByRole('switch', { name: 'Hear the other violin' }).waitFor();
   },
+  'composing an imported song': async (page) => {
+    if (test.info().project.name === 'phone') return screens['no songs'](page);
+    await screens['metronome practice'](page);
+    await page.getByRole('link', { name: 'Compose' }).click();
+    await page.getByRole('heading', { level: 1, name: 'Compose Ode to Joy' }).waitFor();
+  },
   'practising two violins': async (page) => {
     if (test.info().project.name === 'phone') return screens['no songs'](page);
     await screens['two violins'](page);

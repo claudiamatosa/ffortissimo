@@ -10,7 +10,8 @@ import { useT } from '@/i18n/useT';
 import styles from './IdeasPanel.module.css';
 
 interface IdeasPanelProps {
-  endings: EndingList;
+  /** Missing for an imported song, as other endings would change its measures. */
+  endings?: EndingList;
   ideas: IdeaList;
   /** Records an idea, and leaves the page as it is. */
   onRecord: () => void;
@@ -23,7 +24,6 @@ interface IdeasPanelProps {
 export function IdeasPanel({ endings, ideas, onRecord, panel, heading }: IdeasPanelProps) {
   const t = useT();
   const [openIdea, setOpenIdea] = useState<number>();
-  const { tryAnother } = endings;
   return (
     <SidePanel
       side="left"
@@ -33,35 +33,37 @@ export function IdeasPanel({ endings, ideas, onRecord, panel, heading }: IdeasPa
       expand={t('ideas.expand')}
       {...panel}
     >
-      <div className={styles.ideas}>
-        {endings.measure !== undefined ? (
-          <>
-            <h3>{t('endings.from', { measure: endings.measure + 1 })}</h3>
-            <ul>
-              {endings.list.map((ending) => (
-                <li key={ending.id}>
-                  <EndingCard
-                    ending={ending}
-                    onChoose={() => endings.choose(ending)}
-                    onRename={(name) => endings.rename(ending, name)}
-                    onRemove={() => endings.remove(ending)}
-                    onKeep={() => endings.keep(ending)}
-                    onMakeIdea={() => endings.makeIdea(ending)}
-                  />
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <>
-            <h3>{t('endings.title')}</h3>
-            <p>{t(tryAnother ? 'endings.hint' : 'endings.hintSelect')}</p>
-          </>
-        )}
-        <Button appearance="outlined-on-dark" disabled={!tryAnother} onClick={tryAnother}>
-          {t('endings.try')}
-        </Button>
-      </div>
+      {endings && (
+        <div className={styles.ideas}>
+          {endings.measure !== undefined ? (
+            <>
+              <h3>{t('endings.from', { measure: endings.measure + 1 })}</h3>
+              <ul>
+                {endings.list.map((ending) => (
+                  <li key={ending.id}>
+                    <EndingCard
+                      ending={ending}
+                      onChoose={() => endings.choose(ending)}
+                      onRename={(name) => endings.rename(ending, name)}
+                      onRemove={() => endings.remove(ending)}
+                      onKeep={() => endings.keep(ending)}
+                      onMakeIdea={() => endings.makeIdea(ending)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              <h3>{t('endings.title')}</h3>
+              <p>{t(endings.tryAnother ? 'endings.hint' : 'endings.hintSelect')}</p>
+            </>
+          )}
+          <Button appearance="outlined-on-dark" disabled={!endings.tryAnother} onClick={endings.tryAnother}>
+            {t('endings.try')}
+          </Button>
+        </div>
+      )}
       <div className={styles.ideas}>
         <h3>{t('ideas.other')}</h3>
         {ideas.list.length > 0 ? (

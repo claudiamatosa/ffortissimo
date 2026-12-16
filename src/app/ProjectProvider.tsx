@@ -21,10 +21,10 @@ import {
   canRedo,
   canUndo,
   changeCount,
+  inOwnTime,
   listChanges,
   marksIn,
   NO_HISTORY,
-  record,
   recordMarks,
   recordPage,
   redo,
@@ -394,7 +394,8 @@ export function ProjectProvider({
     changeSettings: (settings) => setProject((p) => p && { ...p, settings: { ...p.settings, ...settings } }),
     changeScore: (score, moved) =>
       changeHistory((history) => {
-        if (!project?.written) return record(history, score);
+        // An imported song keeps the measures and tempo of its recording or file, which the backing follows.
+        if (!project?.written) return (open && inOwnTime(recordPage(history, score), open.score)) ?? history;
         // A longer one couldn't be opened again.
         if (!isShortEnough(score)) return history;
         const marks = marksIn(history);
@@ -407,7 +408,7 @@ export function ProjectProvider({
         });
       }),
     addTake: (score, take, sound) => {
-      if (!isShortEnough(score)) return;
+      if (!isShortEnough(score) || (!project?.written && score.measures !== open?.score.measures)) return;
       // A recording that ends as someone leaves must never go into another song.
       const { id } = project ?? {};
       setProject((p) => (p && p.id === id ? withTake(p, score, take, sound) : p));
@@ -416,7 +417,9 @@ export function ProjectProvider({
     changeKept: (change) => {
       if (!project?.sheet || !open) return 'tooLong';
       const history = project.edits?.[project.settings.difficulty];
-      const after = change(history, open.score);
+      const changed = change(history, open.score);
+      const after = changed && !project.written ? inOwnTime(changed, open.score) : changed;
+      if (changed && !after) return 'noRoom';
       if (!after?.present || !isShortEnough({ ...open.score, ...after.present })) return 'tooLong';
       if (!hasRoom(after.present)) return 'tooMany';
       changeHistory(() => after);
@@ -430,7 +433,8 @@ export function ProjectProvider({
     },
     addIdeaTake: (change, take, sound) => {
       const { id } = project ?? {};
-      setProject((p) => (p && p.id === id ? withIdeaTake(p, change, take, sound) : p));
+      const page = open?.score;
+      setProject((p) => (p && page && p.id === id ? withIdeaTake(p, page, change, take, sound) : p));
       if (sound) void shrinkVoice(take.id, sound);
     },
     deleteVoice: (id) => setProject((p) => p && outdated(withoutVoice(p, id))),

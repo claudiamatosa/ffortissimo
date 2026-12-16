@@ -24,7 +24,7 @@ export function MorePanel({ follow, onFollow, onPencil }: MorePanelProps) {
   const t = useT();
   const id = useId();
   const { changeSettings } = useProjectStore();
-  const { project, fromSheet, written } = useOpenProject();
+  const { project, fromSheet } = useOpenProject();
   const { difficulty, accompaniment } = project.settings;
   const violins = useShownViolins();
   const sheet = useRef<HTMLDialogElement>(null);
@@ -116,13 +116,11 @@ export function MorePanel({ follow, onFollow, onPencil }: MorePanelProps) {
                   }}
                 />
                 <MoreRow name={t('mode.arrange')} detail={t('more.biggerScreen')} to={songPath(project.id, 'edit')} />
-                {written && (
-                  <MoreRow
-                    name={t('mode.compose')}
-                    detail={t('more.biggerScreen')}
-                    to={songPath(project.id, 'compose')}
-                  />
-                )}
+                <MoreRow
+                  name={t('mode.compose')}
+                  detail={t('more.biggerScreen')}
+                  to={songPath(project.id, 'compose')}
+                />
               </>
             )}
           </div>

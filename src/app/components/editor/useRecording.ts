@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { partNames } from '@/app/partNames';
 import { shownHelp } from '@/app/shownHelp';
 import { LEAD, MicrophoneError, type MicrophoneProblem, Recorder } from '@/core/audio/recorder';
@@ -44,9 +44,9 @@ const wasExplained = () => {
 const canGrow = (score: Score) => isShortEnough({ ...score, measures: score.measures + 1 });
 
 /** The score with measures up to a place, as far as that is possible. */
-function grow(score: Score, until: number) {
+function grow(score: Score, until: number, mayGrow = canGrow) {
   let next = score;
-  while (totalLength(next) <= until && canGrow(next)) next = addMeasure(next).score;
+  while (totalLength(next) <= until && mayGrow(next)) next = addMeasure(next).score;
   return next;
 }
 
@@ -135,6 +135,12 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
   const [isIdea, setIdea] = useState(false);
   const key = hasOwnKey(open.score) ? open.score.key : undefined;
   const score = useMemo(() => (isIdea ? emptyPage(open.score) : open.score), [isIdea, open.score]);
+  // An imported song keeps the measures of its recording or file. An idea is on a page of its own.
+  const isWritten = open.written;
+  const mayGrow = useCallback(
+    (page: Score, idea = isIdea) => (idea || isWritten) && canGrow(page),
+    [isIdea, isWritten],
+  );
   const [phase, setPhase] = useState<Phase>('off');
   const [left, setLeft] = useState(0);
   /** Where in the score the recording is, in ticks. */
@@ -157,8 +163,8 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
   const preview = useMemo(() => {
     if (!heard) return undefined;
     // In the key the page has, which would otherwise change with every few notes.
-    return grow(writeTake(score, heard, 'easy', canGrow, score.key).score, at);
-  }, [score, heard, at]);
+    return grow(writeTake(score, heard, 'easy', mayGrow, score.key).score, at, mayGrow);
+  }, [score, heard, at, mayGrow]);
   const measures = preview?.measures;
   // biome-ignore lint/correctness/useExhaustiveDependencies: drawing takes a moment, so only for new notes or measures.
   const drawn = useMemo(
@@ -192,7 +198,7 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
     if (!notes.length) return setProblem('nothing');
     const take: Take = { id: crypto.randomUUID(), start: now.start, bpm: now.bpm, lead: LEAD, notes };
     const voice = encodeWav(sound, undefined, sampleRate);
-    const { score: after } = writeTake(score, take, 'easy', canGrow, key ?? findKey(notes));
+    const { score: after } = writeTake(score, take, 'easy', mayGrow, key ?? findKey(notes));
     const common = { take, before: score, style: 'easy' as const, hasSound: true };
     if (!isIdea) {
       addTake(after, take, voice);
@@ -210,7 +216,7 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
     if (position < 0) return setLeft(Math.ceil(-position / now.beat));
     const place = now.start + (position * now.bpm * TICKS_PER_QUARTER) / 60;
     // The song is as long as it can be.
-    if (totalLength(grow(preview ?? score, place)) <= place) return stop();
+    if (totalLength(grow(preview ?? score, place, mayGrow)) <= place) return stop();
     setPhase('recording');
     setAt(place);
     if (position - now.lookedAt < WRITE_EVERY) return;
@@ -330,7 +336,8 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
             hasSound: written.hasSound,
             changeStyle: (style: TakeStyle) => {
               const { before, take, idea } = written;
-              const { score: next } = writeTake(before, take, style, canGrow, written.after.key);
+              const grows = (page: Score) => mayGrow(page, written.idea !== undefined);
+              const { score: next } = writeTake(before, take, style, grows, written.after.key);
               const after = idea === undefined ? next : withoutEnd(next);
               if (idea === undefined) addTake(after, take);
               else addIdeaTake(rewriteIdea(idea, { score: after, pieces: [pieceOf(after, take)] }), take);

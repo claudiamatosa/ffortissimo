@@ -43,7 +43,7 @@ export function SongShell({
   children,
 }: SongShellProps) {
   const t = useT();
-  const { project, written } = useOpenProject();
+  const { project } = useOpenProject();
   useWindowTitle(title);
   const undo = { keys: t('shortcuts.undoKeys'), does: t('shortcuts.undo') };
   return (
@@ -65,7 +65,7 @@ export function SongShell({
             <span translate="no">{project.title}</span>
           </h1>
         </div>
-        <ModeTabs songId={project.id} written={written} />
+        <ModeTabs songId={project.id} />
       </TopBar>
       <main id="content" className={cx(styles.main, dense && styles.dense)} tabIndex={-1}>
         <SaveProblem />

@@ -16,7 +16,8 @@ import type { SavedSong } from './library';
 import type { Source } from './sources';
 import type { PracticeSettings, Project, SongDetails } from './types';
 
-export type KeptResult = 'done' | 'tooLong' | 'tooMany';
+/** `noRoom` when an imported song would need more measures than it has. */
+export type KeptResult = 'done' | 'tooLong' | 'tooMany' | 'noRoom';
 
 export interface Job {
   source: Source;

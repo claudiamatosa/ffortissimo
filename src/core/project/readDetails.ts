@@ -157,7 +157,7 @@ export function readDetails(value: unknown): Details {
     },
     ...(sheet && { sheet }),
     ...(isWritten && { written: true }),
-    ...(isWritten && song.takes !== undefined && { takes: readTakes(song.takes) }),
+    ...(song.takes !== undefined && { takes: readTakes(song.takes) }),
     ...readEdits(song.edits, (difficulty) => {
       const score = sheet ?? makeScore(melody, grid, difficulty);
       check(score.measures <= MOST_MEASURES, 'measures');
@@ -289,14 +289,14 @@ function readHistory(value: unknown, { isWritten, ...first }: Bars): ScoreHistor
   const readVersion = (version: unknown) => {
     if (version === null) return null;
     const { notes, rests, signs, tuplets, changes, second, ...page } = record(version);
-    const own = isWritten ? readPage(page) : {};
+    const own = isWritten ? readPage(page) : readComposed(page, first);
     const bars = { ...first, ...own };
     const length = totalLength(bars);
     longest = Math.max(longest, length);
     return {
       ...own,
       ...readLine({ notes, rests, tuplets }, bars),
-      ...(isWritten && second !== undefined && { second: readLine(second, bars) }),
+      ...(second !== undefined && { second: readLine(second, bars) }),
       ...(signs !== undefined && { signs: readSigns(signs) }),
       changes: whole(changes, 0, 1e9),
     };
@@ -374,6 +374,18 @@ function readKept(value: unknown): KeptMusic {
       // They get a number of their own once they are in the score.
       marks: list(kept.marks, MOST_MARKS, (mark) => readMark(mark, length, 0)),
     }),
+  };
+}
+
+/** What can be composed in an imported song, which keeps the measures, time signatures and tempo it came with. */
+function readComposed(
+  page: Record<string, unknown>,
+  bars: Pick<Score, 'meters' | 'measures'>,
+): Partial<Pick<Score, 'key'>> & { pieces?: VoicePiece[]; ideas?: Idea[] } {
+  return {
+    ...(page.key !== undefined && { key: readKey(page.key) }),
+    ...(page.pieces !== undefined && { pieces: readPieces(page.pieces, totalLength(bars)) }),
+    ...(page.ideas !== undefined && { ideas: readIdeas(page.ideas) }),
   };
 }
 

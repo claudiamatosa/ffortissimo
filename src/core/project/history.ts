@@ -6,7 +6,10 @@ import { lineOf, withViolin } from '@/core/score/violins';
 import type { Endings } from './endings';
 import type { Idea } from './kept';
 
-/** The notes are of the first violin, whichever was open. The last four only for songs that are written here, where they can change. */
+/**
+ * The notes are of the first violin, whichever was open. Measures, time signatures and tempo only for songs that are
+ * written here, where they can change. The key also for imported songs that were composed.
+ */
 interface ScoreVersion
   extends Pick<Score, 'notes' | 'rests' | 'signs' | 'tuplets'>,
     Partial<Pick<Score, 'measures' | 'meters' | 'key' | 'bpm'>> {
@@ -143,6 +146,20 @@ export function recordPage(history = NO_HISTORY, score: Score, change: PageChang
   if (!pencil || !marks) return step(history, next);
   const both = step(history, next, 'both');
   return { ...both, pencil: { ...both.pencil!, ...marksAfter(pencil, marks) } };
+}
+
+/**
+ * The history of an imported song, whose measures, time signature and tempo come from its recording or file and stay
+ * as `own` has them. Undefined when the latest change would alter them, as the backing would no longer be in time.
+ */
+export function inOwnTime(history: ScoreHistory, own: Pick<Score, 'measures' | 'meters' | 'bpm'>) {
+  if (!history.present) return history;
+  const { measures, meters, bpm, ...rest } = history.present;
+  const isSame =
+    (measures === undefined || measures === own.measures) &&
+    (bpm === undefined || bpm === own.bpm) &&
+    (meters === undefined || JSON.stringify(meters) === JSON.stringify(own.meters));
+  return isSame ? { ...history, present: rest } : undefined;
 }
 
 /** Every recording that some version still has, so that undo and redo can bring it back. */

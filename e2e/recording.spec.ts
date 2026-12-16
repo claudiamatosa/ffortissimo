@@ -157,3 +157,18 @@ test('shows the voice over the notes and plays it, also after a reload', async (
   await expect(line).toBeHidden();
   await expect(page.getByRole('button', { name: /^Sound, Metronome only|^More/ }).first()).toBeVisible();
 });
+
+test('records into an imported song, and stops at its last measure', async ({ page }) => {
+  await singInto(page, TUNE);
+  await page.goto('/?engine=ok#/add');
+  await page.getByLabel('Choose a file').setInputFiles('e2e/fixtures/ode-to-joy.musicxml');
+  await page.waitForURL(/practice/);
+  await page.getByRole('link', { name: 'Compose' }).click();
+  await page.locator('.vf-note').last().click();
+  await recordButton(page).click();
+  const dialog = page.getByRole('dialog', { name: 'Record into this page' });
+  if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Use the microphone' }).click();
+  // Nobody presses stop: the song has no more measures, as the backing follows them.
+  await expect(page.getByText(/^\d+ notes? written\./)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('measure')).toContainText(/of 16/);
+});

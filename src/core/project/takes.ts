@@ -7,7 +7,7 @@ import type { Take } from '@/core/recording/take';
 import type { Score } from '@/core/score/types';
 import { forViolin, openViolin } from '@/core/score/violins';
 import { outdated } from './copy';
-import { applyHistory, recordPage, type ScoreHistory, takesIn } from './history';
+import { inOwnTime, recordPage, type ScoreHistory, takesIn } from './history';
 import type { KeptChange } from './kept';
 import { hasRoom } from './limits';
 import { withOwnTime } from './newSong';
@@ -28,7 +28,9 @@ export function withTake(song: Project, score: Score, take: Take, sound?: ArrayB
   const { difficulty } = song.settings;
   const history = song.edits?.[difficulty];
   const pieces = withPiece(history?.present?.pieces ?? [], forViolin(pieceOf(score, take), openViolin(score)));
-  const next = recordPage(history, score, { pieces, sameStep: !sound });
+  const page = recordPage(history, score, { pieces, sameStep: !sound });
+  // An imported song keeps the measures and tempo of its recording or file.
+  const next = song.written ? page : (inOwnTime(page, score) ?? history ?? page);
   return outdated(
     withOwnTakes(
       withOwnTime({
@@ -41,11 +43,12 @@ export function withTake(song: Project, score: Score, take: Take, sound?: ArrayB
   );
 }
 
-/** The same for an idea, which `change` writes. The page stays as it is. */
-export function withIdeaTake(song: Project, change: KeptChange, take: Take, sound?: ArrayBuffer): Project {
+/** The same for an idea, which `change` writes. The page, as it is open, stays as it is. */
+export function withIdeaTake(song: Project, page: Score, change: KeptChange, take: Take, sound?: ArrayBuffer): Project {
   const { difficulty } = song.settings;
   const history = song.edits?.[difficulty];
-  const next = change(history, applyHistory(song.sheet!, history));
+  const changed = change(history, page);
+  const next = changed && !song.written ? inOwnTime(changed, page) : changed;
   if (!next || !hasRoom(next.present)) return song;
   return outdated(
     withOwnTakes({

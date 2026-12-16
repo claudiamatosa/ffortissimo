@@ -25,7 +25,7 @@ test('has what the bar of a phone has no room for', async () => {
   // Out of the way of the music.
   expect(screen.queryByRole('switch', { name: 'Beat marker' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'More' }));
-  expect(screen.queryByRole('link', { name: /^Compose/ })).toBeNull();
+  expect(screen.getByRole('link', { name: /^Compose/ })).toHaveAttribute('href', '/songs/winter/compose');
   await user.click(screen.getByRole('link', { name: /^Arrange/ }));
   expect(path()).toBe('/songs/winter/edit');
 });

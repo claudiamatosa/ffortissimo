@@ -106,7 +106,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
   useShortcuts({
     ...(!isRecording && { ' ': playback.toggle, p: pencil.toggle }),
     ...(composing && { r: record }),
-    ...(composing && !isRecording && { t: tryAnother }),
+    ...(composing && isWritten && !isRecording && { t: tryAnother }),
     ...(violins.areTwo && !isRecording && { v: violins.goToOther }),
   });
 
@@ -141,7 +141,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
                 { keys: t('shortcuts.stringKeys'), does: t('shortcuts.string') },
                 { keys: t('shortcuts.deleteKey'), does: t('shortcuts.delete') },
                 { keys: 'P', does: t('shortcuts.pencil') },
-                ...(composing ? [{ keys: 'T', does: t('shortcuts.ending') }] : []),
+                ...(composing && isWritten ? [{ keys: 'T', does: t('shortcuts.ending') }] : []),
               ]),
       ]}
       bar={
@@ -161,7 +161,8 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
           recording={isRecording ? recordingText() : undefined}
           from={isAtSelected ? t(editor.note ? 'edit.fromNote' : 'edit.fromRest') : undefined}
         >
-          <SpeedPanel composing={composing} />
+          {/* An imported song keeps its tempo, which the backing follows. */}
+          <SpeedPanel composing={composing && isWritten} />
           <RepeatPanel repeat={repeat} />
           <SoundPanel voice={voice.isThere} recording={composing} />
         </PlaybackBar>
@@ -171,7 +172,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
         <IdeasPanel
           ideas={ideas}
           onRecord={() => recording.start('idea')}
-          endings={{ ...endings, tryAnother: endings.tryAnother && tryAnother }}
+          endings={isWritten ? { ...endings, tryAnother: endings.tryAnother && tryAnother } : undefined}
           panel={{ ...panels.add, inert: isRecording }}
           heading={tabs}
         />

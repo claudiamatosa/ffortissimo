@@ -36,7 +36,8 @@ export function useEndings(editor: ScoreEditor) {
     const result = changeKept(by);
     editor.stopAdding();
     editor.select(undefined);
-    editor.say(result === 'done' ? text : t(`endings.${result}`, { most: MOST_ENDINGS }));
+    const why = result === 'tooMany' ? t('endings.tooMany', { most: MOST_ENDINGS }) : t('endings.tooLong');
+    editor.say(result === 'done' ? text : why);
     return result === 'done';
   };
   const list = endings?.list.map((ending): ListedEnding => {

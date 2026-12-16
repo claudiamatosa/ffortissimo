@@ -7,6 +7,7 @@ import {
   canRedo,
   canUndo,
   changeCount,
+  inOwnTime,
   listChanges,
   marksIn,
   record,
@@ -163,6 +164,19 @@ test('keeps measures, key, time signature and tempo with each version', () => {
   const history = recordPage(undefined, longer);
   expect(applyHistory(generated, history)).toMatchObject({ measures: 9, bpm: 90 });
   expect(applyHistory(generated, undo(history))).toBe(generated);
+});
+
+test('keeps the key and the second violin of an imported song, and its timing from where it came from', () => {
+  const key = { ...generated.key, tonic: 2, fifths: 2 };
+  const second = { violin: 2 as const, notes: [{ start: 0, length: 960, midi: 69 }] };
+  const history = inOwnTime(recordPage(undefined, { ...one, key, other: second }), generated)!;
+  expect(history.present).not.toHaveProperty('measures');
+  expect(history.present).not.toHaveProperty('meters');
+  expect(history.present).not.toHaveProperty('bpm');
+  expect(applyHistory(generated, history)).toMatchObject({ key, other: second, measures: generated.measures });
+  expect(inOwnTime(recordPage(undefined, { ...one, measures: generated.measures + 1 }), generated)).toBeUndefined();
+  expect(inOwnTime(recordPage(undefined, { ...one, bpm: generated.bpm + 1 }), generated)).toBeUndefined();
+  expect(inOwnTime(record(undefined, one), generated)).toEqual(record(undefined, one));
 });
 
 test('undoes measures together with the pencil marks that moved', () => {

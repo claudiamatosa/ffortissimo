@@ -136,6 +136,18 @@ test('rejects a song from a recording without its recording', async () => {
   await expect(openPracticeFile(new Blob([zipSync(files)]))).rejects.toMatchObject({ reason: 'not-practice' });
 });
 
+test('saves an imported song that was composed in the version that can read it', async () => {
+  const { strFromU8, unzipSync } = await import('fflate');
+  const versionOf = async (song: typeof project) =>
+    JSON.parse(strFromU8(unzipSync(new Uint8Array(await savePracticeFile(song).arrayBuffer()))['project.json']))
+      .version;
+  const key = { ...project.edits!.Expert!.present!, key: { tonic: 2, minor: false, fifths: 2, scale: [] } };
+  const composed = { ...project, edits: { Expert: { past: [null], present: key, future: [] } } };
+  expect(await versionOf(project)).toBe(6);
+  expect(await versionOf(composed)).toBe(7);
+  expect(await versionOf({ ...project, takes: [] })).toBe(7);
+});
+
 test('saves and reopens songs in any time signature', async () => {
   for (const [beats, beatType] of [
     [3, 8],

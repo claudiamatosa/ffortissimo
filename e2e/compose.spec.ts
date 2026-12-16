@@ -166,6 +166,33 @@ test('starts from the first visit and from Add music, except on phones', async (
   await expect(page.getByRole('heading', { level: 1, name: 'Compose New song' })).toBeVisible();
 });
 
+/** Ode to Joy, imported from sheet music, open in Compose. */
+async function composeImported(page: Page) {
+  await page.goto('/?engine=ok#/add');
+  await page.getByLabel('Choose a file').setInputFiles('e2e/fixtures/ode-to-joy.musicxml');
+  await page.waitForURL(/practice/);
+  await page.getByRole('link', { name: 'Compose' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Compose Ode to Joy' })).toBeVisible();
+}
+
+test('changes the key and adds a second violin to an imported song, and keeps both', async ({ page }) => {
+  needsRoom();
+  await composeImported(page);
+  const before = await measures(page);
+  await page.getByRole('button', { name: /^Key, / }).click();
+  await page.getByRole('radio', { name: /^G major/ }).click({ force: true });
+  await page.getByRole('button', { name: 'Add a second violin' }).click();
+  await saved(page);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Key, G major' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove the second violin' })).toBeVisible();
+  const xml = (await exported(page, 'For other music apps MusicXML')).bytes.toString();
+  expect(xml).toContain('<fifths>1</fifths>');
+  expect(xml.split('<part id=').length - 1).toBe(2);
+  // The same measures in each violin.
+  expect(await measures(page)).toBe(2 * before);
+});
+
 test('starts with C, except on phones', async ({ page }) => {
   await page.goto('/?engine=ok');
   await page.getByRole('heading', { level: 1 }).waitFor();
@@ -175,12 +202,15 @@ test('starts with C, except on phones', async ({ page }) => {
   else await expect(page.getByRole('heading', { level: 1, name: 'Compose New song' })).toBeVisible();
 });
 
-test('arranges other songs instead', async ({ page }) => {
-  test.skip(isPhone(), 'The editor needs a bigger screen.');
-  await page.goto('/?engine=ok#/add');
-  await page.getByLabel('Choose a file').setInputFiles('e2e/fixtures/ode-to-joy.musicxml');
-  await page.waitForURL(/practice/);
-  await page.goto(page.url().replace('/practice', '/compose'));
-  await expect(page.getByRole('heading', { level: 1, name: 'Arrange Ode to Joy' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Compose' })).toHaveCount(0);
+test('composes imported songs too, keeping their measures, time signature and tempo', async ({ page }) => {
+  needsRoom();
+  await composeImported(page);
+  // The backing is tied to the beats, so only the key can change.
+  await expect(page.getByRole('button', { name: /^Key/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Time signature/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add measure' })).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Ideas' }).click();
+  await expect(page.getByRole('button', { name: 'Try another ending' })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Speed/ }).click();
+  await expect(page.getByRole('radio', { name: /^Original/ })).toBeAttached();
 });

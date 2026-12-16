@@ -39,7 +39,12 @@ export function useIdeas({ editor, marked, onPlay }: IdeasOptions) {
     const result = changeKept(by);
     editor.stopAdding();
     editor.select(undefined);
-    editor.say(result === 'done' ? text : t(`ideas.${result}`, { most: MOST_IDEAS }));
+    const why = {
+      tooLong: () => t('ideas.tooLong'),
+      tooMany: () => t('ideas.tooMany', { most: MOST_IDEAS }),
+      noRoom: () => t('ideas.noRoom'),
+    };
+    editor.say(result === 'done' ? text : why[result]());
   };
 
   const lastNote = score.notes.at(-1);
