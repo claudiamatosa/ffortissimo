@@ -12,6 +12,8 @@ export async function openPanel(page: Page, name: 'Add' | 'Selected note') {
   await page.getByRole('complementary', { name, exact: true }).waitFor();
   const closed = page.getByRole('button', { name: `Open ${name}` });
   if (await closed.isVisible()) await closed.click();
+  // Waits until it is open, and so the other panel has closed where there is room for one, before anything else.
+  await expect(page.getByRole('button', { name: `Collapse ${name}` })).toBeVisible();
 }
 /** Checks what the panel about the selected note says. */
 export async function shows(page: Page, text: string | RegExp) {

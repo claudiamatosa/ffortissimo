@@ -110,7 +110,7 @@ export class Recorder {
       return recorder;
     } catch {
       for (const track of stream.getTracks()) track.stop();
-      void context.close();
+      context.close().catch(() => {});
       throw new MicrophoneError('failed');
     }
   }
@@ -157,7 +157,8 @@ export class Recorder {
     if (this.isOver) return;
     this.isOver = true;
     for (const track of this.stream.getTracks()) track.stop();
-    void this.context.close();
+    // A browser can refuse to close a sound that is closing anyway, such as Firefox once the page has moved on.
+    this.context.close().catch(() => {});
   }
 }
 

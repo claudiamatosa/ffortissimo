@@ -9,7 +9,7 @@ test('plays one note, ending the one before, and lets go of the sound', () => {
   const gain = { gain: { value: 1 }, connect: vi.fn() };
   const context = {
     resume: vi.fn(async () => {}),
-    close: vi.fn(),
+    close: vi.fn(async () => {}),
     destination: {},
     createBuffer: vi.fn(() => ({ copyToChannel: vi.fn() })),
     createGain: () => gain,
@@ -45,7 +45,31 @@ test('lets the sound be closed while it is starting', async () => {
     'AudioContext',
     class {
       resume = () => Promise.reject(closed);
-      close = vi.fn();
+      close = vi.fn(async () => {});
+      destination = {};
+      createBuffer = () => ({ copyToChannel: vi.fn() });
+      createGain = () => ({ gain: { value: 1 }, connect: (next: unknown) => next });
+      createBufferSource = source;
+    },
+  );
+  const sound = new NoteSound();
+  sound.play(69, 0.5);
+  sound.close();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  process.off('unhandledRejection', unhandled);
+  expect(unhandled).not.toHaveBeenCalled();
+});
+
+test('lets the sound be closed when the browser refuses to close it', async () => {
+  const unhandled = vi.fn();
+  process.on('unhandledRejection', unhandled);
+  // What Firefox says when the page has moved on.
+  const refused = new DOMException('Navigated away from page', 'InvalidStateError');
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      resume = async () => {};
+      close = () => Promise.reject(refused);
       destination = {};
       createBuffer = () => ({ copyToChannel: vi.fn() });
       createGain = () => ({ gain: { value: 1 }, connect: (next: unknown) => next });

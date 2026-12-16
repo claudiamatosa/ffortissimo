@@ -29,7 +29,8 @@ export class NoteSound {
   }
 
   close() {
-    void this.context?.close();
+    // A browser can refuse to close a sound that is closing anyway, such as Firefox once the page has moved on.
+    this.context?.close().catch(() => {});
     this.context = undefined;
     this.source = undefined;
   }

@@ -162,7 +162,8 @@ export class Player {
 
   close() {
     this.pause();
-    void this.context?.close();
+    // A browser can refuse to close a sound that is closing anyway, such as Firefox once the page has moved on.
+    this.context?.close().catch(() => {});
     this.context = undefined;
     this.buffers.clear();
     this.gains.clear();
