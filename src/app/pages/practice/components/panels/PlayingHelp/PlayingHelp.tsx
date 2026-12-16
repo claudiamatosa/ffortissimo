@@ -12,6 +12,9 @@ import { useT } from '@/i18n/useT';
 import { useMediaQuery } from '@/shared/useMediaQuery';
 import styles from './PlayingHelp.module.css';
 
+/** From a tablet on its side upwards. */
+const ROOM_TO_OPEN = '(min-width: 1001px)';
+
 interface PlayingHelpProps {
   /** The written place playback is at, in ticks. */
   position: number;
@@ -29,8 +32,8 @@ export function PlayingHelp({ position, follow, onFollow }: PlayingHelpProps) {
   const violins = useShownViolins();
   const { letter } = usePitchText();
   const places = useMemo(() => fingerings(score), [score]);
-  // On a tablet it starts as a tab, to keep the music large.
-  const isLarge = useMediaQuery('(min-width: 1101px) and (pointer: fine)');
+  // It starts open wherever the music keeps enough room beside it, and as a tab on narrower screens.
+  const isLarge = useMediaQuery(ROOM_TO_OPEN);
   const note = score.notes.findLast(({ start }) => start <= position) ?? score.notes[0];
   const place = note && places.get(note.start);
   return (

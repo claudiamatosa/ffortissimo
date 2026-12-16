@@ -13,7 +13,8 @@ test('says which note is played, and what to show', async () => {
   expect(screen.getByRole('complementary', { name: 'Playing help' })).toHaveTextContent(
     'A, open stringon the A string',
   );
-  expect(screen.getByTestId('fingerboard')).toHaveTextContent('EA0DG');
+  expect(screen.getByTestId('fingerboard')).toHaveTextContent('EADG');
+  expect(screen.getByTestId('fingerboard').querySelector('[data-played]')).toHaveTextContent('A');
   // Strings and note names aren't on the music, so there is nothing to show of them.
   expect(screen.queryByRole('switch', { name: 'Strings' })).not.toBeInTheDocument();
   expect(screen.queryByRole('switch', { name: 'Note names' })).not.toBeInTheDocument();
@@ -63,5 +64,24 @@ test('collapses the fingerboard, and keeps the note in words', async () => {
   expect(screen.getByText('G, third finger')).toBeInTheDocument();
   await collapsed.user.click(screen.getByRole('button', { name: 'Fingerboard', expanded: false }));
   expect(collapsed.store.changeSettings).toHaveBeenCalledExactlyOnceWith({ fingerboard: true });
+  vi.unstubAllGlobals();
+});
+
+test('starts open where there is room, whatever the pointer, and as a tab where there isn’t', () => {
+  const asked: string[] = [];
+  const room = (matches: boolean) => (query: string) => {
+    asked.push(query);
+    return { matches, addEventListener() {}, removeEventListener() {} };
+  };
+  const help = <PlayingHelp position={0} follow onFollow={vi.fn()} />;
+  vi.stubGlobal('matchMedia', room(true));
+  const wide = renderInApp(help, { open: sampleOpen() });
+  expect(screen.getByRole('button', { name: 'Collapse Playing help' })).toHaveAttribute('aria-expanded', 'true');
+  expect(asked).toContain('(min-width: 1001px)');
+  wide.unmount();
+
+  vi.stubGlobal('matchMedia', room(false));
+  renderInApp(help, { open: sampleOpen() });
+  expect(screen.getByRole('button', { name: 'Open Playing help' })).toHaveAttribute('aria-expanded', 'false');
   vi.unstubAllGlobals();
 });

@@ -320,3 +320,16 @@ test('runs the music and the panels on under the playback bar, with no gap above
   });
   expect(gap).toBeLessThan(0);
 });
+
+test('starts with Playing help open where there is room, and as a tab where there isn’t', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones have it under More');
+  await page.setViewportSize({ width: 1194, height: 834 });
+  await reachPractice(page);
+  await expect(page.getByRole('button', { name: 'Collapse Playing help' })).toBeVisible();
+  await page.setViewportSize({ width: 834, height: 1112 });
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Open Playing help' })).toBeVisible();
+});

@@ -44,8 +44,14 @@
   position: absolute;
   right: 0;
   left: var(--start);
-  height: 2px;
+  height: var(--thickness);
   background: var(--fingerboard-string);
+}
+
+/* The string that is played: bolder and brighter, with or without a finger on it. */
+.played::before {
+  height: calc(var(--thickness) + 2px);
+  background: var(--text-on-action);
 }
 
 .finger {
@@ -61,11 +67,6 @@
 
   /* Centred on the place it presses. */
   translate: -50%;
-}
-
-/* On the nut, beside the name of the string. */
-.open {
-  translate: -40%;
 }
 
 .current {

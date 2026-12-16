@@ -41,6 +41,9 @@ test('says how the note that is played is played', async ({ page }) => {
   await page.getByRole('region', { name: /^Score, scrollable/ }).press('ArrowRight');
   await expect(help).toContainText('A, open string');
   await expect(help.getByTestId('fingerboard')).toBeVisible();
+  // An open string has no finger: the string itself is bolder.
+  await expect(help.getByTestId('fingerboard')).toHaveText('EADG');
+  await expect(help.getByTestId('fingerboard').locator('[data-played]')).toHaveText('A');
 });
 
 test('puts a finger on the fingerboard right where it presses', async ({ page }) => {

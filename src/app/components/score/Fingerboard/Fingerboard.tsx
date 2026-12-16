@@ -18,8 +18,13 @@ const FINGER_PLACES = [2, 4, 5, 7];
 const SHORT = 0.644;
 const LONG = 0.78;
 const MOST_ON_SHORT = 17;
+/** How thick each string is drawn, in pixels: the lower ones are thicker, as on a violin. */
+const THICKNESS: Record<ViolinString, number> = { E: 1.6, A: 2.2, D: 2.8, G: 3.4 };
 
-/** The fingerboard from the side, with a finger on each string. The text beside it says the same. */
+/**
+ * The fingerboard from the side, with a finger on each string that is pressed. The string that is played is bolder,
+ * which is all that shows an open string. The text beside it says the same.
+ */
 export function Fingerboard({ midi, places, current }: FingerboardProps) {
   const drawn = places.some(({ string }) => semitonesAbove(string, midi) > MOST_ON_SHORT) ? LONG : SHORT;
   /** Each octave halves what is left of the string. */
@@ -34,13 +39,16 @@ export function Fingerboard({ midi, places, current }: FingerboardProps) {
         const place = places.find((p) => p.string === string);
         const above = semitonesAbove(string, midi);
         return (
-          <div key={string} className={styles.string} translate="no">
+          <div
+            key={string}
+            className={cx(styles.string, string === current && styles.played)}
+            style={{ '--thickness': `${THICKNESS[string]}px` } as CSSProperties}
+            data-played={string === current || undefined}
+            translate="no"
+          >
             {string}
-            {place && (
-              <span
-                className={cx(styles.finger, above === 0 && styles.open, string === current && styles.current)}
-                style={along(above)}
-              >
+            {place && above > 0 && (
+              <span className={cx(styles.finger, string === current && styles.current)} style={along(above)}>
                 {place.finger}
               </span>
             )}

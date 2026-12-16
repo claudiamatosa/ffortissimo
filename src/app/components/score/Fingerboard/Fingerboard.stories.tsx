@@ -13,3 +13,6 @@ export const EveryString: StoryObj = {
 export const HighOnE: StoryObj = {
   render: () => <Fingerboard midi={98} places={placesFor({ midi: 98 }, 0)} current="E" />,
 };
+export const OpenString: StoryObj = {
+  render: () => <Fingerboard midi={69} places={[{ string: 'A', finger: 0, position: 1 }]} current="A" />,
+};
