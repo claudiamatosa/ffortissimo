@@ -2,6 +2,8 @@
   position: relative;
   height: 324px;
   overflow: hidden;
+  /* Up and down scrolls the page, and sideways is left for swiping through the sheets. */
+  touch-action: pan-y;
 }
 
 .recent h2 {
@@ -24,7 +26,16 @@
   box-shadow: 0 10px 24px rgb(0 0 0 / 35%);
   color: var(--text-secondary);
   text-decoration: none;
-  transition: translate 0.15s;
+  transition:
+    translate 0.15s,
+    top 0.25s,
+    margin-left 0.25s,
+    width 0.25s,
+    height 0.25s,
+    rotate 0.25s;
+  /* A swipe starts on a sheet, and shouldn't select its words or lift the link. */
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .sheet a:hover {
@@ -116,6 +127,42 @@
   height: 34px;
 }
 
+/* Brings the sheet on that side to the middle, for those who don't swipe. */
+.step {
+  position: absolute;
+  z-index: 5;
+  top: calc(50% - 22px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border-on-dark-strong);
+  border-radius: 50%;
+  background: var(--surface-dark-control);
+  color: var(--text-on-dark);
+}
+
+.step:hover {
+  background: var(--action-hover-on-dark);
+}
+
+.step:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+.step:disabled {
+  opacity: 0.4;
+}
+
+.toLeft {
+  left: var(--space-16);
+}
+
+.toRight {
+  right: var(--space-16);
+}
+
 /* Three sheets, lower at the sides so that the heading stays clear of them. */
 @media (max-width: 1400px) {
   .farLeft,
@@ -175,6 +222,14 @@
 
   .play {
     top: 140px;
+  }
+
+  .toLeft {
+    left: var(--space-8);
+  }
+
+  .toRight {
+    right: var(--space-8);
   }
 
   /* No room beside the sheets, so it is only read out. */

@@ -599,6 +599,8 @@
   "songs.noneHint": "When you turn a song into a score, it’s kept here so you can come back to it.",
   "songs.opening": "Opening your song…",
   "songs.recent": "Recent songs",
+  "songs.recentLeft": "Song to the left",
+  "songs.recentRight": "Song to the right",
   "songs.removeFilter": "Remove filter: {name}",
   "songs.saveDetails": "Save",
   "songs.showAll": "Show all songs",

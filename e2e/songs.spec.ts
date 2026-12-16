@@ -267,6 +267,41 @@ test('continues a recent song from the first page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
 });
 
+test('swipes through the recent songs, or steps through them with the arrows', async ({ page }) => {
+  await reachPractice(page);
+  await addAnother(page);
+  await chooseFile(page, 'tone.wav');
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice tone' })).toBeVisible();
+  await toSongs(page);
+  const recent = page.getByRole('region', { name: 'Recent songs' });
+  const middle = recent.locator('a[aria-current] strong');
+  const left = recent.getByRole('button', { name: 'Song to the left' });
+  const right = recent.getByRole('button', { name: 'Song to the right' });
+  // The latest is in the middle, and the one before it to the right.
+  const latest = await middle.textContent();
+  await expect(left).toBeDisabled();
+  await right.click();
+  await expect(middle).not.toHaveText(latest!);
+  await expect(right).toBeDisabled();
+  await left.focus();
+  await page.keyboard.press('Enter');
+  await expect(middle).toHaveText(latest!);
+
+  // A swipe to the left brings in the sheet on the right, and opens nothing.
+  const box = (await recent.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2 + 60, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 60, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(middle).not.toHaveText(latest!);
+  await expect(page.getByRole('searchbox', { name: 'Find a song' })).toBeVisible();
+  // Pressing the sheet in the middle still opens it.
+  const title = await middle.textContent();
+  await middle.click();
+  await expect(page.getByRole('heading', { level: 1, name: `Practice ${title}` })).toBeVisible();
+});
+
 test('finds, filters and sorts songs, and says where practice stopped', async ({ page, isMobile }) => {
   await reachPractice(page);
   await page.getByRole('slider', { name: 'Position' }).fill('6');
