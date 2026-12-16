@@ -99,7 +99,7 @@ test('shows where the work stopped, and credits the tools on Your songs', async 
   await expect(page.getByTestId('step').filter({ hasText: 'Stopped here' })).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Your songs' }).click();
-  await page.getByRole('button', { name: 'About ffortissimo' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   const demucs = page.getByRole('link', { name: /^HTDemucs by Meta/ });
   await expect(demucs).toHaveAttribute('href', 'https://github.com/facebookresearch/demucs');
   await expect(demucs).toHaveAttribute('target', '_blank');

@@ -6,7 +6,6 @@ import {
   chooseLevel,
   download,
   exported,
-  keepsWav,
   keptRecordings,
   likeness,
   openApp,
@@ -126,9 +125,9 @@ test('makes a song in WAV smaller when it is opened, with the sound at the same 
 
   await page.reload();
   await shrunk(page, browserName);
-  if (!keepsWav(browserName))
-    for (const [i, { bytes }] of (await keptRecordings(page)).entries())
-      expect(bytes).toBeLessThan(before[i].bytes / 5);
+  // Each one compressed is much smaller. Safari may keep one as it is.
+  for (const [i, { bytes, format }] of (await keptRecordings(page)).entries())
+    if (format === 'opus') expect(bytes).toBeLessThan(before[i].bytes / 5);
   await page.reload();
   await toPractice(page);
   const { bytes } = await exported(page, 'Backing WAV');

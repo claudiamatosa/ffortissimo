@@ -202,16 +202,23 @@ export const keptRecordings = (page: Page) =>
   });
 
 /** Whether songs stay WAV in this browser: WebKit on a Mac weakens the bass, but WebKit on Linux, as on GitHub, doesn't. */
-export const keepsWav = (browserName: string) => browserName === 'webkit' && process.platform === 'darwin';
+/** Safari keeps a recording as WAV where its encoder would change the sound, as it can weaken the bass. */
+export const mayKeepWav = (browserName: string) => browserName === 'webkit' && process.platform === 'darwin';
 
-/** Waits until the recordings of the only song are compressed. Safari keeps WAV, as its encoder weakens the bass. */
+/**
+ * Waits until the recordings of the only song are compressed. Safari compresses only where the sound stays the same,
+ * so there either is fine, once it has had the time.
+ */
 export async function shrunk(page: Page, browserName: string, timeout = 20_000) {
-  const format = keepsWav(browserName) ? 'wav' : 'opus';
-  // Long enough for Safari to have compressed them, if it were going to.
-  if (format === 'wav') await page.waitForTimeout(3000);
+  const kinds = async () => (await keptRecordings(page)).map((r) => r.kind);
+  if (mayKeepWav(browserName)) {
+    await page.waitForTimeout(5000);
+    expect(await kinds()).toEqual(['original', 'backing']);
+    return;
+  }
   await expect
     .poll(async () => (await keptRecordings(page)).map((r) => `${r.kind} ${r.format}`), { timeout })
-    .toEqual([`original ${format}`, `backing ${format}`]);
+    .toEqual(['original opus', 'backing opus']);
 }
 
 /** How alike two 16-bit stereo WAV files are with no shift in time: 1 when they are the same. */
