@@ -1,4 +1,4 @@
-import { chooseFile, fixture, openApp, openSetting, openWithoutGpu } from './helpers';
+import { chooseFile, fixture, openApp, openForSheet, openSetting, openWithoutGpu } from './helpers';
 import { expect, test } from './test';
 
 test('turns an MP3 into a score and backing track', async ({ page }) => {
@@ -160,4 +160,18 @@ test('fits the window at every width, with the button to choose a file in view',
     await expect(page.getByText('Choose a file', { exact: true }), `${width} pixels wide`).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+});
+
+test('keeps the step markers small while a file is read, in every browser', async ({ page }) => {
+  await openForSheet(page, 'slow');
+  await chooseFile(page, 'two-pages.pdf');
+  const markers = page.getByTestId('step').locator('svg');
+  await expect(markers.first()).toBeVisible();
+  // Safari once drew them as wide as the panel.
+  for (const marker of await markers.all()) {
+    const box = (await marker.boundingBox())!;
+    expect([Math.round(box.width), Math.round(box.height)]).toEqual([30, 30]);
+  }
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
 });

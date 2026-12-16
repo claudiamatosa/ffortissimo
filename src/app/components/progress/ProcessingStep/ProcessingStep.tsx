@@ -51,7 +51,7 @@ export function ProcessingStep({ step, state, fraction = 0, seconds = 0, pages }
       className={cx(styles.step, state === 'done' && styles.done, isActive && styles.current)}
       aria-current={state === 'current' ? 'step' : undefined}
     >
-      <svg className={styles.marker} viewBox="0 0 30 30" aria-hidden="true">
+      <svg className={styles.marker} viewBox="0 0 30 30" width="30" height="30" aria-hidden="true">
         <circle cx={15} cy={15} r={15} />
         {state === 'done' && <path d="M9 15.5l4 4 8-9" />}
         {isActive && <circle className={styles.dot} cx={15} cy={15} r={5} />}

@@ -8,8 +8,11 @@
   color: var(--text-on-dark);
 }
 
+/* A size of its own: without one, Safari draws it far larger than its column. */
 .marker {
   grid-row: 1 / 3;
+  width: 30px;
+  height: 30px;
   fill: var(--surface-dark-control);
 }
 
