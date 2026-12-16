@@ -44,7 +44,8 @@ export interface SavedSong {
 export interface Library {
   /** Latest first. */
   list: () => Promise<SavedSong[]>;
-  open: (id: string) => Promise<Project | undefined>;
+  /** `isOpening: false` only reads it, as for saving a copy, so it keeps its place in the list. */
+  open: (id: string, options?: { isOpening?: boolean }) => Promise<Project | undefined>;
   save: (project: Project) => Promise<void>;
   edit: (id: string, details: SongDetails) => Promise<void>;
   /** Notes that a file was saved of a song that isn't open. */
@@ -200,16 +201,17 @@ export function browserLibrary(): Library {
         return songs.map(describe).sort((a, b) => b.openedAt - a.openedAt);
       }),
 
-    open: async (id) => {
+    open: async (id, { isOpening = true } = {}) => {
       const [song, sound] = await transact('readonly', (details, audio) =>
         Promise.all([result<Saved | undefined>(details.get(id)), readAudio(audio, id)]),
       );
       if (!song || !sound) return undefined;
       // Only for the order of the list, so a full disk must not stop the song from opening.
-      await transact('readwrite', async (details) => {
-        const now = await result<Saved | undefined>(details.get(id));
-        if (now) await result(details.put({ ...now, openedAt: Date.now() }));
-      }).catch(() => {});
+      if (isOpening)
+        await transact('readwrite', async (details) => {
+          const now = await result<Saved | undefined>(details.get(id));
+          if (now) await result(details.put({ ...now, openedAt: Date.now() }));
+        }).catch(() => {});
       const kept = recordingsOf(sound);
       const original = kept.original && (await decodeSound(new Uint8Array(kept.original)));
       const backing = kept.backing && (await decodeSound(new Uint8Array(kept.backing)));

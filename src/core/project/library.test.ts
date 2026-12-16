@@ -59,6 +59,18 @@ test('puts a song first once it is opened again', async () => {
   ]);
 });
 
+test('leaves the order as it is when a song is only read, as for saving a copy', async () => {
+  const library = browserLibrary();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  await library.save(sampleProject({ id: 'a' }));
+  clock.mockReturnValue(2000);
+  await library.save(sampleProject({ id: 'b' }));
+  clock.mockReturnValue(3000);
+  expect(await library.open('a', { isOpening: false })).toMatchObject({ id: 'a' });
+  clock.mockRestore();
+  expect((await library.list()).map(({ id }) => id)).toEqual(['b', 'a']);
+});
+
 test('says what each song is like, without opening it', async () => {
   const library = browserLibrary();
   const settings = { ...sampleProject().settings, speed: 0.5, measure: 6 };

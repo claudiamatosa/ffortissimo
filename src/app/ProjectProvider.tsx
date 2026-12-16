@@ -441,7 +441,7 @@ export function ProjectProvider({
     skipCopy: () => setProject((p) => p && { ...p, reminded: true }),
     saveFile,
     saveCopy: async (id) => {
-      const song = project?.id === id ? project : await library.open(id).catch(console.error);
+      const song = project?.id === id ? project : await library.open(id, { isOpening: false }).catch(console.error);
       if (!song) return;
       await downloadSong(song);
       if (project?.id === id) return setProject((p) => p && withCopy(p));

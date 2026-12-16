@@ -261,6 +261,7 @@ test('saves a copy of a song from the list, without opening it', async () => {
   await act(() => store().saveCopy('winter'));
   expect(download).toHaveBeenCalledExactlyOnceWith('winter-song.ffortissimo', expect.any(Blob));
   expect(library.sounds).toHaveBeenCalledWith('winter');
+  expect(library.open).toHaveBeenCalledWith('winter', { isOpening: false });
   expect(store().open).toBeUndefined();
   await act(() => store().saveCopy('gone'));
   expect(download).toHaveBeenCalledOnce();

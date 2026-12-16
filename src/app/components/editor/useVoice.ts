@@ -32,6 +32,24 @@ export interface Voice {
   lines: Record<Violin, VoicePoint[][]>;
 }
 
+/** Reads each recording in turn. One that can't be read is left out, and the others are still read. */
+export async function readEach<T>(
+  ids: string[],
+  read: (id: string) => Promise<T>,
+  onRead: (id: string, value: T) => void,
+  signal: AbortSignal,
+) {
+  for (const id of ids) {
+    signal.throwIfAborted();
+    try {
+      onRead(id, await read(id));
+    } catch (error) {
+      if (signal.aborted) throw error;
+      console.warn('A recording could not be read', error);
+    }
+  }
+}
+
 /** What was recorded in the open song, as one sound and as lines over the music. Only Compose wants it. */
 export function useVoice(isWanted: boolean): Voice {
   const { readVoices } = useProjectStore();
@@ -49,13 +67,16 @@ export function useVoice(isWanted: boolean): Voice {
     const { signal } = controller;
     const read = async () => {
       const files = await readVoices();
-      for (const id of missing.split(',')) {
-        signal.throwIfAborted();
-        if (!files[id]) continue;
-        const sound = await readVoice(files[id]);
-        const trace = await tracePitch(sound, signal);
-        setHeard((before) => ({ ...before, [id]: { sound, trace } }));
-      }
+      const ids = missing.split(',').filter((id) => files[id]);
+      await readEach(
+        ids,
+        async (id) => {
+          const sound = await readVoice(files[id]);
+          return { sound, trace: await tracePitch(sound, signal) };
+        },
+        (id, read) => setHeard((before) => ({ ...before, [id]: read })),
+        signal,
+      );
     };
     read().catch((error) => {
       if (!signal.aborted) console.warn('A recording could not be read', error);
