@@ -32,7 +32,7 @@
 }
 
 .note button:hover {
-  background: var(--action-primary);
+  background: var(--action-hover-on-dark);
 }
 
 .note button[aria-expanded='true'] svg {

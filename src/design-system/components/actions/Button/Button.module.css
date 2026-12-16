@@ -22,15 +22,16 @@
 .primary {
   border-color: transparent;
   background: var(--action-primary);
-  color: var(--text-on-dark);
+  color: var(--text-on-action);
 }
 
 .primary:hover {
   background: var(--action-primary-hover);
 }
 
+/* An edge, so that it shows on the light top bar as well. */
 .onDark {
-  border-color: transparent;
+  border-color: var(--border-on-dark-strong);
 }
 
 .quiet {
@@ -40,7 +41,7 @@
 }
 
 .quiet:hover {
-  background: var(--action-primary);
+  background: var(--action-hover-on-dark);
 }
 
 .outlinedOnDark {
@@ -52,7 +53,7 @@
 }
 
 .outlinedOnDark:hover {
-  background: var(--action-primary);
+  background: var(--action-hover-on-dark);
 }
 
 .onBar {
@@ -75,7 +76,7 @@
 .danger {
   border-color: transparent;
   background: var(--action-record);
-  color: var(--text-on-dark);
+  color: var(--text-on-action);
 }
 
 .danger:hover {

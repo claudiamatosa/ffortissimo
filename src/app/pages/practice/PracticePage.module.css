@@ -18,7 +18,7 @@
 }
 
 .fullScreen:hover {
-  background: var(--action-primary);
+  background: var(--action-hover-on-dark);
 }
 
 @media (max-width: 700px) {

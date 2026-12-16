@@ -16,7 +16,7 @@
   --ink: var(--text-on-dark);
   --quiet: var(--text-on-dark-secondary);
   --control: var(--surface-dark-control);
-  --hovered: var(--action-primary);
+  --hovered: var(--action-hover-on-dark);
 }
 
 .stacked {

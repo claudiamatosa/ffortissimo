@@ -431,3 +431,29 @@ test('edits a song in its row, with nothing else moving', async ({ page, isMobil
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByLabel('Song name')).toHaveCount(0);
 });
+
+test('follows the device for colours, until someone chooses, and keeps the choice', async ({ page }) => {
+  const background = () => page.evaluate(() => getComputedStyle(document.querySelector('header')!).backgroundColor);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  const dark = await background();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect.poll(background).not.toBe(dark);
+  const light = await background();
+  await page
+    .getByRole('button', { name: /^(About ffortissimo|\d+ songs?, )/ })
+    .first()
+    .click();
+  await page.getByRole('radio', { name: 'Dark' }).check({ force: true });
+  await expect.poll(background).toBe(dark);
+  await page.reload();
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  expect(await background()).toBe(dark);
+  await page
+    .getByRole('button', { name: /^(About ffortissimo|\d+ songs?, )/ })
+    .first()
+    .click();
+  await page.getByRole('radio', { name: 'Automatic' }).check({ force: true });
+  await expect.poll(background).toBe(light);
+});

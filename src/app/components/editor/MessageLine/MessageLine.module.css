@@ -9,7 +9,7 @@
   border-radius: var(--radius-10) var(--radius-10) var(--radius-4) var(--radius-4);
   background: var(--text-primary);
   font: var(--type-body-compact);
-  color: var(--text-on-dark);
+  color: var(--text-on-action);
 }
 
 .messageLine p {
@@ -25,7 +25,8 @@
   border-radius: var(--radius-7);
   background: none;
   font: var(--type-label-action);
-  color: var(--text-on-dark-heading);
+  /* The gold of play, which stays the same on this dark line in both modes. */
+  color: var(--action-play);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -35,5 +36,5 @@
 }
 
 .messageLine > button:focus-visible {
-  outline-color: var(--focus-ring-on-dark);
+  outline-color: var(--action-play);
 }

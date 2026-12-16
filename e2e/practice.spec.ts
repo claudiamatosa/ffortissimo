@@ -308,3 +308,15 @@ test('keeps the playback bar small up to an upright tablet, and the buttons in r
   await page.setViewportSize({ width: 1280, height: 960 });
   await expect.poll(async () => (await play.boundingBox())?.height).toBeGreaterThanOrEqual(80);
 });
+
+test('runs the music and the panels on under the playback bar, with no gap above it', async ({ page }) => {
+  await reachPractice(page);
+  await page.locator('.vf-note').first().waitFor();
+  const gap = await page.evaluate(() => {
+    const bar = document.querySelector('[aria-label="Playback"]')!.getBoundingClientRect();
+    const parts = [...document.querySelectorAll('main > *')].map((part) => part.getBoundingClientRect());
+    const shown = parts.filter((part) => part.height > 100);
+    return Math.min(...shown.map((part) => bar.top - part.bottom));
+  });
+  expect(gap).toBeLessThan(0);
+});

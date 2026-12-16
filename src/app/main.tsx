@@ -6,6 +6,7 @@ import '@/design-system/tokens/tokens.css';
 import '@/design-system/base.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { showColours } from '@/app/hooks/useColours';
 import { browserEngine } from '@/core/engine/browserEngine';
 import { browserLibrary } from '@/core/project/library';
 import { I18nProvider } from '@/i18n/I18nProvider';
@@ -26,6 +27,8 @@ async function chooseSheetReader() {
     : (await import('@/core/sheet/browserSheetReader')).browserSheetReader;
 }
 
+// Before anything is drawn, so the page doesn't change colour as it opens.
+showColours();
 const [engine, reader, language] = await Promise.all([chooseEngine(), chooseSheetReader(), loadLocale()]);
 const router = createRouter(engine, browserLibrary(), reader);
 createRoot(document.getElementById('root')!).render(

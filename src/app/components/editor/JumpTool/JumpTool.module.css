@@ -55,7 +55,7 @@
 
 .sheet button[aria-pressed='true'] {
   background: var(--action-primary);
-  color: var(--text-on-dark);
+  color: var(--text-on-action);
 }
 
 .sheet button:focus-visible {

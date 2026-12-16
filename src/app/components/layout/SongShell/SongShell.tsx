@@ -67,7 +67,11 @@ export function SongShell({
         </div>
         <ModeTabs songId={project.id} />
       </TopBar>
-      <main id="content" className={cx(styles.main, dense && styles.dense)} tabIndex={-1}>
+      <main
+        id="content"
+        className={cx(styles.main, dense && styles.dense, Boolean(bar) && styles.underBar)}
+        tabIndex={-1}
+      >
         <SaveProblem />
         {children}
       </main>

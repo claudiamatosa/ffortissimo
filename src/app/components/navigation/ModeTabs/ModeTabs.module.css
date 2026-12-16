@@ -19,7 +19,7 @@
 }
 
 .modes a:hover {
-  background: var(--action-primary);
+  background: var(--action-hover-on-dark);
 }
 
 .modes a[aria-current] {

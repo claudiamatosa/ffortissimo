@@ -81,6 +81,17 @@ test('shows the space that songs take, and switches the shortcuts off', async ()
   expect(screen.queryByText('add music')).not.toBeInTheDocument();
 });
 
+test('chooses the colours, or leaves them to the device', async () => {
+  const { user } = renderInApp(<SongsPage />, { songs });
+  await user.click(screen.getByRole('button', { name: '4 songs, 24 MB' }));
+  expect(screen.getByRole('radio', { name: 'Automatic' })).toBeChecked();
+  expect(screen.getByText('Automatic follows the setting of this device.')).toBeInTheDocument();
+  await user.click(screen.getByRole('radio', { name: 'Dark' }));
+  expect(document.documentElement.dataset.theme).toBe('dark');
+  await user.click(screen.getByRole('radio', { name: 'Automatic' }));
+  expect(document.documentElement.dataset.theme).toBeUndefined();
+});
+
 test('welcomes people who have no songs yet', async () => {
   const { user, store, path } = renderInApp(<SongsPage />, { songs: [] });
   expect(screen.getByRole('heading', { level: 1, name: 'Interactive violin practice' })).toBeInTheDocument();

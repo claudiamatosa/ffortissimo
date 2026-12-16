@@ -21,15 +21,16 @@
   background: var(--surface-selected);
 }
 
+/* The same in both modes: purple for the violin that is open, and the gold of play for one that is muted. */
 .violin .open {
   border-color: transparent;
-  background: var(--surface-panel);
-  color: var(--text-on-dark);
+  background: var(--action-primary);
+  color: var(--text-on-action);
 }
 
 .violin .muted {
   border-color: transparent;
-  background: var(--action-switch-on);
+  background: var(--action-play-edge);
 }
 
 /* Fingers need more room than a mouse pointer. */

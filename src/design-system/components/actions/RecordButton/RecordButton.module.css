@@ -5,10 +5,10 @@
   width: 80px;
   height: 80px;
   padding: 0;
-  border: 4px solid var(--text-on-dark);
+  border: 4px solid var(--text-on-action);
   border-radius: 50%;
   background: var(--action-record);
-  color: var(--text-on-dark);
+  color: var(--text-on-action);
 }
 
 .mark {

@@ -63,7 +63,8 @@ When you do this:
 
 Aim for WCAG 2.2 AAA. `e2e/quality.spec.ts` checks every screen, and new screens join its list.
 
-- Text needs 7:1 contrast. Change the colour in Figma, then export it.
+- Text needs 7:1 contrast, in both Dark and Light. Change the colour in Figma, then export it. `contrast.test.ts` checks the pairs of colours, and `e2e/quality.spec.ts` every screen in both modes.
+- Colour · Semantic has a Dark and a Light mode. Words on purple, red or near-black fills use `text/on-action`, and hovers on the surroundings use `action/hover-on-dark`, so that both modes work.
 - Anything that can be dragged also works with buttons and the keyboard.
 - Targets are at least 44 px for touch, set in the component's own CSS with `pointer: coarse`. Editor tools are the exception: 36 px with a mouse and 38 px on tablets, as drawn in Figma, so that five fit in a row.
 - A button's accessible name includes the words it shows.

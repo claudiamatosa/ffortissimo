@@ -81,6 +81,25 @@ test('says how the note that is played is played', async ({ page }) => {
   await expect(help.getByTestId('fingerboard')).toBeVisible();
 });
 
+test('puts a finger on the fingerboard right where it presses', async ({ page }) => {
+  test.skip(test.info().project.name === 'phone', 'Phones have no room for Playing help.');
+  await reachPractice(page);
+  await openShow(page);
+  const board = page.getByRole('complementary', { name: 'Playing help' }).getByTestId('fingerboard');
+  await expect(board).toBeVisible();
+  // G with the third finger on the D string, five semitones up: the third of the lines for first position.
+  const [finger, line] = await board.evaluate((element) => {
+    const middle = (part: Element) => {
+      const { left, width } = part.getBoundingClientRect();
+      return left + width / 2;
+    };
+    const strings = element.querySelectorAll(':scope > div');
+    const places = element.querySelectorAll(':scope > span');
+    return [middle(strings[2].querySelector('span')!), middle(places[3])];
+  });
+  expect(Math.abs(finger - line)).toBeLessThan(1.5);
+});
+
 test('collapses the fingerboard, also for the next visit', async ({ page }) => {
   test.skip(test.info().project.name === 'phone', 'Phones have no room for Playing help.');
   await reachPractice(page);

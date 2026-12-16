@@ -16,7 +16,7 @@
 }
 
 .undoRedo button:hover {
-  background: var(--action-primary);
+  background: var(--action-hover-on-dark);
 }
 
 .undoRedo button:disabled {

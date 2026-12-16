@@ -28,11 +28,12 @@
   background: none;
   white-space: nowrap;
   font: var(--type-label-action);
-  color: var(--text-on-dark);
+  color: var(--text-on-action);
 }
 
+/* The bar of tools stays purple in both modes, so what is on it keeps light words and a light ring. */
 .tools button:hover {
-  background: var(--surface-dark-control);
+  background: var(--action-primary-hover);
 }
 
 .tools .done,
@@ -49,7 +50,7 @@
 }
 
 .tools button:focus-visible {
-  outline-color: var(--focus-ring-on-dark);
+  outline-color: var(--text-on-action);
 }
 
 .tools .colour {

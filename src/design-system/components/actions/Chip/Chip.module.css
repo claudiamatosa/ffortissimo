@@ -34,7 +34,7 @@
 }
 
 .chip button:hover {
-  background: var(--action-primary);
+  background: var(--action-hover-on-dark);
 }
 
 .chip button:focus-visible {

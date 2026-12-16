@@ -14,7 +14,7 @@
   border-radius: var(--radius-4);
   background: var(--score-sung);
   font: var(--type-label-action);
-  color: var(--text-on-dark);
+  color: var(--text-on-action);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

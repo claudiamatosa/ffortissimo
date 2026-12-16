@@ -318,16 +318,22 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   },
 };
 
-for (const [name, open] of Object.entries(screens)) {
-  test(`${name} screen is accessible and fits the window`, async ({ page }) => {
-    await open(page);
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag2aaa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
-      .options({ rules: STRICTEST })
-      .analyze();
-    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+// Light and Dark follow the setting of the device, and each has its own colours to check.
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`${scheme} colours`, () => {
+    test.use({ colorScheme: scheme });
+    for (const [name, open] of Object.entries(screens)) {
+      test(`${name} screen is accessible and fits the window`, async ({ page }) => {
+        await open(page);
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag2aaa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+          .options({ rules: STRICTEST })
+          .analyze();
+        expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        expect(overflow).toBeLessThanOrEqual(0);
+      });
+    }
   });
 }
 

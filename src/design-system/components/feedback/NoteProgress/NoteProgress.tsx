@@ -10,14 +10,18 @@ interface NoteProgressProps {
 const LINES = [22, 31, 40, 49, 58];
 /** Where each head is, rising a line or a space at a time, and its stem on the right going up. */
 const NOTES = [
-  { x: 24, y: 58, open: true },
-  { x: 62, y: 53.5 },
-  { x: 100, y: 49 },
-  { x: 128, y: 44.5 },
-  { x: 168, y: 40 },
+  { x: 20, y: 58, open: true },
+  { x: 52, y: 53.5 },
+  { x: 86, y: 49 },
+  { x: 108, y: 44.5 },
+  { x: 142, y: 40 },
 ];
-const STEM = 28;
-const stemX = (x: number) => x + 5.6;
+/** As wide as the tune, with a little room after it. */
+const WIDTH = 164;
+const STEM = 26;
+/** Heads are nearly round, as engraved, and lean a little. */
+const HEAD = { rx: 5.4, ry: 4.4 };
+const stemX = (x: number) => x + HEAD.rx - 0.4;
 
 /**
  * Shows that something is on its way: a short tune on a staff turns gold one note after another. A half note, a
@@ -27,9 +31,9 @@ export function NoteProgress({ label }: NoteProgressProps) {
   const [, bowed, first, second] = NOTES;
   return (
     <div className={styles.noteProgress} role="status">
-      <svg className={styles.staff} viewBox="0 0 208 72" aria-hidden="true">
+      <svg className={styles.staff} viewBox={`0 0 ${WIDTH} 72`} aria-hidden="true">
         {LINES.map((y) => (
-          <line key={y} x1="0" x2="208" y1={y} y2={y} />
+          <line key={y} x1="0" x2={WIDTH} y1={y} y2={y} />
         ))}
         {NOTES.map(({ x, y, open }, i) => (
           <g key={x} data-note className={styles.note}>
@@ -38,9 +42,9 @@ export function NoteProgress({ label }: NoteProgressProps) {
               className={cx(styles.head, open && styles.open)}
               cx={x}
               cy={y}
-              rx="6.5"
-              ry="4.6"
-              transform={`rotate(-20 ${x} ${y})`}
+              rx={HEAD.rx}
+              ry={HEAD.ry}
+              transform={`rotate(-18 ${x} ${y})`}
             />
             {/* A down-bow over the second note. */}
             {i === 1 && (

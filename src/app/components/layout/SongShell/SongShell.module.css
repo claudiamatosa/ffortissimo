@@ -77,3 +77,9 @@
     padding-block: var(--space-6);
   }
 }
+
+/* The music and the panels go on under the playback bar, so their rounded ends are out of sight, as in Figma. */
+.main.underBar {
+  padding-bottom: 0;
+  margin-bottom: calc(-1 * var(--space-12));
+}

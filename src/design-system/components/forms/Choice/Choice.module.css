@@ -62,7 +62,7 @@
   width: 100%;
 
   --chosen: var(--action-primary);
-  --on-chosen: var(--text-on-dark);
+  --on-chosen: var(--text-on-action);
 }
 
 .menu span {

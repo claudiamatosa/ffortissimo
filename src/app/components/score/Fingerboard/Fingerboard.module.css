@@ -35,7 +35,8 @@
   height: 25px;
   padding-left: 6px;
   font: var(--type-label-small);
-  color: var(--text-on-dark);
+  /* The wood is dark in both modes. */
+  color: var(--text-on-action);
 }
 
 .string::before {
@@ -58,8 +59,8 @@
   background: var(--action-on-dark);
   color: var(--text-primary);
 
-  /* Just behind the line, as a finger is pressed. */
-  translate: calc(-100% + 3px);
+  /* Centred on the place it presses. */
+  translate: -50%;
 }
 
 /* On the nut, beside the name of the string. */
@@ -69,6 +70,6 @@
 
 .current {
   background: var(--action-play-edge);
-  outline: 2px solid var(--text-on-dark);
+  outline: 2px solid var(--text-on-action);
   outline-offset: -2px;
 }

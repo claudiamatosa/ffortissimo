@@ -42,7 +42,7 @@
 }
 
 .panel > header button:hover {
-  background: var(--action-primary);
+  background: var(--action-hover-on-dark);
 }
 
 .panel :focus-visible {
