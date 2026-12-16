@@ -30,6 +30,7 @@ import type { OfViolin } from '@/core/score/violins';
 import type { Endings } from './endings';
 import type { PencilHistory, ScoreHistory, Step } from './history';
 import type { Idea, KeptMusic } from './kept';
+import { MOST_ENDINGS, MOST_IDEAS } from './limits';
 
 import { isShortEnough } from './longest';
 import type { Accompaniment, Project } from './types';
@@ -328,8 +329,6 @@ function readPieces(value: unknown, total: number): VoicePiece[] {
 /** Only said for the second one. */
 const readViolin = (violin: unknown): OfViolin => (violin === undefined ? {} : { violin: oneOf([2 as const], violin) });
 
-const MOST_ENDINGS = 50;
-
 function readEndings(value: unknown, measures: number): Endings {
   const endings = record(value);
   const measure = whole(endings.measure, 0, measures);
@@ -348,8 +347,6 @@ function readEndings(value: unknown, measures: number): Endings {
   check(new Set(found.map((e) => e.id)).size === found.length, 'two endings with one number');
   return { measure, chosen, list: found };
 }
-
-const MOST_IDEAS = 200;
 
 function readIdeas(value: unknown): Idea[] {
   const ideas = list(value, MOST_IDEAS, (item) => {

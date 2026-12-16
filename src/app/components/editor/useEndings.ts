@@ -1,6 +1,7 @@
 import type { ScoreEditor } from '@/app/components/editor/useScoreEditor';
 import { chooseEnding, deleteEnding, endingToIdea, keepEnding, renameEnding, tryAnother } from '@/core/project/endings';
 import type { KeptChange } from '@/core/project/kept';
+import { MOST_ENDINGS } from '@/core/project/limits';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { barStart, measureAt } from '@/core/score/bars';
 import { scoreFrom } from '@/core/score/edit';
@@ -32,11 +33,11 @@ export function useEndings(editor: ScoreEditor) {
   const ofViolin = (name: string, violin?: Violin) => (violin ? t('endings.ofViolin', { name, violin }) : name);
 
   const change = (by: KeptChange, text: string) => {
-    const isDone = changeKept(by);
+    const result = changeKept(by);
     editor.stopAdding();
     editor.select(undefined);
-    editor.say(isDone ? text : t('endings.tooLong'));
-    return isDone;
+    editor.say(result === 'done' ? text : t(`endings.${result}`, { most: MOST_ENDINGS }));
+    return result === 'done';
   };
   const list = endings?.list.map((ending): ListedEnding => {
     const music = withViolin(ending.kept?.score ?? scoreFrom(score, endings.measure), openViolin(score));

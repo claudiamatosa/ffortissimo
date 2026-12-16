@@ -16,6 +16,8 @@ import type { SavedSong } from './library';
 import type { Source } from './sources';
 import type { PracticeSettings, Project, SongDetails } from './types';
 
+export type KeptResult = 'done' | 'tooLong' | 'tooMany';
+
 export interface Job {
   source: Source;
   progress: Progress;
@@ -100,7 +102,8 @@ export interface ProjectStore {
    */
   addTake: (score: Score, take: Take, sound?: ArrayBuffer) => void;
   /** Changes the endings or the ideas. Says whether the song is short enough for that. */
-  changeKept: (change: KeptChange) => boolean;
+  /** `tooLong` when the song would be too long to keep, and `tooMany` when it would have too many endings or ideas. */
+  changeKept: (change: KeptChange) => KeptResult;
   /** The sound of every recording in the open song, by name. Some may only be in the library. */
   readVoices: () => Promise<Record<string, ArrayBuffer>>;
   /** The same as addTake for an idea, which `change` writes. */

@@ -11,6 +11,13 @@ import english from '@/i18n/en.json';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { fakeAudio } from '@/test/fakeAudio';
 
+// Three endings are already too many here, so that reaching the limit takes a few keys.
+vi.mock('@/core/project/limits', () => ({
+  MOST_ENDINGS: 2,
+  MOST_IDEAS: 200,
+  hasRoom: (version?: { endings?: { list: unknown[] } } | null) => (version?.endings?.list.length ?? 0) <= 2,
+}));
+
 let audio: ReturnType<typeof fakeAudio>;
 beforeEach(() => {
   audio = fakeAudio();
@@ -77,6 +84,15 @@ test('tries another ending from the selected measure, types it, and goes back to
   expect(song.written()).toHaveLength(5);
   await song.user.click(screen.getAllByRole('button', { name: 'Undo' })[0]);
   expect(song.written()).toHaveLength(8);
+});
+
+test('says how many endings a song can have, and keeps those it has', async () => {
+  const song = await compose();
+  await tryThere(song);
+  await song.type('a');
+  await song.user.keyboard('t');
+  expect(screen.getByText('A song can have up to 2 endings. Delete one first.')).toBeInTheDocument();
+  expect(song.present().endings!.list).toHaveLength(2);
 });
 
 test('renames, deletes and keeps endings', async () => {

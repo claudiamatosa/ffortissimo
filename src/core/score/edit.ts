@@ -498,9 +498,10 @@ type Signature = Pick<Meter, 'beats' | 'beatType'>;
 
 /** Not when a tuplet would go over a bar line, as it can only be written inside one measure. */
 export const canSetMeter = ({ tuplets = [], other }: Score, meter: Signature) =>
-  [...tuplets, ...(other?.tuplets ?? [])].every(
-    (t) => Math.floor(t.start / barLength(meter)) === Math.floor((t.end - 1) / barLength(meter)),
-  );
+  [...tuplets, ...(other?.tuplets ?? [])].every((t) => fitsIn(t, meter));
+
+const fitsIn = ({ start, end }: { start: number; end: number }, meter: Signature) =>
+  Math.floor(start / barLength(meter)) === Math.floor((end - 1) / barLength(meter));
 
 /**
  * The music from a measure on, as a score of its own. A note that is held over the bar line before it begins again, as
@@ -549,13 +550,15 @@ export function scoreUntil(score: Score, measure: number): Score {
   };
 }
 
+const cutTuplet = ({ tuplets = [] }: Score, meter: Signature) => tuplets.find((t) => !fitsIn(t, meter));
+
 /** The same music in another time signature. Triplets that a bar line would cut become plain notes. */
 export function fitMeter(score: Score, meter: Signature): Score {
   const isSame = (m: Signature) => m.beats === meter.beats && m.beatType === meter.beatType;
   if (score.meters.every(isSame)) return score;
   return inBoth(score, (one) => {
     let next = one;
-    while (!canSetMeter(next, meter)) next = removeTuplet(next, next.tuplets![0]).score;
+    for (let cut = cutTuplet(next, meter); cut; cut = cutTuplet(next, meter)) next = removeTuplet(next, cut).score;
     return setMeter(next, meter);
   });
 }

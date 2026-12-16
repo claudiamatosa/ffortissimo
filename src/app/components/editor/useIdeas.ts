@@ -2,6 +2,7 @@ import { useIdeaSound } from '@/app/components/editor/useIdeaSound';
 import type { ScoreEditor } from '@/app/components/editor/useScoreEditor';
 import { deleteIdea, keepMeasures, putIdea, renameIdea } from '@/core/project/ideas';
 import { type Idea, type KeptChange, nextIdea } from '@/core/project/kept';
+import { MOST_IDEAS } from '@/core/project/limits';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { measureAt } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
@@ -35,10 +36,10 @@ export function useIdeas({ editor, marked, onPlay }: IdeasOptions) {
   const nameOf = ({ id, name }: Pick<Idea, 'id' | 'name'>) => name ?? t('ideas.name', { number: id });
 
   const change = (by: KeptChange, text: string) => {
-    const isDone = changeKept(by);
+    const result = changeKept(by);
     editor.stopAdding();
     editor.select(undefined);
-    editor.say(isDone ? text : t('ideas.tooLong'));
+    editor.say(result === 'done' ? text : t(`ideas.${result}`, { most: MOST_IDEAS }));
   };
 
   const lastNote = score.notes.at(-1);

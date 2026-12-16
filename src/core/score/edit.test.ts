@@ -3,6 +3,7 @@ import {
   canStartTriplet,
   canTie,
   dotted,
+  fitMeter,
   isFixed,
   moveSpanEnd,
   moveSpanStart,
@@ -247,6 +248,27 @@ test('removing a triplet makes plain notes at their drawn lengths', () => {
   ]);
   expect(edit).toMatchObject({ at: 0, removed: 0, shortened: 1 });
   expect(isFull(edit.score)).toBe(32 * S);
+});
+
+test('another time signature takes away only the triplets that a bar line would cut', () => {
+  const quarterTriplet = (start: number, midis: number[]) =>
+    midis.map((midi, i) => ({ start: start + i * 640, length: 640, midi }));
+  const both: Score = {
+    ...score,
+    notes: [
+      ...triplet.notes.slice(0, 3),
+      { start: 960, length: 960, midi: 69 },
+      { start: 1920, length: 960, midi: 72 },
+      ...quarterTriplet(2880, [67, 69, 71]),
+      { start: 4800, length: 960, midi: 72 },
+      { start: 5760, length: 960, midi: 67 },
+      { start: 6720, length: 960, midi: 69 },
+    ],
+    tuplets: [triplet.tuplets![0], { start: 2880, end: 4800, actual: 3, normal: 2 }],
+  };
+  const fitted = fitMeter(both, { beats: 2, beatType: 4 });
+  expect(fitted.tuplets).toEqual([triplet.tuplets![0]]);
+  expect(shape(fitted).slice(0, 3)).toEqual(shape(triplet).slice(0, 3));
 });
 
 test('grace notes stay with their note', () => {

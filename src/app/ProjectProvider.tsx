@@ -35,6 +35,7 @@ import {
 import type { Idea } from '@/core/project/kept';
 
 import type { Library, SavedSong } from '@/core/project/library';
+import { hasRoom } from '@/core/project/limits';
 import { isShortEnough } from '@/core/project/longest';
 import { isBlank, newSong, withOwnTime } from '@/core/project/newSong';
 import { FILE_ENDING, openPracticeFile, savePracticeFile } from '@/core/project/practiceFile';
@@ -413,12 +414,13 @@ export function ProjectProvider({
       if (sound) void shrinkVoice(take.id, sound);
     },
     changeKept: (change) => {
-      if (!project?.sheet || !open) return false;
+      if (!project?.sheet || !open) return 'tooLong';
       const history = project.edits?.[project.settings.difficulty];
       const after = change(history, open.score);
-      if (!after?.present || !isShortEnough({ ...open.score, ...after.present })) return false;
+      if (!after?.present || !isShortEnough({ ...open.score, ...after.present })) return 'tooLong';
+      if (!hasRoom(after.present)) return 'tooMany';
       changeHistory(() => after);
-      return true;
+      return 'done';
     },
     readVoices: async () => {
       if (!project) return {};
