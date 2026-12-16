@@ -12,7 +12,7 @@
   flex: none;
   width: 1em;
   height: 1.5em;
-  color: var(--action-play-edge);
+  color: var(--brand-logo);
 }
 
 .letters svg {

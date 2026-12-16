@@ -5,18 +5,19 @@
 }
 
 .main {
-  display: flex;
+  display: grid;
   flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 86px;
+  grid-auto-flow: column;
+  place-content: center;
+  align-items: start;
+  gap: var(--space-6);
   padding: var(--space-36) var(--space-24);
 }
 
 .logo {
   flex: none;
   width: 214px;
-  color: var(--action-play-edge);
+  color: var(--brand-logo);
 }
 
 .logo svg {
@@ -26,6 +27,8 @@
 
 .words {
   max-width: 760px;
+  /* The logo starts higher than the title, as drawn in Figma. */
+  padding-top: 84px;
 }
 
 /* Larger than other pages: this is the first thing anyone sees. */
@@ -92,24 +95,28 @@
 }
 
 @media (max-width: 1000px) {
-  .main {
-    gap: var(--space-40);
-  }
-
   .logo {
     width: 130px;
+  }
+
+  .words {
+    padding-top: 52px;
   }
 }
 
 @media (max-width: 700px) {
-  .main {
-    flex-direction: column;
-    justify-content: center;
-    gap: var(--space-28);
+  /* The logo would need a line of its own, so the words stand alone, centred. */
+  .logo {
+    display: none;
   }
 
-  .logo {
-    width: 92px;
+  .words {
+    padding-top: 0;
+    text-align: center;
+  }
+
+  .words .actions {
+    justify-content: center;
   }
 
   .words h1 {
@@ -118,7 +125,7 @@
   }
 
   .words p {
-    margin-top: var(--space-20);
+    margin: var(--space-20) auto 0;
     font-size: 1.125rem;
   }
 }
