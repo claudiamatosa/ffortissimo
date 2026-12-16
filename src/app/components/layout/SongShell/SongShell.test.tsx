@@ -9,7 +9,7 @@ const shell = <SongShell title="Practice Winter Song">The music</SongShell>;
 test('names the page after the song and the mode, and the window too', () => {
   renderInApp(shell, { open: sampleOpen() });
   expect(screen.getByRole('heading', { level: 1, name: 'Practice Winter Song' })).toHaveTextContent('Winter Song');
-  expect(screen.getByText('Winter Song')).toHaveAttribute('translate', 'no');
+  expect(screen.getByText('Winter Song').closest('[translate]')).toHaveAttribute('translate', 'no');
   expect(document.title).toBe('Practice Winter Song · ffortissimo');
   expect(screen.getByRole('main')).toHaveTextContent('The music');
 });

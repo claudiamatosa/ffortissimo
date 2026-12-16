@@ -15,11 +15,11 @@
   min-width: 0;
 }
 
+/* Long names take a second line, then are cut short, with all of the name on hover or a tap. */
 .name h1 {
-  overflow: hidden;
+  min-width: 0;
   font: var(--type-heading-section);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
 }
 
 .name h1:focus {

@@ -9,6 +9,7 @@ import { SaveProblem } from '@/app/components/saving/SaveProblem/SaveProblem';
 import { SaveStatus } from '@/app/components/saving/SaveStatus/SaveStatus';
 import { useWindowTitle } from '@/app/hooks/useWindowTitle';
 import { useOpenProject } from '@/core/project/projectStore';
+import { WholeText } from '@/design-system/components/feedback/WholeText/WholeText';
 import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
 import styles from './SongShell.module.css';
@@ -61,8 +62,8 @@ export function SongShell({
       >
         <div className={styles.name}>
           <BackToSongs />
-          <h1 tabIndex={-1} aria-label={title}>
-            <span translate="no">{project.title}</span>
+          <h1 tabIndex={-1} aria-label={title} translate="no">
+            <WholeText text={project.title} lines={2} />
           </h1>
         </div>
         <ModeTabs songId={project.id} />

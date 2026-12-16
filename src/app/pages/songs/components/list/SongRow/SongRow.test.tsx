@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { SavedSong } from '@/core/project/library';
 import { renderInApp } from '@/test/renderInApp';
 import { savedSong } from '@/test/songs';
@@ -109,4 +109,64 @@ test('can leave out who the song is by', async () => {
   await user.clear(screen.getByRole('textbox', { name: 'By' }));
   await user.keyboard('{Enter}');
   expect(store.editSong).toHaveBeenCalledWith('ode', { title: 'Ode to Joy', composer: undefined });
+});
+
+describe('a name or composer too long for the line', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+  });
+  afterEach(() => void vi.restoreAllMocks());
+  const whole = () => screen.queryByTestId('whole-title');
+
+  test('shows all of the name and the composer on hover, until the pointer leaves', async () => {
+    const { user } = show();
+    const link = screen.getByRole('link', { name: 'Ode to Joy' });
+    await user.hover(link);
+    expect(whole()).toHaveTextContent('Ode to JoyL. van Beethoven');
+    expect(whole()).toHaveAttribute('aria-hidden', 'true');
+    await user.unhover(link);
+    expect(whole()).not.toBeInTheDocument();
+  });
+
+  test('shows them on keyboard focus, and Escape hides them', async () => {
+    const { user } = show();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Ode to Joy' })).toHaveFocus();
+    expect(whole()).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(whole()).not.toBeInTheDocument();
+  });
+
+  test('shows them on the first tap on the name, and opens the song on the next', async () => {
+    const { user, path } = show();
+    const name = screen.getAllByText('Ode to Joy')[0];
+    await user.pointer({ keys: '[TouchA]', target: name });
+    expect(whole()).toBeInTheDocument();
+    expect(path()).not.toBe('/songs/ode/practice');
+    await user.pointer({ keys: '[TouchA]', target: name });
+    expect(path()).toBe('/songs/ode/practice');
+  });
+
+  test('opens the song at once on a tap on the play button', async () => {
+    const { user, path } = show();
+    const button = screen.getByRole('link', { name: 'Ode to Joy' }).querySelector('svg')!;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(50, 50, 10, 10));
+    await user.pointer({ keys: '[TouchA]', target: button });
+    expect(path()).toBe('/songs/ode/practice');
+  });
+
+  test('hides them on a tap elsewhere', async () => {
+    const { user } = show();
+    await user.pointer({ keys: '[TouchA]', target: screen.getAllByText('Ode to Joy')[0] });
+    expect(whole()).toBeInTheDocument();
+    await user.pointer({ keys: '[TouchA]', target: document.body });
+    expect(whole()).not.toBeInTheDocument();
+  });
+});
+
+test('shows nothing more when the name and the composer fit', async () => {
+  const { user } = show();
+  await user.hover(screen.getByRole('link', { name: 'Ode to Joy' }));
+  expect(screen.queryByTestId('whole-title')).not.toBeInTheDocument();
 });

@@ -1,0 +1,39 @@
+.holder {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.words {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Two lines, then the ellipsis. */
+.words.two {
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Just below, over whatever is there. */
+.whole {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + var(--space-4));
+  left: calc(-1 * var(--space-12));
+  width: max-content;
+  max-width: min(36rem, calc(100vw - 2 * var(--space-16)));
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-8);
+  background: var(--surface-paper);
+  box-shadow: 0 8px 24px rgb(2 27 32 / 35%);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

@@ -151,23 +151,71 @@ test('renames a song, also in the name of the file', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Slow version' })).toBeVisible();
 });
 
-test('keeps a long song name on one line, cut short, with all of it for screen readers', async ({ page }) => {
-  const name = 'Twenty-Four Progressive Lessons for the Violin, Opus 35, from the first to the last';
+const LONG_NAME = 'Twenty-Four Progressive Lessons for the Violin, Opus 35, from the first to the last';
+
+/** Gives the northbound song a name too long for one line in the list. */
+const nameLong = async (page: Page) => {
   await reachPractice(page);
   await saved(page);
   await toSongs(page);
   await withSong(page, 'northbound', 'Edit details');
-  await page.getByLabel('Song name').fill(name);
+  await page.getByLabel('Song name').fill(LONG_NAME);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   // In the list, not on the sheets of recent songs above it.
-  const link = page.getByRole('rowheader', { name }).getByRole('link');
+  const link = page.getByRole('rowheader', { name: LONG_NAME }).getByRole('link');
   await expect(link).toBeVisible();
-  const words = await link.evaluate((element) => {
-    const text = element.querySelector(':scope > span:last-child')!;
-    return { lines: text.getBoundingClientRect().height, cut: text.scrollWidth > text.clientWidth };
-  });
+  return link;
+};
+
+test('keeps a long song name on one line, cut short, with all of it for screen readers', async ({ page }) => {
+  const link = await nameLong(page);
+  const words = await link.getByText(LONG_NAME, { exact: true }).evaluate((text) => ({
+    lines: text.getBoundingClientRect().height,
+    cut: text.scrollWidth > text.clientWidth,
+  }));
   expect(words.lines).toBeLessThan(30);
   expect(words.cut).toBe(true);
+});
+
+test('shows all of a long song name on hover and on keyboard focus', async ({ page, isMobile, browserName }) => {
+  test.skip(isMobile, 'Phones have no pointer to hover with');
+  const link = await nameLong(page);
+  const whole = page.getByTestId('whole-title');
+  await link.hover();
+  await expect(whole).toHaveText(LONG_NAME);
+  await expect(whole).toBeInViewport();
+  await page.mouse.move(0, 0);
+  await expect(whole).toBeHidden();
+  // Back from the menu of the song. Safari skips links unless Option is held.
+  await page.getByRole('button', { name: `More for ${LONG_NAME}` }).focus();
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+  await expect(link).toBeFocused();
+  await expect(whole).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(whole).toBeHidden();
+  // And all of it in the song page, on hover.
+  await link.click();
+  const heading = page.getByRole('heading', { level: 1, name: `Practice ${LONG_NAME}` });
+  await heading.getByText(LONG_NAME).first().hover();
+  await expect(page.getByTestId('whole-text')).toHaveText(LONG_NAME);
+});
+
+test('shows all of a long song name on a tap, and opens the song on the next', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only touch screens tap');
+  const link = await nameLong(page);
+  const name = link.getByText(LONG_NAME, { exact: true }).first();
+  await name.tap();
+  await expect(page.getByTestId('whole-title')).toHaveText(LONG_NAME);
+  await page.locator('body').tap({ position: { x: 5, y: 5 } });
+  await expect(page.getByTestId('whole-title')).toBeHidden();
+  await name.tap();
+  await name.tap();
+  const heading = page.getByRole('heading', { level: 1, name: `Practice ${LONG_NAME}` });
+  await expect(heading).toBeVisible();
+  // The song page cuts it short too, after two lines, and shows all of it on a tap.
+  await heading.getByText(LONG_NAME).first().tap();
+  await expect(page.getByTestId('whole-text')).toHaveText(LONG_NAME);
+  await expect(page.getByTestId('whole-text')).toBeInViewport();
 });
 
 test('remembers the place in a practice', async ({ page }) => {
