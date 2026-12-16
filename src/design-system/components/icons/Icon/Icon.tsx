@@ -78,6 +78,7 @@ export type IconName =
   | 'sixteenth'
   | 'slur'
   | 'songs'
+  | 'sort'
   | 'staccato'
   | 'tenuto'
   | 'tie'
