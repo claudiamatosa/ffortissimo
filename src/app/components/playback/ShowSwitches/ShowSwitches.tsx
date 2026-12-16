@@ -3,8 +3,9 @@ import { SwitchList } from '@/design-system/components/forms/SwitchList/SwitchLi
 import { useT } from '@/i18n/useT';
 
 interface ShowSwitchesProps {
-  follow: boolean;
-  onFollow: (on: boolean) => void;
+  /** Whether the music scrolls along with playback. Practice only, so the editor leaves it out. */
+  follow?: boolean;
+  onFollow?: (on: boolean) => void;
   surface?: 'paper' | 'dark';
 }
 
@@ -28,7 +29,7 @@ export function ShowSwitches({ follow, onFollow, surface }: ShowSwitchesProps) {
         { name: t('help.noteNames'), on: noteNames, onChange: (on) => changeSettings({ noteNames: on }) },
         { name: t('help.pencil'), on: pencil, onChange: (on) => changeSettings({ pencil: on }) },
         { name: t('beatMarker.title'), on: beatMarker, onChange: (on) => changeSettings({ beatMarker: on }) },
-        { name: t('practice.follow'), on: follow, onChange: onFollow },
+        ...(onFollow ? [{ name: t('practice.follow'), on: Boolean(follow), onChange: onFollow }] : []),
       ]}
     />
   );

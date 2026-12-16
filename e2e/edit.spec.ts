@@ -370,3 +370,15 @@ test('has speed and repeat while editing too', async ({ page }) => {
   await toPractice(page);
   await expect(page.getByRole('button', { name: 'Speed, Moderato, 119' })).toBeVisible();
 });
+
+test('shows note names from the end of the Selected note panel, as in practice', async ({ page }) => {
+  await reachEditor(page);
+  await openPanel(page, 'Selected note');
+  const panel = page.getByRole('complementary', { name: 'Selected note' });
+  await expect(panel.getByRole('heading', { level: 3, name: 'Show' })).toBeVisible();
+  await expect(panel.getByRole('switch', { name: 'Follow the notes' })).toHaveCount(0);
+  const names = page.getByTestId('score-view').locator('[data-name] text');
+  await expect(names).toHaveCount(0);
+  await panel.getByRole('switch', { name: 'Note names' }).click();
+  await expect(names.first()).toHaveText('G');
+});

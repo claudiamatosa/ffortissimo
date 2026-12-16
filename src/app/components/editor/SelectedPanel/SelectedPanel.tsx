@@ -6,6 +6,7 @@ import { SymbolChips } from '@/app/components/editor/SymbolChips/SymbolChips';
 import { useItemText } from '@/app/components/editor/useItemText';
 import type { PanelState } from '@/app/components/editor/usePanels';
 import type { ScoreEditor } from '@/app/components/editor/useScoreEditor';
+import { ShowSwitches } from '@/app/components/playback/ShowSwitches/ShowSwitches';
 import { useOpenProject } from '@/core/project/projectStore';
 import { fingerings } from '@/core/score/strings';
 import { SidePanel } from '@/design-system/components/navigation/SidePanel/SidePanel';
@@ -64,6 +65,9 @@ export function SelectedPanel({ editor, panel }: { editor: ScoreEditor; panel?: 
           <SymbolChips editor={editor} item={item} />
         </>
       )}
+      {/* At the end, as in practice: what is shown on the music. */}
+      <h3 className={styles.show}>{t('help.show')}</h3>
+      <ShowSwitches surface="dark" />
     </SidePanel>
   );
 }

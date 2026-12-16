@@ -23,3 +23,9 @@
 .hint {
   color: var(--text-on-dark-secondary);
 }
+
+.show {
+  margin: var(--space-24) 0 var(--space-4);
+  font: var(--type-heading-panel);
+  color: var(--text-on-dark-heading);
+}
