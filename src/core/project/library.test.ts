@@ -4,10 +4,13 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { decodeSound } from '@/core/audio/opus';
 import { decodeOwnWav } from '@/core/audio/wav';
 import { remove } from '@/core/score/edit';
+import { readMusicXml } from '@/core/score/readMusicXml';
+import { odeToJoy } from '@/test/musicXml';
 import { duetSong, sampleOpen, sampleProject, sheetProject } from '@/test/projects';
 import { record } from './history';
 import { browserLibrary } from './library';
 import { newSong } from './newSong';
+import { sheetSong } from './sheetSong';
 
 vi.mock('@/core/audio/opus', async (original) => ({ ...(await original()), decodeSound: vi.fn() }));
 beforeEach(() => {
@@ -134,6 +137,17 @@ test('keeps songs from sheet music, with only the recordings they have', async (
   expect(violin.backing).toBeUndefined();
   const sizes = Object.fromEntries((await library.list()).map((song) => [song.id, song.bytes]));
   expect(sizes).toEqual({ piano: 76, violin: 0 });
+});
+
+test('keeps a recording that is the same on both sides once, in half the space', async () => {
+  const library = browserLibrary();
+  const piano = Float32Array.from({ length: 1000 }, (_, i) => Math.sin(i / 10) / 2);
+  await library.save(sheetProject({ piano: true }, { id: 'mono', backing: { left: piano, right: piano } }));
+  // 44 bytes of header, and two for each sample.
+  expect((await library.list()).find((song) => song.id === 'mono')?.bytes).toBe(44 + 2 * 1000);
+  const { backing } = (await browserLibrary().open('mono'))!;
+  expect(backing?.left[100]).toBeCloseTo(piano[100], 3);
+  expect(backing?.right[100]).toBeCloseTo(piano[100], 3);
 });
 
 test('keeps two violins, and says so in the list', async () => {
@@ -290,7 +304,7 @@ test('keeps recordings too large for one value apart, as Chrome takes at most 13
   });
   // Seven minutes.
   const side = new Float32Array(7 * 60 * 44_100).fill(0.5);
-  const long = { left: side, right: side };
+  const long = { left: side, right: side.slice() };
   const library = browserLibrary();
   await library.save(sampleProject({ id: 'a', original: long, backing: long }));
   const bytes = 2 * (44 + side.length * 4);
@@ -384,4 +398,14 @@ describe('voices', () => {
     expect(await library.voices('a')).toEqual({});
     expect((await library.voices('ab')).one.byteLength).toBe(30);
   });
+});
+
+test('keeps the notes of a piano from sheet music, not its sound, and makes the sound again when it opens', async () => {
+  const song = sheetSong(readMusicXml(odeToJoy(), 'ode.musicxml'), { title: 'Ode', fileName: 'ode.musicxml' });
+  const library = browserLibrary();
+  await library.save(song);
+  expect((await library.list())[0].bytes).toBe(0);
+  expect((await library.sounds(song.id))?.backing).toBeUndefined();
+  const opened = (await browserLibrary().open(song.id))!;
+  expect(opened.backing?.left).toEqual(song.backing?.left);
 });

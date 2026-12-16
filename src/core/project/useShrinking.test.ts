@@ -118,13 +118,47 @@ test('stops when the song is closed or deleted, or another one is opened', async
 });
 
 test('leaves songs alone where the browser cannot compress, and asks only once', async () => {
-  const { library, tools, show, jobs } = setUp(sampleProject({ id: 'a' }), { can: false });
+  // Real stereo: the two sides differ.
+  const stereo = { left: new Float32Array(8).fill(0.5), right: new Float32Array(8).fill(0.4) };
+  const { library, tools, show, jobs } = setUp(sampleProject({ id: 'a', original: stereo, backing: stereo }), {
+    can: false,
+  });
   await tick();
-  show(sampleProject({ id: 'b' }));
+  show(sampleProject({ id: 'b', original: stereo, backing: stereo }));
   await tick();
   expect(jobs).toHaveLength(0);
   expect(library.sounds).not.toHaveBeenCalled();
   expect(tools.canCompress).toHaveBeenCalledOnce();
+});
+
+test('keeps a piano that is the same on both sides once, where the browser cannot compress', async () => {
+  const piano = Float32Array.from({ length: 8 }, (_, i) => i / 10);
+  const song = sheetProject({ piano: true }, { backing: { left: piano, right: piano.slice() } });
+  const { library, jobs } = setUp(song, { can: false, sounds: async () => ({ backing: wav() }) });
+  await tick();
+  expect(jobs).toHaveLength(0);
+  expect(library.shrink).toHaveBeenCalledOnce();
+  const [, { backing }] = library.shrink.mock.calls[0];
+  expect(backing?.byteLength).toBe(44 + 2 * 8);
+});
+
+test('leaves a piano kept once as it is', async () => {
+  const piano = new Float32Array(8);
+  const song = sheetProject({ piano: true }, { backing: { left: piano, right: piano } });
+  const { library } = setUp(song, {
+    can: false,
+    sounds: async () => ({ backing: encodeWav(piano, undefined, 44_100) }),
+  });
+  await tick();
+  expect(library.shrink).not.toHaveBeenCalled();
+});
+
+test('leaves the piano of sheet music alone, as it is made again each time', async () => {
+  const song = sheetProject({ piano: true }, { piano: [{ start: 0, length: 960, midi: 48 }] });
+  const { jobs, library } = setUp(song);
+  await tick();
+  expect(jobs).toHaveLength(0);
+  expect(library.shrink).not.toHaveBeenCalled();
 });
 
 test('has nothing to do for a violin part alone', async () => {

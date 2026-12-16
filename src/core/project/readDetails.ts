@@ -5,10 +5,12 @@ import type { Take } from '@/core/recording/take';
 import { barFinder, totalLength } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
 import type { Offset, PencilColour, PencilMark, TimedPoint } from '@/core/score/marks';
+import type { PlacedNote } from '@/core/score/readMusicXml';
 import { DIFFICULTIES, makeScore } from '@/core/score/score';
 import { FASTEST, SLOWEST } from '@/core/score/tempo';
 import type {
   Alter,
+  BeatGrid,
   Finger,
   Grace,
   Key,
@@ -31,13 +33,15 @@ import type { Endings } from './endings';
 import type { PencilHistory, ScoreHistory, Step } from './history';
 import type { Idea, KeptMusic } from './kept';
 import { MOST_ENDINGS, MOST_IDEAS } from './limits';
-
 import { isShortEnough } from './longest';
+import { isPianoShortEnough } from './piano';
 import type { Accompaniment, Project } from './types';
 
 export type Details = Omit<Project, 'id' | 'original' | 'backing'>;
 
 const MOST_NOTES = 20_000;
+/** Further than any song goes: hours of the shortest notes. */
+const MOST_TICKS = 1e9;
 const MOST_MEASURES = 3000;
 const MOST_STEPS = 1000;
 const MOST_MARKS = 5000;
@@ -156,6 +160,7 @@ export function readDetails(value: unknown): Details {
       ...(settings.tone !== undefined && { tone: whole(settings.tone, WARMEST, BRIGHTEST) }),
     },
     ...(sheet && { sheet }),
+    ...(song.piano !== undefined && { piano: readPiano(song.piano, grid) }),
     ...(isWritten && { written: true }),
     ...(song.takes !== undefined && { takes: readTakes(song.takes) }),
     ...readEdits(song.edits, (difficulty) => {
@@ -324,6 +329,21 @@ function readPieces(value: unknown, total: number): VoicePiece[] {
     end[violin] = at + length;
     return { take: takeId(piece.take), at, from: whole(piece.from, 0, 1e9), length, ...of };
   });
+}
+
+/** The notes of a piano part, which the backing is made from each time the song opens. */
+function readPiano(value: unknown, grid: BeatGrid): PlacedNote[] {
+  const piano = list(value, MOST_NOTES, (item) => {
+    const note = record(item);
+    return {
+      start: whole(note.start, 0, MOST_TICKS),
+      length: whole(note.length, 1, MOST_TICKS),
+      midi: whole(note.midi, 21, 108),
+    };
+  });
+  // Making its sound takes as long as the notes sound, so a file can't ask for hours of it.
+  check(isPianoShortEnough(piano, grid), 'piano');
+  return piano;
 }
 
 /** Only said for the second one. */

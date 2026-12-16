@@ -4,8 +4,8 @@ import { OPUS_RATE, readOgg, writeOgg } from './ogg';
 import { SAMPLE_RATE, type Stereo } from './types';
 import { decodeOwnWav } from './wav';
 
-/** A tenth of the size of WAV, and very hard to tell from it. */
-const CONFIG = { codec: 'opus', sampleRate: OPUS_RATE, numberOfChannels: 2, bitrate: 160_000 };
+/** About a fifteenth of the size of WAV, and clear enough to practise with. */
+const CONFIG = { codec: 'opus', sampleRate: OPUS_RATE, numberOfChannels: 2, bitrate: 96_000 };
 /** Silence added at the end, so the last of the sound comes out of the encoder. It is cut off again. */
 const TAIL = OPUS_RATE / 10;
 const MOST_WAITING = 4;

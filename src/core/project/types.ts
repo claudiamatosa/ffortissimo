@@ -1,6 +1,7 @@
 import type { Volumes } from '@/core/audio/sound';
 import type { Stereo } from '@/core/audio/types';
 import type { Take } from '@/core/recording/take';
+import type { PlacedNote } from '@/core/score/readMusicXml';
 import type { BeatGrid, Difficulty, Score, SungNote, Violin } from '@/core/score/types';
 import type { ScoreHistory } from './history';
 
@@ -78,6 +79,11 @@ export interface Project {
   grid: BeatGrid;
   /** The violin part as written, for songs from sheet music. The others are made from the melody. */
   sheet?: Score;
+  /**
+   * The notes of the piano part of sheet music, in ticks. The backing is made from them each time the song opens,
+   * rather than kept, which saves a few megabytes a minute.
+   */
+  piano?: PlacedNote[];
   /** Started here from an empty page, so measures, the key and the tempo can change. `sheet` is the empty page. */
   written?: boolean;
   /** What was sung or played into a song that is written here. */

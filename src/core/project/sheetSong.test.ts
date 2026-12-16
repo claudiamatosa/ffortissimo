@@ -27,6 +27,9 @@ test('makes a song with the written score and a piano backing', () => {
   expect(song.duration).toBeCloseTo(42);
   expect(song.backing?.left).toHaveLength(Math.ceil(42 * SAMPLE_RATE));
   expect(song.backing?.left.some((v) => v !== 0)).toBe(true);
+  // Its notes are kept, to make it again, as the sound would take megabytes.
+  expect(song.piano?.length).toBeGreaterThan(0);
+  expect(song.backing?.right).toBe(song.backing?.left);
   expect(song.settings).toEqual({
     difficulty: 'Beginner',
     accompaniment: 'backing-metronome',

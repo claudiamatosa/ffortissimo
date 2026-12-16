@@ -7,6 +7,7 @@ import { withOwnAccompaniment } from './accompaniment';
 import { outdated, withCopy } from './copy';
 import { applyHistory, changeCount } from './history';
 import { inTicks } from './inTicks';
+import { withPianoBacking } from './piano';
 import { withPieces } from './takes';
 import type { Copy, Project, Recordings, SongDetails } from './types';
 
@@ -226,11 +227,13 @@ export function browserLibrary(): Library {
         ...project
       } = current(song);
       return withPieces(
-        withOwnAccompaniment({
-          ...project,
-          ...(original && { original }),
-          ...(backing && { backing }),
-        }),
+        withOwnAccompaniment(
+          withPianoBacking({
+            ...project,
+            ...(original && { original }),
+            ...(backing && { backing }),
+          }),
+        ),
       );
     },
 
@@ -251,9 +254,11 @@ export function browserLibrary(): Library {
         if (await result(audio.getKey(project.id))) {
           return void (await result(put((before?.bytes ?? 0) - total(before?.voiceBytes))));
         }
+        // The piano of sheet music is made again from its notes, so only a backing that came with the song is kept.
+        const kept = project.piano ? undefined : backing;
         const sound: Audio = {
           ...(original && !compressed?.original && { original: toWav(original) }),
-          ...(backing && !compressed?.backing && { backing: toWav(backing) }),
+          ...(kept && !compressed?.backing && { backing: toWav(kept) }),
           ...(compressed && { opus: compressed }),
         };
         put(sizeOf(sound));
@@ -358,4 +363,5 @@ const result = <T>(request: IDBRequest<T>) =>
     request.onerror = () => reject(request.error);
   });
 
-const toWav = ({ left, right }: Stereo) => encodeWav(left, right, SAMPLE_RATE);
+/** One channel where both are the same, such as the piano made from sheet music: half the space. */
+const toWav = ({ left, right }: Stereo) => encodeWav(left, right === left ? undefined : right, SAMPLE_RATE);

@@ -7,6 +7,8 @@ const SECONDS = 120;
 /** A song long enough to notice if copies of it were left behind. */
 function longSong(seconds = SECONDS) {
   const wav = new Uint8Array(44 + seconds * 44100 * 4);
+  // Two sides that differ, as a real recording has: one the same on both would be kept once.
+  wav[46] = 1;
   const details = {
     version: 5,
     title: 'Long song',

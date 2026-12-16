@@ -436,3 +436,19 @@ test('checks which violin recordings and settings are for', () => {
   for (const over of [{ violin: 3 }, { muted: ['x'] }, { muted: [1, 2, 1] }, { volumes: { second: 101 } }])
     expect(() => settings(over)).toThrow();
 });
+
+test('checks the notes of a piano part', () => {
+  const piano = [{ start: 0, length: 960, midi: 48 }];
+  const song = (notes: unknown) => roundTrip({ ...sheetDetails, backing: undefined, piano: notes });
+  expect(readDetails(song(piano)).piano).toEqual(piano);
+  for (const wrong of [
+    [{ start: -1, length: 960, midi: 48 }],
+    [{ start: 0, length: 0, midi: 48 }],
+    [{ start: 0, length: 960, midi: 200 }],
+    'notes',
+  ])
+    expect(() => readDetails(song(wrong))).toThrow();
+  // More sound than anyone could play would take hours to make.
+  const busy = Array.from({ length: 10_000 }, (_, i) => ({ start: i * 10, length: 96_000, midi: 48 + (i % 30) }));
+  expect(() => readDetails(song(busy))).toThrow();
+});

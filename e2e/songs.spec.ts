@@ -93,7 +93,8 @@ function wavFile() {
   for (let i = BEEP_AT; i < BEEP_AT + 8820; i++) {
     const value = Math.round(12_000 * Math.sin((2 * Math.PI * 880 * i) / 44_100));
     wav.writeInt16LE(value, 44 + i * 4);
-    wav.writeInt16LE(value, 46 + i * 4);
+    // Quieter on the right, as a real recording differs between its sides.
+    wav.writeInt16LE(Math.round(value / 2), 46 + i * 4);
   }
   const details = {
     version: 5,

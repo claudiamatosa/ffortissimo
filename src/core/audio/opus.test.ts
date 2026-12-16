@@ -77,7 +77,7 @@ test('says when the browser cannot play the sound', async () => {
 });
 
 test('only compresses where the browser does it without harm', async () => {
-  const config = { codec: 'opus', sampleRate: 48_000, numberOfChannels: 2, bitrate: 160_000 };
+  const config = { codec: 'opus', sampleRate: 48_000, numberOfChannels: 2, bitrate: 96_000 };
   const good = vi.fn(async () => new ArrayBuffer(1));
   expect(await canCompress(good)).toBe(false);
   const isConfigSupported = vi.fn(async () => ({ supported: true }));

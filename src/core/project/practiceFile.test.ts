@@ -5,6 +5,7 @@ import { opusHeader, writeOgg } from '@/core/audio/ogg';
 import { encodeWav } from '@/core/audio/wav';
 import { mixedMeters, sheetProject } from '@/test/projects';
 import { newSong } from './newSong';
+import { withPianoBacking } from './piano';
 import { ACCEPTED_FILES, openPracticeFile, savePracticeFile } from './practiceFile';
 import { sheetSong } from './sheetSong';
 import type { Project } from './types';
@@ -326,4 +327,29 @@ test('refuses more voices than a song can have', async () => {
   await expect(openPracticeFile(new Blob([zipSync(voices)]))).rejects.toMatchObject({
     message: expect.stringContaining('too many voices'),
   });
+});
+
+test('saves a piano that is the same on both sides once, and opens it with both', async () => {
+  const { unzipSync } = await import('fflate');
+  const piano = Float32Array.from({ length: 1000 }, (_, i) => Math.sin(i / 10) / 2);
+  const song = { ...project, backing: { left: piano, right: piano } };
+  const files = unzipSync(new Uint8Array(await savePracticeFile(song).arrayBuffer()));
+  expect(files['backing.wav'].byteLength).toBe(44 + 2 * 1000);
+  const opened = await openPracticeFile(savePracticeFile(song));
+  expect(opened.backing?.right[100]).toBeCloseTo(piano[100], 3);
+});
+
+test('keeps the notes of a piano from sheet music in the file, and makes its sound again', async () => {
+  const { unzipSync } = await import('fflate');
+  const piano = [
+    { start: 0, length: 960, midi: 48 },
+    { start: 960, length: 1920, midi: 55 },
+  ];
+  const song = withPianoBacking({ ...sheetProject({ piano: false }), piano });
+  expect(song.backing).toBeDefined();
+  const files = unzipSync(new Uint8Array(await savePracticeFile(song).arrayBuffer()));
+  expect(Object.keys(files)).toEqual(['project.json']);
+  const opened = await openPracticeFile(savePracticeFile(song));
+  expect(opened.piano).toEqual(song.piano);
+  expect(opened.backing?.left).toEqual(song.backing?.left);
 });

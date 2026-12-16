@@ -6,6 +6,7 @@ import { decodeOwnWav, encodeWav } from '@/core/audio/wav';
 import { EngineError } from '@/core/engine/types';
 import { withOwnAccompaniment } from './accompaniment';
 import { withOwnTime } from './newSong';
+import { withPianoBacking } from './piano';
 import { type Details, MOST_TAKES, readDetails } from './readDetails';
 import type { Project, Recordings } from './types';
 
@@ -60,7 +61,9 @@ export function savePracticeFile(
   const recording = (kind: keyof Recordings, sound?: Stereo) => {
     const kept = sounds[kind];
     if (kept && isCompressed(kept)) return { [`${kind}.opus`]: new Uint8Array(kept) };
-    return sound && { [`${kind}.wav`]: new Uint8Array(encodeWav(sound.left, sound.right, SAMPLE_RATE)) };
+    // One channel where both are the same, such as the piano made from sheet music.
+    const right = sound?.right === sound?.left ? undefined : sound?.right;
+    return sound && { [`${kind}.wav`]: new Uint8Array(encodeWav(sound.left, right, SAMPLE_RATE)) };
   };
   const zip = zipSync(
     {
@@ -69,7 +72,8 @@ export function savePracticeFile(
         { level: 6 },
       ],
       ...recording('original', original),
-      ...recording('backing', backing),
+      // The piano of sheet music is made again from its notes, which are in project.json.
+      ...(!project.piano && recording('backing', backing)),
       ...voiceFiles(project, voices),
     },
     // Recordings hardly shrink, and trying froze the page for seconds.
@@ -134,18 +138,20 @@ export async function openPracticeFile(file: Blob): Promise<Project> {
     throw error instanceof EngineError ? error : new EngineError('not-practice', String(error));
   }
   return withOwnTime(
-    withOwnAccompaniment({
-      ...details,
-      id: crypto.randomUUID(),
-      ...recordings,
-      ...((compressed.original || compressed.backing) && { compressed }),
-      ...(Object.keys(voices).length > 0 && { voices }),
-    }),
+    withOwnAccompaniment(
+      withPianoBacking({
+        ...details,
+        id: crypto.randomUUID(),
+        ...recordings,
+        ...((compressed.original || compressed.backing) && { compressed }),
+        ...(Object.keys(voices).length > 0 && { voices }),
+      }),
+    ),
   );
 }
 
-/** Written here, or with something only Compose adds, which the version before can't read. */
-function isComposed({ written, takes, edits }: Project) {
+/** Written here, with something only Compose adds, or with a piano kept as notes: the version before can't read those. */
+function isComposed({ written, takes, edits, piano }: Project) {
   const versions = Object.values(edits ?? {}).flatMap((history) => [
     history.present,
     ...history.past,
@@ -154,6 +160,7 @@ function isComposed({ written, takes, edits }: Project) {
   return (
     Boolean(written) ||
     takes !== undefined ||
+    piano !== undefined ||
     versions.some((version) => version && ['key', 'second', 'pieces', 'ideas'].some((part) => part in version))
   );
 }
