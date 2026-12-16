@@ -499,14 +499,14 @@ function useWrittenProject(project: Project | undefined): OpenProject | undefine
   const opened = useMemo(() => written && withViolin(written.score, violin), [written, violin]);
   // Apart from the rest, so that renaming a song does not stop playback.
   const score = written?.score;
-  const { fingers, strings, noteNames } = project?.settings ?? {};
+  const { fingers } = project?.settings ?? {};
   const sheet = useMemo(() => {
     return (
       score && {
-        musicXml: toMusicXml(score, title, partNames(t, score), shownHelp(t, score, { fingers, strings, noteNames })),
+        musicXml: toMusicXml(score, title, partNames(t, score), shownHelp({ fingers })),
       }
     );
-  }, [score, title, fingers, strings, noteNames, t]);
+  }, [score, title, fingers, t]);
 
   // Most edits leave the recordings as they are, so they are only cut again when the cuts change.
   const cuts = JSON.stringify([written?.performance.cuts, written?.performance.duration]);

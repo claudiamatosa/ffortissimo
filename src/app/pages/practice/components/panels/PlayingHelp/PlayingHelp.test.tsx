@@ -14,14 +14,16 @@ test('says which note is played, and what to show', async () => {
     'A, open stringon the A string',
   );
   expect(screen.getByTestId('fingerboard')).toHaveTextContent('EA0DG');
-  for (const [name, setting] of [
-    ['Strings', { strings: false }],
-    ['Finger numbers', { fingers: false }],
-  ] as const) {
-    await user.click(screen.getByRole('switch', { name }));
-    expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith(setting);
-    vi.mocked(store.changeSettings).mockClear();
-  }
+  // Strings and note names aren't on the music, so there is nothing to show of them.
+  expect(screen.queryByRole('switch', { name: 'Strings' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('switch', { name: 'Note names' })).not.toBeInTheDocument();
+  expect(screen.getByRole('radio', { name: 'On every note' })).toBeChecked();
+  await user.click(screen.getByRole('radio', { name: 'Only where the string isn’t the usual one' }));
+  expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ fingers: 'unusual' });
+  vi.mocked(store.changeSettings).mockClear();
+  await user.click(screen.getByRole('switch', { name: 'Finger numbers' }));
+  expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ fingers: false });
+  vi.mocked(store.changeSettings).mockClear();
   await user.click(screen.getByRole('switch', { name: 'Beat marker' }));
   expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ beatMarker: false });
   await user.click(screen.getByRole('switch', { name: 'Follow the notes' }));

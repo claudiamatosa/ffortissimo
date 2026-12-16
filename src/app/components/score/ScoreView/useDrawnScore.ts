@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { WHOLE } from '@/core/score/ticks';
 import type { Violin } from '@/core/score/types';
 import { drawable } from './drawable';
-import { thinStrings } from './letters';
 
 export interface DrawnItem {
   /** Written position in ticks. */
@@ -48,8 +47,6 @@ const EMPTY: DrawnScore = { items: [], measures: [] };
 
 /** The library's units, at full size. */
 const PIXELS = 10;
-/** The height of letters below the music, in those units. */
-const LETTERS = 1.6;
 
 /** Scores are drawn a little smaller where there is little room. */
 const sizeFor = (width: number) => (width < 420 ? 0.7 : 0.9);
@@ -101,8 +98,6 @@ export function useDrawnScore(
         autoGenerateMultipleRestMeasuresFromRestMeasures: !everyBar,
       });
       const size = sizeFor(width) * zoom;
-      // The letters below the music stay large enough to read where the notes are small.
-      osmd.EngravingRules.LyricsHeight = Math.max(LETTERS, LETTERS / size);
       await osmd.load(drawable(musicXml));
       const target = host.current;
       if (stale || !target) return;
@@ -112,7 +107,6 @@ export function useDrawnScore(
       target.replaceChildren(sheet);
       osmd.zoom = size;
       osmd.render();
-      thinStrings(osmd);
       target.style.height = '';
       const drawn = readDrawing(osmd);
       setStaves(centred ? centre(drawn, sheet, width) : drawn);

@@ -2,8 +2,6 @@ import { changes, openPanel, panel, pressDetail, score, shows } from './editor';
 import { close, exported, openShow, reachEditor, reachPractice, reachSheet, saved, toPractice } from './helpers';
 import { expect, type Page, test } from './test';
 
-/** The example song starts G4 A4 B4 C5 D5, and goes on in the same way. */
-const strings = (page: Page) => page.getByTestId('score-view').locator('[class~="osmd-lyrics"] text');
 const numbers = (page: Page) =>
   page
     .getByTestId('score-view')
@@ -11,62 +9,26 @@ const numbers = (page: Page) =>
     .filter({ hasText: /^[0-4]$/ });
 const needsEditor = () => test.skip(test.info().project.name === 'phone', 'The editor needs a bigger screen.');
 
-test('shows strings and finger numbers on the music, until they are switched off', async ({ page }) => {
+test('shows finger numbers on every note, or only on unusual strings, until they are switched off', async ({
+  page,
+}) => {
   await reachPractice(page);
-  await expect(strings(page).first()).toHaveText('D');
-  await expect(strings(page).nth(1)).toHaveText('A');
+  // Strings and note names aren't written on the music.
+  await expect(page.getByTestId('score-view').locator('[class~="osmd-lyrics"]')).toHaveCount(0);
   const before = await numbers(page).count();
   expect(before).toBeGreaterThan(5);
   await openShow(page);
-  await page.getByRole('switch', { name: 'Strings' }).click();
-  await expect(strings(page)).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Strings' })).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Note names' })).toHaveCount(0);
+  // Only the notes away from their usual string keep a number.
+  await page.getByRole('radio', { name: 'Only where the string isn’t the usual one' }).check({ force: true });
+  await expect.poll(() => numbers(page).count()).toBeLessThan(before);
   await page.getByRole('switch', { name: 'Finger numbers' }).click();
   // What is left is the time signature, if it is written as text.
   await expect.poll(() => numbers(page).count()).toBeLessThan(5);
   await page.reload();
   await page.locator('.vf-note').first().waitFor();
-  await expect(strings(page)).toHaveCount(0);
-});
-
-test('says the string again at the beginning of every line of music', async ({ page }) => {
-  // Too narrow for the whole song on one line.
-  await page.setViewportSize({ width: 620, height: 900 });
-  await reachPractice(page);
-  const letters = await strings(page).evaluateAll((all) =>
-    all.map((text) => {
-      const { top, left } = text.getBoundingClientRect();
-      return { text: text.textContent, top: Math.round(top), left };
-    }),
-  );
-  const notes = await page
-    .locator('.vf-stavenote')
-    .evaluateAll((all) => all.map((note) => note.getBoundingClientRect().left));
-  const lines = [...new Set(letters.map(({ top }) => top))].map((top) => letters.filter((l) => l.top === top));
-  expect(lines.length).toBeGreaterThan(1);
-  for (const line of lines) {
-    // Under the first note, and after that only where the string changes.
-    expect(Math.min(...line.map((l) => l.left)) - Math.min(...notes)).toBeLessThan(60);
-    for (const [i, letter] of line.entries()) expect(letter.text).not.toBe(line[i - 1]?.text);
-  }
-});
-
-test('writes the name of every note below it, and keeps that', async ({ page }) => {
-  await reachPractice(page);
-  const names = page.getByTestId('score-view').locator('[data-name] text');
-  await expect(names).toHaveCount(0);
-  await openShow(page);
-  await page.getByRole('switch', { name: 'Note names' }).click();
-  await expect(names.first()).toHaveText('G');
-  await expect(names.nth(3)).toHaveText('C');
-  // The strings are still there, in a line of their own.
-  const [name, string] = [
-    (await names.first().boundingBox())!,
-    (await strings(page).getByText('D', { exact: true }).last().boundingBox())!,
-  ];
-  expect(name.height).toBeGreaterThan(5);
-  expect(string.height).toBeGreaterThan(5);
-  await page.reload();
-  await expect(names.first()).toHaveText('G');
+  await expect.poll(() => numbers(page).count()).toBeLessThan(5);
 });
 
 test('says how the note that is played is played', async ({ page }) => {
@@ -153,7 +115,7 @@ test('chooses a string for every later note of the same pitch', async ({ page })
   await expect(changes(page)).toHaveText('No changes yet');
 });
 
-test('prints without finger numbers when asked, and the page keeps its strings', async ({ page }) => {
+test('prints without finger numbers when asked, and the page keeps them', async ({ page }) => {
   await reachPractice(page);
   const all = await exported(page, 'To print PDF');
   await page.getByRole('button', { name: 'Export', exact: true }).click();
@@ -168,7 +130,7 @@ test('prints without finger numbers when asked, and the page keeps its strings',
   expect(Buffer.concat(plain).length).toBeLessThan(all.bytes.length);
   await expect(dialog).toHaveCount(0);
   // The music on the page still has them.
-  await expect(strings(page).first()).toBeVisible();
+  await expect.poll(() => numbers(page).count()).toBeGreaterThan(5);
 });
 
 test('leaves printing with Escape, back where it was opened', async ({ page }) => {
@@ -184,8 +146,6 @@ test('leaves printing with Escape, back where it was opened', async ({ page }) =
 test('works out strings for sheet music, and writes them in the exported file', async ({ page }) => {
   await reachSheet(page);
   await toPractice(page);
-  // Starts on F sharp above the open E string.
-  await expect(strings(page).first()).toHaveText('E');
   const xml = (await exported(page, 'For other music apps MusicXML')).bytes.toString();
   expect(xml).toContain('<fingering>1</fingering><string>1</string>');
 });

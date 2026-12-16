@@ -29,9 +29,8 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
     setState('working');
     try {
       const violin = score.other && shown !== 'both' ? shown : undefined;
-      // Paper has finger numbers at most: strings and note names are for learning on the screen.
       const numbered = fingers && (which === 'all' ? true : 'unusual');
-      const music = write(shownHelp(t, score, { strings: false, fingers: numbered, noteNames: false }), violin);
+      const music = write(shownHelp({ fingers: numbered }), violin);
       // Alone, either one is the first on the paper.
       const own = violin ? marks.filter(isOf(violin)).map((mark) => forViolin(mark, 1)) : marks;
       const pdf = await scorePdf(music, pencil ? own : []);
@@ -54,15 +53,15 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
             <>
               <Choice
                 layout="menu"
-                label={t('print.fingers')}
+                label={t('fingers.which')}
                 options={[
-                  { value: 'all', label: t('print.fingers.all') },
-                  { value: 'unusual', label: t('print.fingers.unusual') },
+                  { value: 'all', label: t('fingers.all') },
+                  { value: 'unusual', label: t('fingers.unusual') },
                 ]}
                 value={which}
                 onChange={setWhich}
               />
-              <p>{t('print.fingers.hint')}</p>
+              <p>{t('fingers.hint')}</p>
             </>
           )}
           <SwitchList switches={[{ name: t('help.pencil'), on: pencil, onChange: setPencil }]} />

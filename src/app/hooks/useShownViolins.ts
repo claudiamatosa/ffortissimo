@@ -14,19 +14,14 @@ export function useShownViolins() {
   const { project, score, musicXml } = useOpenProject();
   const isSmall = useMediaQuery(SMALL_SCREEN);
   const { title, settings } = project;
-  const { fingers, strings, noteNames, onlyOpen = false } = settings;
+  const { fingers, onlyOpen = false } = settings;
   const open = openViolin(score);
   const isOne = Boolean(score.other) && (onlyOpen || isSmall);
   const one = useMemo(() => {
     if (!isOne) return undefined;
     const { other: _, ...alone } = score;
-    return toMusicXml(
-      alone,
-      title,
-      t('violins.name', { violin: open }),
-      shownHelp(t, alone, { fingers, strings, noteNames }),
-    );
-  }, [isOne, score, title, open, fingers, strings, noteNames, t]);
+    return toMusicXml(alone, title, t('violins.name', { violin: open }), shownHelp({ fingers }));
+  }, [isOne, score, title, open, fingers, t]);
   return {
     musicXml: one ?? musicXml,
     areTwo: Boolean(score.other),

@@ -28,6 +28,6 @@ test('ends with what is shown on the music, as in practice, without following pl
   const { user, store } = renderWithEditor((editor) => <SelectedPanel editor={editor} />);
   expect(screen.getByRole('heading', { level: 3, name: 'Show' })).toBeInTheDocument();
   expect(screen.queryByRole('switch', { name: 'Follow the notes' })).not.toBeInTheDocument();
-  await user.click(screen.getByRole('switch', { name: 'Note names' }));
-  expect(store.changeSettings).toHaveBeenCalledWith({ noteNames: true });
+  await user.click(screen.getByRole('switch', { name: 'Pencil marks' }));
+  expect(store.changeSettings).toHaveBeenCalledWith({ pencil: false });
 });

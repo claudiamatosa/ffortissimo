@@ -142,9 +142,9 @@ export function readDetails(value: unknown): Details {
       ...(settings.followScore !== undefined && { followScore: settings.followScore === true }),
       ...(settings.speed !== undefined && { speed: number(settings.speed, SLOWEST, FASTEST) }),
       ...(settings.beatMarker !== undefined && { beatMarker: settings.beatMarker === true }),
-      ...(settings.fingers !== undefined && { fingers: settings.fingers === true }),
-      ...(settings.strings !== undefined && { strings: settings.strings === true }),
-      ...(settings.noteNames !== undefined && { noteNames: settings.noteNames === true }),
+      ...(settings.fingers !== undefined && {
+        fingers: settings.fingers === 'unusual' ? 'unusual' : settings.fingers === true,
+      }),
       ...(settings.fingerboard !== undefined && { fingerboard: settings.fingerboard === true }),
       ...(settings.pencil !== undefined && { pencil: settings.pencil === true }),
       ...(settings.hearNotes !== undefined && { hearNotes: settings.hearNotes === true }),

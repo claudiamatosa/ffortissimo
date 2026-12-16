@@ -16,11 +16,9 @@ export interface PracticeSettings {
   speed?: number;
   /** Whether the beat being played is marked in the score. It is, unless this is false. */
   beatMarker?: boolean;
-  /** Whether finger numbers and string names are on the music. They are, unless these are false. */
-  fingers?: boolean;
-  strings?: boolean;
-  /** Whether the name of every note is below it. It isn't, unless this is true. */
-  noteNames?: boolean;
+  /** Whether finger numbers are on the music: on every note unless this is false, or only where the string isn't the
+   * usual one. Songs from before kept `strings` and `noteNames` too, which are no longer read. */
+  fingers?: boolean | 'unusual';
   /** Whether the fingerboard is in Playing help. It is, unless this is false. */
   fingerboard?: boolean;
   /** Whether pencil marks are shown. They are, unless this is false. */

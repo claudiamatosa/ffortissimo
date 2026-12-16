@@ -1,0 +1,15 @@
+/* Under Finger numbers, as one of its settings. */
+.which {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-4) 0 var(--space-12);
+}
+
+.which p {
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+}
+
+.dark p {
+  color: var(--text-on-dark-secondary);
+}

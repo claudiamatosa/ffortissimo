@@ -159,7 +159,7 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
       ? isSame(written.after, open.score)
       : ideas.find((idea) => idea.id === written.idea)?.kept.score === written.after);
 
-  const { fingers, strings, noteNames } = project.settings;
+  const { fingers } = project.settings;
   const preview = useMemo(() => {
     if (!heard) return undefined;
     // In the key the page has, which would otherwise change with every few notes.
@@ -171,12 +171,7 @@ export function useRecording({ measure, onStart }: RecordingOptions) {
     () =>
       preview && {
         score: preview,
-        musicXml: toMusicXml(
-          preview,
-          project.title,
-          partNames(t, preview),
-          shownHelp(t, preview, { fingers, strings, noteNames }),
-        ),
+        musicXml: toMusicXml(preview, project.title, partNames(t, preview), shownHelp({ fingers })),
       },
     [score, heard, measures],
   );

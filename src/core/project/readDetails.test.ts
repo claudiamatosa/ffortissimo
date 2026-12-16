@@ -17,9 +17,7 @@ const {
     followScore: true,
     speed: 0.75,
     beatMarker: false,
-    fingers: false,
-    strings: true,
-    noteNames: true,
+    fingers: 'unusual',
     fingerboard: false,
     pencil: false,
     volumes: { violin: 55 },
@@ -123,6 +121,16 @@ test('keeps everything a real song has', () => {
   expect(readDetails(JSON.parse(JSON.stringify(details)))).toEqual(details);
 });
 
+test('reads finger numbers on every note, none, or only on unusual strings, and drops strings and note names', () => {
+  const read = (more: object) => readDetails({ ...details, settings: { ...details.settings, ...more } }).settings;
+  expect(read({ fingers: true }).fingers).toBe(true);
+  expect(read({ fingers: false }).fingers).toBe(false);
+  expect(read({ fingers: 'unusual' }).fingers).toBe('unusual');
+  expect(read({ fingers: 'some' }).fingers).toBe(false);
+  expect(read({ strings: true, noteNames: true })).not.toHaveProperty('strings');
+  expect(read({ strings: true, noteNames: true })).not.toHaveProperty('noteNames');
+});
+
 test('opens songs that were never edited', () => {
   expect(readDetails({ ...details, edits: undefined }).edits).toBeUndefined();
   const {
@@ -130,7 +138,6 @@ test('opens songs that were never edited', () => {
     speed: _s,
     beatMarker: _m,
     fingers: _n,
-    strings: _g,
     pencil: _p,
     volumes: _v,
     tone: _t,

@@ -371,14 +371,17 @@ test('has speed and repeat while editing too', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Speed, Moderato, 119' })).toBeVisible();
 });
 
-test('shows note names from the end of the Selected note panel, as in practice', async ({ page }) => {
+test('switches finger numbers off from the end of the Selected note panel, as in practice', async ({ page }) => {
   await reachEditor(page);
   await openPanel(page, 'Selected note');
   const panel = page.getByRole('complementary', { name: 'Selected note' });
   await expect(panel.getByRole('heading', { level: 3, name: 'Show' })).toBeVisible();
   await expect(panel.getByRole('switch', { name: 'Follow the notes' })).toHaveCount(0);
-  const names = page.getByTestId('score-view').locator('[data-name] text');
-  await expect(names).toHaveCount(0);
-  await panel.getByRole('switch', { name: 'Note names' }).click();
-  await expect(names.first()).toHaveText('G');
+  const numbers = page
+    .getByTestId('score-view')
+    .locator('text')
+    .filter({ hasText: /^[0-4]$/ });
+  await expect.poll(() => numbers.count()).toBeGreaterThan(5);
+  await panel.getByRole('switch', { name: 'Finger numbers' }).click();
+  await expect.poll(() => numbers.count()).toBeLessThan(5);
 });
