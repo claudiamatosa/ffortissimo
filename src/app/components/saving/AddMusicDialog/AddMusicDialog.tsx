@@ -15,6 +15,7 @@ interface AddMusicDialogProps {
 }
 
 type How = 'both' | 'replace';
+const STATES = { new: 'adding.new', same: 'adding.same', differs: 'adding.differs' } as const;
 
 /**
  * What a file with several pieces holds, before any of it is added: pieces can be left out, and one that differs from
@@ -62,7 +63,7 @@ export function AddMusicDialog({ music, onAdd, onCancel }: AddMusicDialogProps) 
             items={music.pieces.map(({ id, title, state }) => ({
               id,
               label: title,
-              detail: t(`adding.${state}`),
+              detail: t(STATES[state]),
               unavailable: state === 'same',
               extra: state === 'differs' && (
                 <Choice

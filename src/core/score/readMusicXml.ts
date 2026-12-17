@@ -32,7 +32,7 @@ export interface PlacedNote {
 export interface SheetMusic {
   /** The violin part, as written. */
   score: Score;
-  /** Every note of the piano part, for the backing. Empty when there is no piano. */
+  /** Every note of the other parts, for the backing: the piano, or the rest of an ensemble. Empty for a violin alone. */
   piano: PlacedNote[];
   title?: string;
   composer?: string;
@@ -105,14 +105,21 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
   }));
   if (parts.length === 0) throw new EngineError('no-music');
   const isPiano = (p: (typeof parts)[number]) => /piano|keyboard|pno|klavier/i.test(p.name) || p.staves > 1;
-  const pianoPart = parts.find(isPiano);
   const violinPart =
     parts.find((p) => /viol|vln|vl\./i.test(p.name) && !/viola|cello/i.test(p.name)) ??
     parts.find((p) => !isPiano(p)) ??
     parts[0];
 
   const violin = readPart(violinPart.element);
-  const piano = pianoPart && pianoPart !== violinPart ? readPart(pianoPart.element).all : [];
+  // Every other part is the backing: the piano, or the rest of an ensemble, each at the pitch it sounds.
+  const piano = parts
+    .filter((p) => p !== violinPart)
+    .flatMap((p) => {
+      const shift = soundsAt(p.element, violin.score.key.fifths);
+      return readPart(p.element).all.map((n) => ({ ...n, midi: n.midi + shift }));
+    })
+    .filter(({ midi }) => midi >= 0 && midi <= 127)
+    .sort((a, b) => a.start - b.start);
   if (violin.melody.length === 0) throw new EngineError('no-music');
   // The backing is rendered for the whole song, so it is limited like a recording.
   if ((totalLength(violin.score) * 60) / (violin.score.bpm * TICKS_PER_QUARTER) > MAX_SECONDS)
@@ -123,6 +130,25 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
     undefined;
   const composer = document.querySelector('identification > creator[type=composer]')?.textContent?.trim() || undefined;
   return { score: violin.score, piano, title, ...(composer && { composer }) };
+}
+
+const numberIn = (element: Element | null) => Math.round(Number(element?.textContent) || 0);
+const tonicOf = (fifths: number) => (((fifths * 7) % 12) + 12) % 12;
+
+/**
+ * How far a part sounds from where it is written, in semitones. A clarinet in B flat, say, is written a tone above
+ * what is heard. Files say so; scores read from pictures don't, and there a part in another key than the violin is
+ * taken to be such an instrument, and moved down to the violin's key.
+ */
+function soundsAt(part: Element, violinFifths: number): number {
+  const said = part.querySelector(':scope > measure > attributes > transpose');
+  if (said) {
+    const shift = numberIn(said.querySelector('chromatic')) + 12 * numberIn(said.querySelector('octave-change'));
+    return Math.max(-36, Math.min(36, shift));
+  }
+  const key = part.querySelector(':scope > measure > attributes > key > fifths');
+  if (!key) return 0;
+  return -((((tonicOf(numberIn(key)) - tonicOf(violinFifths)) % 12) + 12) % 12);
 }
 
 /**

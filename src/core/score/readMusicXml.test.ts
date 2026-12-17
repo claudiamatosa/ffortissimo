@@ -533,3 +533,64 @@ test('reads who wrote the music, when the file says', () => {
   expect(read(credited('composer')).composer).toBe('L. van Beethoven');
   expect(read(credited('arranger')).composer).toBeUndefined();
 });
+
+const inKey = (fifths: number, extra = '') =>
+  ATTRIBUTES.replace('<fifths>0</fifths>', `<fifths>${fifths}</fifths>`).replace(
+    '</attributes>',
+    `${extra}</attributes>`,
+  );
+
+test('makes the backing from every part that isn’t the violin, where there is no piano', () => {
+  const { score, piano } = readMusicXml(
+    bytes(
+      musicXml({
+        parts: [
+          { name: 'Violin', measures: [note('A5', 4)] },
+          { name: 'Viola', measures: [note('C4', 2) + note('D4', 2)] },
+          { name: 'Violoncello', measures: [note('C3', 4)] },
+        ],
+      }),
+    ),
+    'trio.musicxml',
+  );
+  expect(score.notes[0].midi).toBe(81);
+  expect(piano.map((n) => n.midi)).toEqual([60, 48, 62]);
+  expect(piano.map((n) => n.start)).toEqual([0, 0, piano[2].start]);
+  expect(piano[2].start).toBeGreaterThan(0);
+});
+
+test('plays a part written in another key than the violin at the pitch it sounds', () => {
+  // As a picture of a score gives it: a clarinet in B flat and an alto saxophone, with nothing that says so.
+  const { piano } = readMusicXml(
+    bytes(
+      musicXml({
+        parts: [
+          { name: '', attributes: inKey(2), measures: [note('D5', 4)] },
+          { name: '', attributes: inKey(4), measures: [note('E4', 4)] },
+          { name: '', attributes: inKey(5), measures: [note('B4', 4)] },
+          { name: '', attributes: inKey(2), measures: [note('D3', 4)] },
+        ],
+      }),
+    ),
+    'score.musicxml',
+  );
+  expect(piano.map((n) => n.midi)).toEqual([62, 62, 50]);
+});
+
+test('follows what a file says about a part that sounds lower or higher than written', () => {
+  const horn = '<transpose><diatonic>-4</diatonic><chromatic>-7</chromatic></transpose>';
+  const piccolo = '<transpose><chromatic>0</chromatic><octave-change>1</octave-change></transpose>';
+  const { piano } = readMusicXml(
+    bytes(
+      musicXml({
+        parts: [
+          { name: 'Violin', measures: [note('A5', 4)] },
+          { name: 'Horn in F', attributes: inKey(1, horn), measures: [note('G4', 4)] },
+          { name: 'Piccolo', attributes: inKey(0, piccolo), measures: [note('C5', 4)] },
+        ],
+      }),
+    ),
+    'score.musicxml',
+  );
+  expect(piano.map((n) => n.midi)).toEqual([60, 84]);
+});
