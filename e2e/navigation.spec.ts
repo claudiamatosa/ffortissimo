@@ -101,7 +101,7 @@ test('moves between the modes of a song', async ({ page, isMobile }) => {
 });
 
 test('reaches the songs from every page', async ({ page }) => {
-  const link = page.getByRole('banner').getByRole('link', { name: 'Your songs' });
+  const link = page.getByRole('banner').getByRole('link', { name: 'Your music' });
   await reachPractice(page);
   const practice = page.url();
   for (const address of [practice, practice.replace('practice', 'edit'), '/?engine=ok#/add']) {
@@ -111,7 +111,7 @@ test('reaches the songs from every page', async ({ page }) => {
     await expect(songRows(page)).toHaveCount(1);
   }
   await songRows(page).getByRole('link', { name: 'northbound' }).click();
-  await page.getByRole('banner').getByRole('link', { name: 'Your songs' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Your music' }).click();
   await expect(songRows(page)).toHaveCount(1);
 });
 

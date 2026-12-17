@@ -38,7 +38,7 @@ export default defineConfig({
     ].map((browser) => ({
       ...browser,
       testMatch:
-        /(compose|copies|edit\w*|endings|fullScreen|import|navigation|pencil|practice|exports|recording|songs)\.spec/,
+        /(compose|copies|edit\w*|endings|fullScreen|import|navigation|pencil|practice|exports|recording|songs|walkthrough)\.spec/,
       grepInvert: /@real|@chrome/,
     })),
     // Downloads about 260 MB. 'real' needs a graphics chip; 'real-slow' runs without one: npm run e2e:real

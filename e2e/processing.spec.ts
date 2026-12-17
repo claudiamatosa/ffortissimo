@@ -31,7 +31,7 @@ for (const [scenario, message] of failures) {
     await openApp(page, scenario);
     await chooseFile(page);
     await expect(page.getByRole('alert')).toContainText(message);
-    await expect(page.getByRole('link', { name: 'Your songs' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Your music' })).toBeVisible();
     await expect(page.getByLabel('Choose another file')).toBeAttached();
   });
 }
@@ -92,13 +92,13 @@ test('shows less on phones: how far it is, the latest news and a short reminder'
   }
 });
 
-test('shows where the work stopped, and credits the tools on Your songs', async ({ page }) => {
+test('shows where the work stopped, and credits the tools on Your music', async ({ page }) => {
   await openApp(page, 'no-melody');
   await chooseFile(page);
   await expect(page.getByText('northbound wasn’t made into a score')).toBeVisible();
   await expect(page.getByTestId('step').filter({ hasText: 'Stopped here' })).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Your songs' }).click();
+  await page.getByRole('link', { name: 'Your music' }).click();
   await page.getByRole('button', { name: 'Settings' }).click();
   const demucs = page.getByRole('link', { name: /^HTDemucs by Meta/ });
   await expect(demucs).toHaveAttribute('href', 'https://github.com/facebookresearch/demucs');

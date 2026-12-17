@@ -1,0 +1,34 @@
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.list button {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-12) 0;
+  border: 0;
+  border-radius: var(--radius-4);
+  background: none;
+  text-align: start;
+  font: var(--type-body-default);
+  color: var(--text-secondary);
+}
+
+.list strong {
+  font: var(--type-label-button);
+  color: var(--text-primary);
+}
+
+.list button:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

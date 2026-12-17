@@ -16,7 +16,7 @@ test('names the page after the song and the mode, and the window too', () => {
 
 test('leads back to the songs', async () => {
   const { user, path } = renderInApp(shell, { open: sampleOpen(), path: '/songs/winter/practice' });
-  await user.click(screen.getByRole('link', { name: 'Your songs' }));
+  await user.click(screen.getByRole('link', { name: 'Your music' }));
   expect(path()).toBe('/');
 });
 

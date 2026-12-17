@@ -13,7 +13,7 @@ import { SMALL_SCREEN, useMediaQuery } from '@/shared/useMediaQuery';
 import styles from './MusicButtons.module.css';
 
 /**
- * On the ledge of Your songs: saves some or all of the music to one file, and opens saved music. Phones have one
+ * On the ledge of Your music: saves some or all of the music to one file, and opens saved music. Phones have one
  * button for the two, as there is no room for the words.
  */
 export function MusicButtons({ songs }: { songs: SavedSong[] }) {

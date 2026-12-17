@@ -28,7 +28,11 @@ export function PlaybackBar({ playback, place, from, small, record, recording, c
   const t = useT();
   const { position, duration, speed, playing, counting, toggle, seek } = playback;
   return (
-    <section className={cx(styles.bar, small && styles.small)} aria-label={t('practice.playback')}>
+    <section
+      className={cx(styles.bar, small && styles.small)}
+      aria-label={t('practice.playback')}
+      data-walkthrough="playback"
+    >
       <Slider
         surface="bar"
         className={styles.slider}

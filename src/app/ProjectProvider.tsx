@@ -16,6 +16,7 @@ import {
 } from '@/core/engine/types';
 import { isCopied, outdated, withCopy } from '@/core/project/copy';
 import { moveEndings } from '@/core/project/endings';
+import { EXAMPLE_ID, exampleSong, isExample } from '@/core/project/example';
 import { WORTH_RETRYING } from '@/core/project/failures';
 import {
   applyHistory,
@@ -116,8 +117,8 @@ export function ProjectProvider({
     retry,
   } = useAutosave(
     library,
-    // An empty page isn't kept, so that looking at one leaves nothing behind.
-    project && isBlank(project) ? undefined : project,
+    // An empty page isn't kept, so that looking at one leaves nothing behind. Neither is the example of a walkthrough.
+    project && (isBlank(project) || isExample(project)) ? undefined : project,
     removeModels,
   );
   const isUnsaved = (saving === 'no-space' || saving === 'blocked') && !(project && isCopied(project));
@@ -322,6 +323,14 @@ export function ProjectProvider({
 
   const openSong = useCallback(
     async (id: string) => {
+      if (id === EXAMPLE_ID) {
+        // Made here each time, so a walkthrough never depends on what is kept.
+        opening.current = undefined;
+        setHardToRead(undefined);
+        setProject(exampleSong());
+        setProblem(undefined);
+        return;
+      }
       if (opening.current === id) return;
       opening.current = id;
       setHardToRead(undefined);

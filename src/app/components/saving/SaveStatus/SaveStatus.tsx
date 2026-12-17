@@ -1,4 +1,5 @@
 import { useCopyText } from '@/app/hooks/useCopyText';
+import { isExample } from '@/core/project/example';
 import { isBlank } from '@/core/project/newSong';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { useT } from '@/i18n/useT';
@@ -14,8 +15,8 @@ export function SaveStatus() {
   const { saving, saveFile } = useProjectStore();
   const { project } = useOpenProject();
   const copyText = useCopyText();
-  // An empty page isn't kept, and there is nothing to lose.
-  if (isBlank(project)) return null;
+  // An empty page isn't kept, and there is nothing to lose. Neither is the example of a walkthrough.
+  if (isBlank(project) || isExample(project)) return null;
   const state = saving === 'saved' || saving === 'saving' ? saving : 'problem';
   return (
     <p className={styles.saveStatus}>

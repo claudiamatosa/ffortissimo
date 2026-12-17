@@ -27,6 +27,6 @@ test('leads back to the songs, and never translates the name of one', async () =
     { path: '/add' },
   );
   expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('translate', 'no');
-  await user.click(screen.getByRole('link', { name: 'Your songs' }));
+  await user.click(screen.getByRole('link', { name: 'Your music' }));
   expect(path()).toBe('/');
 });

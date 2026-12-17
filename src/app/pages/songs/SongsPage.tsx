@@ -90,7 +90,7 @@ export function SongsPage() {
               {t('songs.title')}
             </h1>
             <RecentSongs songs={arrangeSongs(songs, ALL)} />
-            <div className={styles.ledge}>
+            <div className={styles.ledge} data-walkthrough="songs">
               <SearchField
                 ref={field}
                 className={styles.search}

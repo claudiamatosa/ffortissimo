@@ -106,7 +106,7 @@ export async function exported(page: Page, name: string) {
 
 /** From a song to adding another one. */
 export async function addAnother(page: Page) {
-  await page.getByRole('banner').getByRole('link', { name: 'Your songs' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Your music' }).click();
   await page.getByRole('banner').getByRole('link', { name: 'Add music' }).click();
 }
 
@@ -128,7 +128,7 @@ export async function reachEditor(page: Page) {
 
 /** From any page of a song, or from adding one. */
 export async function toSongs(page: Page) {
-  await page.getByRole('banner').getByRole('link', { name: 'Your songs' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Your music' }).click();
   await page.getByRole('searchbox', { name: 'Find a song' }).waitFor();
 }
 /** Each song in the list. */
@@ -165,27 +165,27 @@ export async function reachTwoSongs(page: Page) {
   await toSongs(page);
 }
 
-/** Shows "Save music" and "Open saved music" on Your songs, which phones keep behind one button. */
+/** Shows "Save music" and "Open saved music" on Your music, which phones keep behind one button. */
 async function showMusicButtons(page: Page) {
   const both = page.getByRole('button', { name: 'Save or open music' });
   if (await both.isVisible()) await both.click();
 }
 
-/** Opens the list of music to save, from Your songs. */
+/** Opens the list of music to save, from Your music. */
 export async function chooseMusicToSave(page: Page) {
   await showMusicButtons(page);
   await page.getByRole('button', { name: 'Save music' }).click();
   return page.getByRole('dialog', { name: 'Save music to your computer' });
 }
 
-/** Saves every song as one file, from Your songs. */
+/** Saves every song as one file, from Your music. */
 export async function saveAllMusic(page: Page) {
   const dialog = await chooseMusicToSave(page);
   await dialog.getByRole('checkbox', { name: /^All \d+ pieces$/ }).check();
   return download(page, /^Save \d+ pieces$/);
 }
 
-/** Opens a file from Your songs. For one with several pieces, the answer is the list of them. */
+/** Opens a file from Your music. For one with several pieces, the answer is the list of them. */
 export async function openMusic(page: Page, file: { name: string; bytes: Buffer }) {
   await showMusicButtons(page);
   await page

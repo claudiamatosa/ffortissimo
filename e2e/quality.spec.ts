@@ -321,6 +321,21 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.getByRole('application').press('ArrowRight');
     await shows(page, 'Remove triplet');
   },
+  'the walkthroughs to choose from': async (page) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Walkthrough', exact: true }).click();
+    await page.getByRole('button', { name: /For students/ }).waitFor();
+  },
+  'before a walkthrough': async (page) => {
+    await page.goto('/?walkthrough=teacher');
+    await page.getByRole('dialog', { name: 'For teachers' }).waitFor();
+  },
+  'a stop of a walkthrough': async (page) => {
+    await page.goto('/?walkthrough=student');
+    await page.getByRole('button', { name: 'Start' }).click();
+    await page.getByRole('dialog', { name: 'Playing along' }).waitFor();
+    await page.getByTestId('walkthrough-ring').waitFor();
+  },
   editor: async (page) => {
     if (test.info().project.name !== 'phone') return chooseFirstNote(page);
     await reachPractice(page);

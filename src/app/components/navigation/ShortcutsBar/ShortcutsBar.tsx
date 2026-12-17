@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { AllShortcuts } from '@/app/components/navigation/AllShortcuts/AllShortcuts';
 import { Settings } from '@/app/components/settings/Settings/Settings';
+import { WalkthroughButton } from '@/app/components/walkthrough/WalkthroughButton/WalkthroughButton';
 import { useShortcutSetting } from '@/app/hooks/useShortcuts';
 import { useT } from '@/i18n/useT';
 import styles from './ShortcutsBar.module.css';
@@ -33,6 +34,7 @@ export function ShortcutsBar({ shortcuts, children }: { shortcuts: Shortcut[]; c
       <button type="button" className={styles.all} onClick={() => setShowing(true)}>
         {t('shortcuts.all')}
       </button>
+      <WalkthroughButton />
       <Settings />
       {showing && <AllShortcuts onClose={() => setShowing(false)} />}
     </footer>

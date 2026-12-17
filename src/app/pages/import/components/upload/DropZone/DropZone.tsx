@@ -43,6 +43,7 @@ export function DropZone({ onFiles, accept, onSaved, initialState = 'default' }:
     <fieldset
       className={cx(styles.zone, state === 'drag-over' && styles.dragOver, state === 'wrong-file' && styles.wrongFile)}
       aria-label={t('drop.label')}
+      data-walkthrough="add"
       onDragOver={(event) => {
         event.preventDefault();
         setState('drag-over');

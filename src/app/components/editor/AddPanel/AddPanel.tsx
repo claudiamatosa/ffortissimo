@@ -27,6 +27,7 @@ export function AddPanel({ editor, panel, heading }: { editor: ScoreEditor; pane
       heading={heading}
       collapse={t('add.collapse')}
       expand={t('add.expand')}
+      data-walkthrough="add-panel"
       {...panel}
     >
       <Choice

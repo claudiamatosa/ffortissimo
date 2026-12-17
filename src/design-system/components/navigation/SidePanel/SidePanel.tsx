@@ -19,6 +19,8 @@ interface SidePanelProps {
   onOpen?: (open: boolean) => void;
   /** Can't be used for now, such as while something else writes the music. */
   inert?: boolean;
+  /** A name for a walkthrough to find the panel by. */
+  'data-walkthrough'?: string;
   children: ReactNode;
 }
 
@@ -33,6 +35,7 @@ export function SidePanel({
   open,
   onOpen,
   inert,
+  'data-walkthrough': walkthroughName,
   children,
 }: SidePanelProps) {
   const [isCollapsed, setCollapsed] = useState(startsCollapsed);
@@ -42,6 +45,7 @@ export function SidePanel({
       className={cx(styles.panel, side === 'left' && styles.left, collapsed && styles.collapsed)}
       aria-label={title}
       inert={inert}
+      data-walkthrough={walkthroughName}
     >
       <header>
         {heading && !collapsed ? heading : <h2>{title}</h2>}

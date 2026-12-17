@@ -28,3 +28,9 @@ test.each([
   renderInApp(<SaveStatus />, { open: sampleOpen({ copy }) });
   expect(screen.getByText(text)).toBeInTheDocument();
 });
+
+test('says nothing about the example of a walkthrough, which is kept nowhere', () => {
+  renderInApp(<SaveStatus />, { open: sampleOpen({ id: 'example' }) });
+  expect(screen.queryByTestId('save-status')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Save a copy' })).not.toBeInTheDocument();
+});

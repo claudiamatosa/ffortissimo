@@ -154,6 +154,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
                 recording={isRecording}
                 count={recording.left}
                 aria-label={t(isRecording ? 'record.stop' : 'record.start')}
+                data-walkthrough="record"
                 onClick={record}
               />
             )

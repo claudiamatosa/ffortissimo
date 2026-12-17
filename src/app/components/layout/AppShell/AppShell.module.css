@@ -61,6 +61,11 @@
   color: var(--text-on-dark-secondary);
 }
 
+/* The question mark and the gear stay together at the end. */
+.private p {
+  margin-right: auto;
+}
+
 .private :focus-visible {
   outline-color: var(--focus-ring-on-dark);
 }

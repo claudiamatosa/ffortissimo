@@ -44,6 +44,7 @@ export type IconName =
   | 'flat'
   | 'full-screen'
   | 'half'
+  | 'help'
   | 'hold'
   | 'left'
   | 'mf'

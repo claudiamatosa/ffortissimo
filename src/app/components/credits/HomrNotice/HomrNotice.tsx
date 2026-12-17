@@ -2,7 +2,7 @@ import shared from '@/design-system/shared.module.css';
 import { useT } from '@/i18n/useT';
 import styles from './HomrNotice.module.css';
 
-/** The notice that homr's licence asks for, shown while it reads. Your songs has the credits for every tool. */
+/** The notice that homr's licence asks for, shown while it reads. Your music has the credits for every tool. */
 export function HomrNotice() {
   const t = useT();
   return (

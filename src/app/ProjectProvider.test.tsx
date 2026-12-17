@@ -649,3 +649,16 @@ test('saves a copy before leaving a song that can’t be kept here', async () =>
   expect(path()).toBe('/processing');
   expect(store().open!.project.copy).toEqual({ at: expect.any(Number) });
 });
+
+test('opens the example of a walkthrough without reading or keeping it, even after a change', async () => {
+  const library = fakeLibrary();
+  const { store } = setUp(library);
+  await act(() => store().openSong('example'));
+  expect(store().open!.project).toMatchObject({ id: 'example', title: 'Ode to Joy' });
+  expect(store().problem).toBeUndefined();
+  await changeScore(store);
+  expect(store().open!.changes).toBe(1);
+  expect(library.open).not.toHaveBeenCalled();
+  expect(library.save).not.toHaveBeenCalled();
+  expect(store().saving).toBe('saved');
+});

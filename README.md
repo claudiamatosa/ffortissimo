@@ -2,7 +2,9 @@
 
 Turns a sung song into a violin part and a backing track from a sound file. Everything runs in the browser, so songs are never uploaded and it's fully private.
 
-Songs, changes and practice settings save by themselves in the browser, under the "Your songs" page. In addition, they can be saved to the user's computer as an `.ffortissimo` file. A few seconds after a song is saved, the recordings are compressed as Opus, to about a tenth of the size of WAV. Songs stay WAV in Safari, where the encoder weakens the bass.
+Songs, changes and practice settings save by themselves in the browser, under the "Your music" page. In addition, they can be saved to the user's computer as an `.ffortissimo` file. A few seconds after a song is saved, the recordings are compressed as Opus, to about a tenth of the size of WAV. Songs stay WAV in Safari, where the encoder weakens the bass.
+
+The question mark at the bottom of every page opens a walkthrough of the pages, on an example song that is never kept. Adding `?walkthrough=student`, `?walkthrough=teacher` or `?walkthrough=composer` to the address starts one, so a link to it can be shared.
 
 This is an experiment and the score transcription isn't perfect, but hopefully the manual edit mode should help a bit with that.
 

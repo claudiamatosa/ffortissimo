@@ -12,7 +12,7 @@ test('lists the keys of every page, and closes', async () => {
     'Practice',
     'Arrange',
     'Compose',
-    'Your songs',
+    'Your music',
   ]);
   expect(dialog.getByText('Shift 0 to 4')).toBeInTheDocument();
   await user.click(dialog.getByRole('button', { name: 'Close' }));

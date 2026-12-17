@@ -61,7 +61,7 @@ test('asks once for each song', async ({ page, isMobile }) => {
   await expect(reminder(page)).toHaveCount(0);
 });
 
-test('reminds on Your songs after a week, and saves the music that is ticked', async ({ page }) => {
+test('reminds on Your music after a week, and saves the music that is ticked', async ({ page }) => {
   await reachPractice(page);
   await saved(page);
   await toSongs(page);

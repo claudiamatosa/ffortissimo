@@ -37,7 +37,7 @@ test('keeps no song until something is written, also after a reload', async ({ p
   await newSong(page);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Compose New song' })).toBeVisible();
-  await page.getByRole('link', { name: 'Your songs' }).click();
+  await page.getByRole('link', { name: 'Your music' }).click();
   await expect(page.getByRole('heading', { name: 'Interactive violin practice' })).toBeVisible();
 });
 
@@ -140,7 +140,7 @@ test('opens again from a file, with the measures it has', async ({ page }) => {
   const file = await exported(page, 'Save a copy .ffortissimo');
   await page.goto('/?engine=ok');
   await page.getByRole('banner').getByRole('link', { name: 'Add music' }).click();
-  // Your songs has a button of the same name, so the Add music page has to be there first.
+  // Your music has a button of the same name, so the Add music page has to be there first.
   await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
   await page
     .getByLabel('Open saved music')
