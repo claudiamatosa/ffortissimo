@@ -9,20 +9,20 @@ const numbers = (page: Page) =>
     .filter({ hasText: /^[0-4]$/ });
 const needsEditor = () => test.skip(test.info().project.name === 'phone', 'The editor needs a bigger screen.');
 
-test('shows finger numbers on every note, or only on unusual strings, until they are switched off', async ({
+test('shows finger numbers only on unusual strings at first, or on every note, until they are switched off', async ({
   page,
 }) => {
   await reachPractice(page);
   // Strings and note names aren't written on the music.
   await expect(page.getByTestId('score-view').locator('[class~="osmd-lyrics"]')).toHaveCount(0);
+  // Only the notes away from their usual string have a number.
   const before = await numbers(page).count();
-  expect(before).toBeGreaterThan(5);
   await openShow(page);
   await expect(page.getByRole('switch', { name: 'Strings' })).toHaveCount(0);
   await expect(page.getByRole('switch', { name: 'Note names' })).toHaveCount(0);
-  // Only the notes away from their usual string keep a number.
-  await page.getByRole('radio', { name: 'Only where the string isn’t the usual one' }).check({ force: true });
-  await expect.poll(() => numbers(page).count()).toBeLessThan(before);
+  await expect(page.getByRole('radio', { name: 'Only where the string isn’t the usual one' })).toBeChecked();
+  await page.getByRole('radio', { name: 'On every note' }).check({ force: true });
+  await expect.poll(() => numbers(page).count()).toBeGreaterThan(Math.max(5, before));
   await page.getByRole('switch', { name: 'Finger numbers' }).click();
   // What is left is the time signature, if it is written as text.
   await expect.poll(() => numbers(page).count()).toBeLessThan(5);
@@ -120,18 +120,25 @@ test('chooses a string for every later note of the same pitch', async ({ page })
 
 test('prints without finger numbers when asked, and the page keeps them', async ({ page }) => {
   await reachPractice(page);
-  const all = await exported(page, 'To print PDF');
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
-  await page.getByRole('button', { name: 'To print PDF' }).click();
+  await openShow(page);
+  await page.getByRole('radio', { name: 'On every note' }).check({ force: true });
+  await close(page);
   const dialog = page.getByRole('dialog', { name: 'Print the score' });
-  await dialog.getByRole('switch', { name: 'Finger numbers' }).click();
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    dialog.getByRole('button', { name: 'Save as PDF' }).click(),
-  ]);
-  const plain = await (await download.createReadStream()).toArray();
-  expect(Buffer.concat(plain).length).toBeLessThan(all.bytes.length);
-  await expect(dialog).toHaveCount(0);
+  const print = async (choose: () => Promise<void>) => {
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'To print PDF' }).click();
+    await choose();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      dialog.getByRole('button', { name: 'Save as PDF' }).click(),
+    ]);
+    const parts = await (await download.createReadStream()).toArray();
+    await expect(dialog).toHaveCount(0);
+    return Buffer.concat(parts).length;
+  };
+  const all = await print(() => dialog.getByRole('radio', { name: 'On every note' }).check({ force: true }));
+  const plain = await print(() => dialog.getByRole('switch', { name: 'Finger numbers' }).click());
+  expect(plain).toBeLessThan(all);
   // The music on the page still has them.
   await expect.poll(() => numbers(page).count()).toBeGreaterThan(5);
 });

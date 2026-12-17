@@ -7,7 +7,14 @@
   overflow-wrap: anywhere;
 }
 
-.credits a {
+/* After the tools, the app itself. */
+.code {
+  margin: var(--space-8) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.credits a,
+.code a {
   font: var(--type-label-button);
   color: var(--text-link);
   text-decoration: underline;
@@ -20,7 +27,12 @@
     gap: 0;
   }
 
-  .credits a {
+  .code {
+    margin: 0;
+  }
+
+  .credits a,
+  .code a {
     display: flex;
     align-items: center;
     min-height: 44px;

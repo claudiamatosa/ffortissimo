@@ -379,6 +379,7 @@ test('switches finger numbers off from the end of the Selected note panel, as in
     .getByTestId('score-view')
     .locator('text')
     .filter({ hasText: /^[0-4]$/ });
+  await panel.getByRole('radio', { name: 'On every note' }).check({ force: true });
   await expect.poll(() => numbers.count()).toBeGreaterThan(5);
   await panel.getByRole('switch', { name: 'Finger numbers' }).click();
   await expect.poll(() => numbers.count()).toBeLessThan(5);

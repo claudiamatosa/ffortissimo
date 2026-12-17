@@ -28,6 +28,7 @@ test('prints finger numbers, named after the song and level, without strings or 
   vi.mocked(scorePdf).mockResolvedValue(made);
   const { user, onClose } = setUp();
   expect(screen.getAllByRole('switch')).toHaveLength(2);
+  await user.click(screen.getByRole('radio', { name: 'On every note' }));
   await user.click(save());
   expect(printed()).toContain('<fingering>');
   expect(printed()).not.toContain('<text>D</text>');
@@ -51,12 +52,10 @@ test('leaves out what is switched off', async () => {
   expect(store.changeSettings).not.toHaveBeenCalled();
 });
 
-test('prints only the fingers on another string than usual, when asked', async () => {
+test('prints only the fingers on another string than usual, unless asked', async () => {
   vi.mocked(scorePdf).mockResolvedValue(new Blob());
   const { user } = setUp();
-  const every = screen.getByRole('radio', { name: 'On every note' });
-  expect(every).toBeChecked();
-  await user.click(screen.getByRole('radio', { name: 'Only where the string isn’t the usual one' }));
+  expect(screen.getByRole('radio', { name: 'Only where the string isn’t the usual one' })).toBeChecked();
   await user.click(save());
   // Winter song has none of those, so nothing is numbered.
   expect(printed()).not.toContain('<fingering>');

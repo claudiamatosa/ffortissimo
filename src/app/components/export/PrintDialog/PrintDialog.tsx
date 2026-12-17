@@ -18,7 +18,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
   const { name, write } = useScoreFile();
   const [fingers, setFingers] = useState(true);
-  const [which, setWhich] = useState<'all' | 'unusual'>('all');
+  const [which, setWhich] = useState<'all' | 'unusual'>('unusual');
   const { score, marks } = useOpenProject();
   const [shown, setShown] = useState<Shown>('both');
   const [pencil, setPencil] = useState(true);
@@ -55,8 +55,8 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
                 layout="menu"
                 label={t('fingers.which')}
                 options={[
-                  { value: 'all', label: t('fingers.all') },
                   { value: 'unusual', label: t('fingers.unusual') },
+                  { value: 'all', label: t('fingers.all') },
                 ]}
                 value={which}
                 onChange={setWhich}

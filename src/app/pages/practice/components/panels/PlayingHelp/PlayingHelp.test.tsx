@@ -18,9 +18,9 @@ test('says which note is played, and what to show', async () => {
   // Strings and note names aren't on the music, so there is nothing to show of them.
   expect(screen.queryByRole('switch', { name: 'Strings' })).not.toBeInTheDocument();
   expect(screen.queryByRole('switch', { name: 'Note names' })).not.toBeInTheDocument();
-  expect(screen.getByRole('radio', { name: 'On every note' })).toBeChecked();
-  await user.click(screen.getByRole('radio', { name: 'Only where the string isn’t the usual one' }));
-  expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ fingers: 'unusual' });
+  expect(screen.getByRole('radio', { name: 'Only where the string isn’t the usual one' })).toBeChecked();
+  await user.click(screen.getByRole('radio', { name: 'On every note' }));
+  expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ fingers: true });
   vi.mocked(store.changeSettings).mockClear();
   await user.click(screen.getByRole('switch', { name: 'Finger numbers' }));
   expect(store.changeSettings).toHaveBeenCalledExactlyOnceWith({ fingers: false });

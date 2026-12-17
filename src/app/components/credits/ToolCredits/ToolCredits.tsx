@@ -18,9 +18,13 @@ const creditsIn = (t: Translate): Credit[] => [
   { text: t('credits.homrWeights'), href: 'https://github.com/liebharc/homr' },
 ];
 
-/** Says that music stays on the device, and credits the open-source tools that make the score. Links open in a new tab, so that nothing in progress is lost. */
+const REPOSITORY = 'https://github.com/claudiamatosa/ffortissimo';
+
+/** Says that music stays on the device, credits the open-source tools that make the score, and links to the code of the
+ * app. Links open in a new tab, so that nothing in progress is lost. */
 export function ToolCredits() {
   const t = useT();
+  const newTab = <span className={shared.visuallyHidden}>({t('credits.newTab')})</span>;
   return (
     <section>
       <h2>{t('credits.title')}</h2>
@@ -29,11 +33,16 @@ export function ToolCredits() {
         {creditsIn(t).map(({ text, href }) => (
           <li key={text}>
             <a href={href} target="_blank" rel="noopener noreferrer">
-              {text} <span className={shared.visuallyHidden}>({t('credits.newTab')})</span>
+              {text} {newTab}
             </a>
           </li>
         ))}
       </ul>
+      <p className={styles.code}>
+        <a href={REPOSITORY} target="_blank" rel="noopener noreferrer">
+          {t('credits.app')} {newTab}
+        </a>
+      </p>
     </section>
   );
 }

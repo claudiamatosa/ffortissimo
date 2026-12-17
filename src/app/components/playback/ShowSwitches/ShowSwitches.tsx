@@ -1,3 +1,4 @@
+import { USUAL_FINGERS } from '@/app/shownHelp';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { Choice } from '@/design-system/components/forms/Choice/Choice';
 import { SwitchList } from '@/design-system/components/forms/SwitchList/SwitchList';
@@ -12,12 +13,12 @@ interface ShowSwitchesProps {
   surface?: 'paper' | 'dark';
 }
 
-/** What is shown on the music: finger numbers, on every note or only where the string isn't the usual one, as when
+/** What is shown on the music: finger numbers, only where the string isn't the usual one or on every note, as when
  * printing, then pencil marks and the beat. */
 export function ShowSwitches({ follow, onFollow, surface }: ShowSwitchesProps) {
   const t = useT();
   const { changeSettings } = useProjectStore();
-  const { beatMarker = true, fingers = true, pencil = true } = useOpenProject().project.settings;
+  const { beatMarker = true, fingers = USUAL_FINGERS, pencil = true } = useOpenProject().project.settings;
   return (
     <>
       <SwitchList
@@ -26,8 +27,8 @@ export function ShowSwitches({ follow, onFollow, surface }: ShowSwitchesProps) {
           {
             name: t('help.fingers'),
             on: fingers !== false,
-            // Turned on again, they are where they were.
-            onChange: (on) => changeSettings({ fingers: on && (fingers === 'unusual' ? 'unusual' : true) }),
+            // Turned on again, they are where they are at first.
+            onChange: (on) => changeSettings({ fingers: on && USUAL_FINGERS }),
           },
         ]}
       />
@@ -38,8 +39,8 @@ export function ShowSwitches({ follow, onFollow, surface }: ShowSwitchesProps) {
             surface={surface}
             label={t('fingers.which')}
             options={[
-              { value: 'all', label: t('fingers.all') },
               { value: 'unusual', label: t('fingers.unusual') },
+              { value: 'all', label: t('fingers.all') },
             ]}
             value={fingers === 'unusual' ? 'unusual' : 'all'}
             onChange={(which) => changeSettings({ fingers: which === 'unusual' ? 'unusual' : true })}

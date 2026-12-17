@@ -5,7 +5,7 @@ import { ToolCredits } from './ToolCredits';
 
 const links = () => screen.getAllByRole('link').map((link) => link.getAttribute('href'));
 
-test('says the music stays on the device, and credits every tool', () => {
+test('says the music stays on the device, credits every tool, and links to the code of the app', () => {
   renderInApp(<ToolCredits />);
   expect(screen.getByRole('heading', { level: 2, name: 'Private and open source' })).toBeInTheDocument();
   expect(screen.getByText(/processed on this device and never uploaded/)).toBeInTheDocument();
@@ -16,7 +16,11 @@ test('says the music stays on the device, and credits every tool', () => {
     'https://github.com/liebharc/homr',
     'https://github.com/claudiamatosa/homr-web',
     'https://github.com/liebharc/homr',
+    'https://github.com/claudiamatosa/ffortissimo',
   ]);
+  expect(
+    screen.getByRole('link', { name: 'The code for ffortissimo is on GitHub, MIT licence (opens in a new tab)' }),
+  ).toHaveAttribute('target', '_blank');
 });
 
 test('shows homr’s notice, linking to homr before the web port', () => {

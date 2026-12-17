@@ -105,4 +105,8 @@ test('shows where the work stopped, and credits the tools on Your music', async 
   const demucs = page.getByRole('link', { name: /^HTDemucs by Meta/ });
   await expect(demucs).toHaveAttribute('href', 'https://github.com/facebookresearch/demucs');
   await expect(demucs).toHaveAttribute('target', '_blank');
+  await expect(page.getByRole('link', { name: /^The code for ffortissimo is on GitHub/ })).toHaveAttribute(
+    'href',
+    'https://github.com/claudiamatosa/ffortissimo',
+  );
 });

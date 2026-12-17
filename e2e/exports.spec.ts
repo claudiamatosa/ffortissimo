@@ -20,7 +20,7 @@ test('exports a PDF', async ({ page }) => {
   expect(pdf.bytes.length).toBeGreaterThan(5000);
 });
 
-test('prints with finger numbers, on every note at first, and pencil marks', async ({ page }) => {
+test('prints with finger numbers, only on unusual strings at first, and pencil marks', async ({ page }) => {
   await reachPractice(page);
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   await page.getByRole('button', { name: 'To print PDF', exact: true }).click();
@@ -28,7 +28,7 @@ test('prints with finger numbers, on every note at first, and pencil marks', asy
   await expect(dialog.getByRole('switch')).toHaveCount(2);
   await expect(dialog.getByRole('switch', { name: 'Finger numbers' })).toBeChecked();
   await expect(dialog.getByRole('switch', { name: 'Pencil marks' })).toBeChecked();
-  await expect(dialog.getByRole('radio', { name: 'On every note' })).toBeChecked();
+  await expect(dialog.getByRole('radio', { name: 'Only where the string isn’t the usual one' })).toBeChecked();
   await close(page);
 });
 
