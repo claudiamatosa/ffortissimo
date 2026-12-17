@@ -36,6 +36,13 @@ export interface SheetMusic {
   piano: PlacedNote[];
   title?: string;
   composer?: string;
+  /** Where the speed changes after the start, in ticks, and to how many quarter notes a minute. */
+  tempos?: TempoAt[];
+}
+
+export interface TempoAt {
+  at: number;
+  bpm: number;
 }
 
 const EXTENSIONS = /\.(musicxml|xml|mxl)$/i;
@@ -57,6 +64,8 @@ const MOST_MEASURES = 3000;
 const DEFAULT_BPM = 96;
 /** Slower than this is more likely a mistake in the file than music. */
 const SLOWEST_BPM = 20;
+/** More changes of speed than any piece has. */
+const MOST_TEMPOS = 200;
 
 const STEPS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const LOUDNESSES: Loudness[] = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
@@ -72,6 +81,13 @@ const MARKS: Record<string, Mark> = {
   'breath-mark': 'breath',
   caesura: 'break',
   'trill-mark': 'trill',
+  shake: 'trill',
+  'inverted-mordent': 'short-trill',
+  mordent: 'mordent',
+  turn: 'turn',
+  'inverted-turn': 'turn',
+  'delayed-turn': 'turn',
+  tremolo: 'tremolo',
   'down-bow': 'down-bow',
   'up-bow': 'up-bow',
 };
@@ -158,7 +174,13 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
     document.querySelector('movement-title')?.textContent?.trim() ||
     undefined;
   const composer = document.querySelector('identification > creator[type=composer]')?.textContent?.trim() || undefined;
-  return { score: violin.score, piano, title, ...(composer && { composer }) };
+  return {
+    score: violin.score,
+    piano,
+    title,
+    ...(composer && { composer }),
+    ...(violin.tempos.length > 0 && { tempos: violin.tempos }),
+  };
 }
 
 const numberIn = (element: Element | null) => Math.round(Number(element?.textContent) || 0);
@@ -249,6 +271,8 @@ function readPart(part: Element) {
   let bpm: number | undefined;
   let barStart = 0;
   let keySeen = false;
+  /** Every speed the part gives, with where. */
+  const tempos: TempoAt[] = [];
   /** Every key signature, with the tick of the measure it is in. */
   const keys: KeyAt[] = [];
   const meters: Meter[] = [];
@@ -318,6 +342,8 @@ function readPart(part: Element) {
           const tempo = Number(child.querySelector('sound')?.getAttribute('tempo'));
           const perMinute = Number(child.querySelector('metronome per-minute')?.textContent);
           bpm ??= tempo || perMinute || undefined;
+          if (tempo || perMinute)
+            tempos.push({ at: barStart + (cursor * TICKS_PER_QUARTER) / divisions, bpm: tempo || perMinute });
           const dynamic = child.querySelector('dynamics > *')?.nodeName;
           if (dynamic && LOUDNESSES.includes(dynamic as Loudness)) loudness = dynamic as Loudness;
           else if (dynamic && NEAREST_LOUDNESS[dynamic]) loudness = NEAREST_LOUDNESS[dynamic];
@@ -345,6 +371,11 @@ function readPart(part: Element) {
         }
         case 'sound':
           bpm ??= Number(child.getAttribute('tempo')) || undefined;
+          if (Number(child.getAttribute('tempo')))
+            tempos.push({
+              at: barStart + (cursor * TICKS_PER_QUARTER) / divisions,
+              bpm: Number(child.getAttribute('tempo')),
+            });
           break;
         case 'backup':
           cursor -= amount(child.querySelector('duration'));
@@ -501,7 +532,12 @@ function readPart(part: Element) {
     bpm: bpm && bpm >= SLOWEST_BPM && bpm <= 400 ? bpm : DEFAULT_BPM,
     measures: count,
   };
-  return { score, all, melody: notes, keys };
+  // The changes after the first speed, each a speed that can be played, and only where it really changes.
+  const changes = tempos
+    .filter(({ at, bpm: speed }) => at > 0 && speed >= SLOWEST_BPM && speed <= 400)
+    .filter(({ bpm: speed }, i, list) => speed !== (list[i - 1]?.bpm ?? score.bpm))
+    .slice(0, MOST_TEMPOS);
+  return { score, all, melody: notes, keys, tempos: changes };
 }
 
 /** The numbers of the slurs that begin or end on a note, which tell those that overlap apart. */

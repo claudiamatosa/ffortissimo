@@ -85,3 +85,31 @@ test('puts a beat on every quarter note across bars of any length', () => {
   expect(grid.beats).toHaveLength(totalLength(score) / 960 + 1);
   expect(grid.beatsPerBar).toBe(4);
 });
+
+test('keeps a change of speed along the way in the beats of the song', async () => {
+  const { gridWithTempos } = await import('./sheetSong');
+  const { readMusicXml } = await import('@/core/score/readMusicXml');
+  const { bytes, musicXml, note } = await import('@/test/musicXml');
+  const tempo = (bpm: number) =>
+    `<direction><direction-type><words>x</words></direction-type><sound tempo="${bpm}"/></direction>`;
+  const music = readMusicXml(
+    bytes(
+      musicXml({
+        parts: [
+          {
+            name: 'Violin',
+            measures: [tempo(120) + note('C5', 4), tempo(60) + note('D5', 4), tempo(60) + note('E5', 4)],
+          },
+        ],
+      }),
+    ),
+    'x.musicxml',
+  );
+  expect(music.score.bpm).toBe(120);
+  expect(music.tempos).toEqual([{ at: 4 * 960, bpm: 60 }]);
+  const grid = gridWithTempos(music.score, music.tempos!);
+  expect(grid.beats.slice(0, 7)).toEqual([0, 0.5, 1, 1.5, 2, 3, 4]);
+  const song = sheetSong(music, { title: 'x', fileName: 'x.musicxml' });
+  expect(song.grid.beats.slice(0, 7)).toEqual([0, 0.5, 1, 1.5, 2, 3, 4]);
+  expect(song.duration).toBeGreaterThan(10);
+});

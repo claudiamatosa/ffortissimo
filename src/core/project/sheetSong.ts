@@ -1,6 +1,6 @@
 import { EngineError } from '@/core/engine/types';
 import { firstBeatsPerBar, totalLength } from '@/core/score/bars';
-import type { SheetMusic } from '@/core/score/readMusicXml';
+import type { SheetMusic, TempoAt } from '@/core/score/readMusicXml';
 import { TICKS_PER_QUARTER } from '@/core/score/ticks';
 import type { BeatGrid, Score } from '@/core/score/types';
 import { RING } from './longest';
@@ -19,6 +19,23 @@ export function evenGrid(score: Score): BeatGrid {
   };
 }
 
+/**
+ * Beats for a score whose speed changes along the way: each beat lasts what the speed at its start says. The songs
+ * keep their beats, so the changes stay when the song is saved and opened again.
+ */
+export function gridWithTempos(score: Score, tempos: TempoAt[]): BeatGrid {
+  const even = evenGrid(score);
+  const changes = [...tempos].sort((a, b) => a.at - b.at);
+  let time = 0;
+  const beats = even.beats.map((_, i) => {
+    const at = time;
+    const bpm = changes.findLast((change) => change.at <= i * TICKS_PER_QUARTER)?.bpm ?? score.bpm;
+    time += 60 / bpm;
+    return at;
+  });
+  return { ...even, beats };
+}
+
 /** A song from sheet music: the violin part as written, and the piano part as its backing. */
 export function sheetSong(music: SheetMusic, source: { title: string; fileName: string }): Project {
   // What the app opens now it must open again once saved, so it passes the same checks as a saved song.
@@ -27,7 +44,7 @@ export function sheetSong(music: SheetMusic, source: { title: string; fileName: 
   } catch (error) {
     throw new EngineError('unreadable', String(error));
   }
-  const grid = evenGrid(music.score);
+  const grid = music.tempos?.length ? gridWithTempos(music.score, music.tempos) : evenGrid(music.score);
   const duration = grid.beats.at(-1)! + RING;
   // The backing takes as long to work out as its notes sound, so a file cannot ask for hours of it.
   if (!isPianoShortEnough(music.piano, grid)) throw new EngineError('too-long');

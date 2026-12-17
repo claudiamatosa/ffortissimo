@@ -69,6 +69,10 @@ const MARKS: Mark[] = [
   'down-bow',
   'up-bow',
   'trill',
+  'short-trill',
+  'mordent',
+  'turn',
+  'tremolo',
   'pizz',
   'arco',
 ];

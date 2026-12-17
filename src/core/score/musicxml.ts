@@ -7,7 +7,7 @@ import type { Finger, Jump, Mark, MeasureSign, Score, ScoreItem, Tuplet, ViolinS
 import { withViolin } from './violins';
 
 /** Where each mark goes in MusicXML. Those that end a note go on its last piece. */
-const MARKS: Partial<Record<Mark, { group?: string; tag: string; atEnd?: boolean }>> = {
+const MARKS: Partial<Record<Mark, { group?: string; tag: string; atEnd?: boolean; xml?: string }>> = {
   staccato: { group: 'articulations', tag: 'staccato' },
   tenuto: { group: 'articulations', tag: 'tenuto' },
   accent: { group: 'articulations', tag: 'accent' },
@@ -16,6 +16,11 @@ const MARKS: Partial<Record<Mark, { group?: string; tag: string; atEnd?: boolean
   'down-bow': { group: 'technical', tag: 'down-bow' },
   'up-bow': { group: 'technical', tag: 'up-bow' },
   trill: { group: 'ornaments', tag: 'trill-mark' },
+  'short-trill': { group: 'ornaments', tag: 'inverted-mordent' },
+  mordent: { group: 'ornaments', tag: 'mordent' },
+  turn: { group: 'ornaments', tag: 'turn' },
+  // Three strokes through the stem.
+  tremolo: { group: 'ornaments', tag: 'tremolo', xml: '<tremolo type="single">3</tremolo>' },
   hold: { tag: 'fermata', atEnd: true },
 };
 const WORDS: Partial<Record<Mark, string>> = { pizz: 'pizz.', arco: 'arco' };
@@ -237,7 +242,7 @@ function marksXml(item: ScoreItem, isFirst: boolean, isLast: boolean, finger?: F
   const add = (group: string, xml: string) => groups.set(group, (groups.get(group) ?? '') + xml);
   for (const mark of item.marks ?? []) {
     const place = MARKS[mark];
-    if (place && (place.atEnd ? isLast : isFirst)) add(place.group ?? '', `<${place.tag}/>`);
+    if (place && (place.atEnd ? isLast : isFirst)) add(place.group ?? '', place.xml ?? `<${place.tag}/>`);
   }
   if (isFirst && finger !== undefined) add('technical', `<fingering>${finger}</fingering>`);
   if (isFirst && string) add('technical', `<string>${STRINGS.indexOf(string) + 1}</string>`);

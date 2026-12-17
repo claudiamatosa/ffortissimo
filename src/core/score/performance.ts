@@ -247,6 +247,9 @@ interface Sound {
   short?: boolean;
   breath?: boolean;
   trill?: boolean;
+  /** A few quick notes at the start, counted in steps of the key from the note: 1 is the next one up. */
+  figure?: number[];
+  tremolo?: boolean;
   /** The grace notes just before this one, for when the music jumps straight to it. */
   graces?: Sound[];
 }
@@ -257,7 +260,13 @@ const LEVELS: Record<Loudness, number> = { pp: 0.4, p: 0.55, mp: 0.75, mf: 1, f:
 /** How far a sign for getting louder or softer goes, when no sign after it says how loud. */
 const ONE_STEP = 1.3;
 
-type Manner = Pick<Sound, 'level' | 'levelEnd' | 'accent' | 'plucked' | 'short' | 'breath' | 'trill'>;
+type Manner = Pick<
+  Sound,
+  'level' | 'levelEnd' | 'accent' | 'plucked' | 'short' | 'breath' | 'trill' | 'figure' | 'tremolo'
+>;
+
+/** The quick notes of each ornament before its note is held: up and back, down and back, or around it. */
+const FIGURES = { 'short-trill': [0, 1], mordent: [0, -1], turn: [1, 0, -1] } as const;
 
 /**
  * How each note is played, from the signs on it and before it: how loud, getting louder or softer, with an accent,
@@ -304,6 +313,10 @@ function mannerOf(notes: WrittenNote[]): Map<number, Manner> {
       ...(marks.includes('staccato') && { short: true }),
       ...(marks.includes('breath') && { breath: true }),
       ...(marks.includes('trill') && { trill: true }),
+      ...(marks.includes('tremolo') && { tremolo: true }),
+      ...(marks.includes('short-trill') && { figure: [...FIGURES['short-trill']] }),
+      ...(marks.includes('mordent') && { figure: [...FIGURES.mordent] }),
+      ...(marks.includes('turn') && { figure: [...FIGURES.turn] }),
     });
     if (changing && endOf(note) >= changing.until) {
       level = changing.target;
@@ -313,28 +326,45 @@ function mannerOf(notes: WrittenNote[]): Map<number, Manner> {
   return out;
 }
 
-/** Makes the sounds short, leaves a breath, and turns a trill into its notes. */
+/** Makes the sounds short, leaves a breath, and turns trills and other ornaments into their notes. */
 function withMarks(sounds: Sound[], scale: number[]): Sound[] {
+  // The next note of the key above or below.
+  const up = (midi: number) => midi + (scale.includes((midi + 1) % 12) ? 1 : 2);
+  const down = (midi: number) => midi - (scale.includes((((midi - 1) % 12) + 12) % 12) ? 1 : 2);
+  const stepped = (midi: number, steps: number) => (steps > 0 ? up(midi) : steps < 0 ? down(midi) : midi);
   return sounds.flatMap((sound) => {
-    const { short, breath, trill, ...plain } = sound;
+    const { short, breath, trill, figure, tremolo, ...plain } = sound;
     if (short) plain.length = Math.max(GRACE / 2, plain.length / 2);
     else if (breath) plain.length -= Math.min(SIXTEENTH, plain.length / 4);
+    const { graces: _graces, ...rest } = plain;
+    const end = plain.start + plain.length;
+    /** Quick sounds from the start of the note, each a 32nd, and the last one to the end of it. */
+    const quick = (pitches: number[], joined: boolean) =>
+      pitches.map((midi, i) => {
+        const start = plain.start + i * GRACE;
+        return {
+          ...(i === 0
+            ? plain
+            : { ...rest, accent: undefined, ...(joined ? { slurred: true } : { slurred: undefined }) }),
+          start,
+          length: i === pitches.length - 1 ? end - start : GRACE,
+          midi,
+        };
+      });
     const turns = Math.floor(plain.length / GRACE);
-    if (!trill || plain.plucked || turns < 4) return [plain];
+    if (plain.plucked) return [plain];
+    // The note again and again, each with a bow of its own.
+    if (tremolo && turns >= 2) return quick(Array(turns).fill(plain.midi), false);
     // Between the note and the next one up in the key, ending on the note.
-    const upper = plain.midi + (scale.includes((plain.midi + 1) % 12) ? 1 : 2);
-    const count = turns % 2 ? turns : turns - 1;
-    return Array.from({ length: count }, (_, i) => {
-      const isLast = i === count - 1;
-      const start = plain.start + i * GRACE;
-      const { graces: _graces, ...rest } = plain;
-      return {
-        ...(i === 0 ? plain : { ...rest, slurred: true, accent: undefined }),
-        start,
-        length: isLast ? plain.start + plain.length - start : GRACE,
-        midi: i % 2 ? upper : plain.midi,
-      };
-    });
+    if (trill && turns >= 4)
+      return quick(
+        Array.from({ length: turns % 2 ? turns : turns - 1 }, (_, i) => (i % 2 ? up(plain.midi) : plain.midi)),
+        true,
+      );
+    // A few quick notes, and then the note for the time that is left: at least as long as they took.
+    if (figure && turns >= figure.length * 2)
+      return quick([...figure.map((steps) => stepped(plain.midi, steps)), plain.midi], true);
+    return [plain];
   });
 }
 

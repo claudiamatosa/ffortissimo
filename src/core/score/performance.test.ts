@@ -345,6 +345,36 @@ describe('marks that are heard', () => {
     expect([...new Set(second.map((n) => n.midi))]).toEqual([62, 64]);
   });
 
+  test('plays a short trill, a mordent and a turn as a few quick notes, then holds the note', () => {
+    const pitches = (mark: 'short-trill' | 'mordent' | 'turn', midi: number) =>
+      played([quarter(0, midi, { marks: [mark] }), quarter(1, 60)])
+        .filter((n) => n.start < 0.4999)
+        .map((n) => n.midi);
+    // In C major: around E are F and D, and around C are D and B.
+    expect(pitches('short-trill', 64)).toEqual([64, 65, 64]);
+    expect(pitches('mordent', 64)).toEqual([64, 62, 64]);
+    expect(pitches('mordent', 60)).toEqual([60, 59, 60]);
+    expect(pitches('turn', 64)).toEqual([65, 64, 62, 64]);
+    const turn = played([quarter(0, 64, { marks: ['turn'] }), quarter(1, 60)]).filter((n) => n.start < 0.4999);
+    expect(turn.at(-1)!.end - turn.at(-1)!.start).toBeGreaterThan(turn[0].end - turn[0].start);
+    expect(turn.slice(1).every((n) => n.slurred)).toBe(true);
+  });
+
+  test('plays a tremolo as the note again and again, each with a bow of its own', () => {
+    const notes = played([quarter(0, 64, { marks: ['tremolo'] }), quarter(1, 60)]).filter((n) => n.start < 0.4999);
+    expect(notes.length).toBe(8);
+    expect(notes.every((n) => n.midi === 64 && !n.slurred)).toBe(true);
+  });
+
+  test('leaves an ornament out where the note is too short for it', () => {
+    const short = { start: 0, length: 120, midi: 64, marks: ['turn' as const] };
+    expect(
+      played([short, quarter(1, 60)])
+        .filter((n) => n.start < 0.06)
+        .map((n) => n.midi),
+    ).toEqual([64]);
+  });
+
   test('changes nothing that is heard for bow directions, fingers and tenuto', () => {
     const plain = played([quarter(0, 60), quarter(1, 62)]);
     const marked = played([

@@ -15,6 +15,12 @@ export type Mark =
   | 'down-bow'
   | 'up-bow'
   | 'trill'
+  /** A few quick notes at the start: up and back, down and back, or around the note. */
+  | 'short-trill'
+  | 'mordent'
+  | 'turn'
+  /** The note again and again, with quick bows. */
+  | 'tremolo'
   | 'pizz'
   | 'arco';
 

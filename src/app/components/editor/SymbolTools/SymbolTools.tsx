@@ -17,8 +17,9 @@ type Symbol = { mark: Mark } | { loudness: Loudness } | { span: Span };
 
 const marks = (...names: Mark[]) => names.map((mark): Symbol => ({ mark }));
 const PAUSES = marks('hold', 'breath');
-const GROUPS: [name: 'bowing' | 'accents' | 'loudness', symbols: Symbol[]][] = [
-  ['bowing', marks('down-bow', 'up-bow', 'pizz', 'arco', 'trill')],
+const GROUPS: [name: 'bowing' | 'ornaments' | 'accents' | 'loudness', symbols: Symbol[]][] = [
+  ['bowing', marks('down-bow', 'up-bow', 'pizz', 'arco')],
+  ['ornaments', marks('trill', 'short-trill', 'mordent', 'turn', 'tremolo')],
   ['accents', [...marks('accent', 'staccato', 'tenuto'), { span: 'slur' }, ...marks('break')]],
   [
     'loudness',

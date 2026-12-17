@@ -641,6 +641,28 @@ describe('marks', () => {
     expect(notes.map((n) => n.marks)).toEqual([['staccato', 'accent'], ['trill'], ['breath'], ['staccato', 'break']]);
   });
 
+  test('reads a short trill, a mordent, a turn and a tremolo, and writes them so that they are read again', async () => {
+    const { toMusicXml } = await import('./musicxml');
+    const ornament = (inside: string) => notation(`<ornaments>${inside}</ornaments>`);
+    const file = musicXml({
+      parts: [
+        {
+          name: 'Violin',
+          measures: [
+            note('C5', 1, ornament('<inverted-mordent/>')) +
+              note('D5', 1, ornament('<mordent/>')) +
+              note('E5', 1, ornament('<inverted-turn/>')) +
+              note('F5', 1, ornament('<tremolo type="single">3</tremolo>')),
+          ],
+        },
+      ],
+    });
+    const { score } = readMusicXml(bytes(file), 'x.musicxml');
+    expect(score.notes.map((n) => n.marks)).toEqual([['short-trill'], ['mordent'], ['turn'], ['tremolo']]);
+    const again = readMusicXml(bytes(toMusicXml(score, 'Song', 'Violin')), 'x.musicxml').score;
+    expect(again.notes.map((n) => n.marks)).toEqual(score.notes.map((n) => n.marks));
+  });
+
   test('reads plucked notes and the bow again, from words or from what the file says about the sound', () => {
     const notes = one(
       direction('<words>pizz.</words>') +
