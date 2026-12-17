@@ -140,6 +140,8 @@ test('opens again from a file, with the measures it has', async ({ page }) => {
   const file = await exported(page, 'Save a copy .ffortissimo');
   await page.goto('/?engine=ok');
   await page.getByRole('banner').getByRole('link', { name: 'Add music' }).click();
+  // Your songs has a button of the same name, so the Add music page has to be there first.
+  await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
   await page
     .getByLabel('Open saved music')
     .first()
