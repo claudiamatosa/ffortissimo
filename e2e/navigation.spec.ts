@@ -63,7 +63,7 @@ test('opens a page that has something to show', async ({ page }) => {
   await page.goto('/?engine=ok#/processing');
   await expect(page.getByRole('heading', { level: 1, name: importTitle })).toBeVisible();
   await page.goto('/?engine=ok#/nowhere');
-  await expect(page.getByRole('heading', { level: 1, name: 'Interactive violin practice' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Shall we practise?' })).toBeVisible();
   await expect(page).toHaveURL(/#\/$/);
 });
 

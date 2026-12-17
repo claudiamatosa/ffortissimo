@@ -18,11 +18,7 @@ export const Default: StoryObj = {
       <FullScreenScore
         onClose={nothing}
         bar={
-          <PlaybackBar
-            small
-            playback={{ ...playback, toggle: nothing, seek: nothing }}
-            place="Measure 1 of 8 · Beat 1"
-          />
+          <PlaybackBar small playback={{ ...playback, toggle: nothing, seek: nothing }} place="Bar 1 of 8 · Beat 1" />
         }
       >
         <ScoreReader position={0} full />

@@ -22,7 +22,7 @@ const NOTE = 960;
 
 test('chooses notes with the arrow keys', async () => {
   const onChoose = vi.fn();
-  const { user } = renderInApp(<ScoreReader position={NOTE} place="Measure 1" onChoose={onChoose} />, {
+  const { user } = renderInApp(<ScoreReader position={NOTE} place="Bar 1" onChoose={onChoose} />, {
     open: sampleOpen(),
   });
   const { notes } = sampleOpen().score;
@@ -39,13 +39,13 @@ test('chooses notes with the arrow keys', async () => {
 });
 
 test('reads out the place once playback is at the chosen note', async () => {
-  const reader = (position: number) => <ScoreReader position={position} place="Measure 1 of 8 · Beat 1" />;
+  const reader = (position: number) => <ScoreReader position={position} place="Bar 1 of 8 · Beat 1" />;
   const { user } = renderInApp(reader(NOTE), { open: sampleOpen() });
-  expect(screen.queryByText('Measure 1 of 8 · Beat 1')).not.toBeInTheDocument();
+  expect(screen.queryByText('Bar 1 of 8 · Beat 1')).not.toBeInTheDocument();
   screen.getByRole('region', { name: /^Score, scrollable/ }).focus();
   await user.keyboard('{ArrowLeft}');
   // Playback has not moved, as nothing here moves it.
-  expect(screen.queryByText('Measure 1 of 8 · Beat 1')).not.toBeInTheDocument();
+  expect(screen.queryByText('Bar 1 of 8 · Beat 1')).not.toBeInTheDocument();
 });
 
 test('is only the music when it is on the full screen', () => {

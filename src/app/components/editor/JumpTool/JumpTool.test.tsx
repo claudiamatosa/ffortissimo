@@ -10,7 +10,7 @@ test('opens what happens after the jump, and closes once it is chosen', async ()
   const { user } = renderInApp(<JumpTool kind="ds" measure={11} signs={['ds-al-fine']} onChoose={onChoose} />);
   expect(tool()).toHaveAttribute('aria-pressed', 'true');
   await user.click(tool());
-  expect(screen.getByRole('group', { name: 'Back to the sign' })).toHaveTextContent('For all of measure 12.');
+  expect(screen.getByRole('group', { name: 'Back to the sign' })).toHaveTextContent('For all of bar 12.');
   expect(screen.getByRole('button', { name: 'D.S. al Fine then play to Fine', pressed: true })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'D.S. al Coda then jump to the coda' }));
   expect(onChoose).toHaveBeenCalledExactlyOnceWith('ds-al-coda');

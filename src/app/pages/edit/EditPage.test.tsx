@@ -52,7 +52,7 @@ function draw(score: Score): DrawnScore {
   };
 }
 
-/** The sample song starts G4 A4 B4 C5, in quarter notes. */
+/** The sample song starts G4 A4 B4 C5, in crotchets. */
 function setUp(change: (score: Score) => Score = (score) => score, over: Partial<OpenProject> = {}) {
   const sample = sampleOpen();
   const open = { ...sample, score: change(sample.score), ...over };
@@ -132,12 +132,12 @@ test('has the same sound controls as practice', async () => {
 test('explains the keyboard until a note is chosen', async () => {
   const { canvas, key } = setUp();
   expect(panel()).toHaveTextContent('No note selected');
-  expect(screen.getByRole('button', { name: 'Quarter note' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Crotchet' })).toBeDisabled();
   fireEvent.pointerDown(canvas, at(xAt(8), 120));
   fireEvent.pointerUp(canvas, at(xAt(8), 120));
-  expect(panel()).toHaveTextContent('BQuarter noteMeasure 1, beat 3');
-  expect(screen.getByText('B4, Quarter note, Measure 1, beat 3')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Quarter note', pressed: true })).toBeEnabled();
+  expect(panel()).toHaveTextContent('BCrotchetBar 1, beat 3');
+  expect(screen.getByText('B4, Crotchet, Bar 1, beat 3')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Crotchet', pressed: true })).toBeEnabled();
   key('Escape');
   expect(panel()).toHaveTextContent('No note selected');
 });
@@ -208,7 +208,7 @@ test('forgets a drag that the browser interrupts', () => {
 test('changes length, dot and accidental from the toolbar', async () => {
   const { key, tool, noteAt } = setUp();
   key('ArrowRight');
-  await tool('Half note');
+  await tool('Minim');
   expect(noteAt(0).length).toBe(8);
   await tool('Dotted');
   expect(noteAt(0).length).toBe(6);
@@ -275,7 +275,7 @@ test('ties only where the next note is the same', async () => {
 test('adds a note where the pointer is', async () => {
   const { canvas, tool, noteAt, mode } = setUp();
   await mode('Note');
-  await tool('Eighth note');
+  await tool('Quaver');
   await tool('Sharp');
   fireEvent.pointerMove(canvas, at(xAt(10), 100));
   expect(screen.getByText('F♯5')).toBeInTheDocument();
@@ -289,7 +289,7 @@ test('adds a note where the pointer is', async () => {
 test('adds a rest with the keyboard', async () => {
   const { key, noteAt, mode } = setUp();
   await mode('Rest');
-  expect(screen.getByText(/select where the rest goes/)).toBeInTheDocument();
+  expect(screen.getByText(/select where the rest should go/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Sharp' })).toBeDisabled();
   key('ArrowLeft', 'ArrowRight', 'ArrowRight', 'Enter');
   expect(noteAt(4)).toEqual({ start: 4, length: 4 });
@@ -299,7 +299,7 @@ test('adds a rest with the keyboard', async () => {
   expect(screen.getByText('1 note was removed to keep the music in time.')).toBeInTheDocument();
 });
 
-test('adds repeats and jumps to the measure of the selected note', async () => {
+test('adds repeats and jumps to the bar of the selected note', async () => {
   const { key, press, changed } = setUp((score) => ({ ...score, signs: { 0: ['double-bar'] } }));
   key('ArrowRight');
   expect(screen.getByRole('button', { name: 'Double bar', pressed: true })).toBeInTheDocument();
@@ -307,7 +307,7 @@ test('adds repeats and jumps to the measure of the selected note', async () => {
   expect(changed().signs).toEqual({ 0: ['repeat-end'] });
   expect(screen.getByText(/playback goes straight on/)).toBeInTheDocument();
   await press('D.C., back to the beginning');
-  expect(screen.getByText('For all of measure 1. Choose again to remove.')).toBeInTheDocument();
+  expect(screen.getByText('For all of bar 1. Choosing it again will remove it.')).toBeInTheDocument();
   await press('D.C. then play on');
   expect(changed().signs).toEqual({ 0: ['double-bar', 'dc'] });
   await press('Double bar');
@@ -343,17 +343,17 @@ test('previews the exact note or rest that would be placed', async () => {
   await mode('Note');
   expect(shape()).toBe('note-4');
   for (const [name, expected] of [
-    ['Whole note', 'note-16'],
-    ['Eighth note', 'note-2'],
+    ['Semibreve', 'note-16'],
+    ['Quaver', 'note-2'],
     ['Dotted', 'note-3'],
-    ['Sixteenth note', 'note-1'],
+    ['Semiquaver', 'note-1'],
   ]) {
     await tool(name);
     expect(shape()).toBe(expected);
   }
   await mode('Rest');
   expect(shape()).toBe('rest-1');
-  await tool('Half rest');
+  await tool('Minim rest');
   await tool('Dotted');
   expect(shape()).toBe('rest-12');
   key('Escape');
@@ -363,12 +363,12 @@ test('previews the exact note or rest that would be placed', async () => {
 test('shows lengths as rests while a rest is chosen', () => {
   const { key } = setUp((score) => ({ ...score, notes: score.notes.slice(1) }));
   key('ArrowRight');
-  expect(screen.getByRole('button', { name: 'Quarter rest', pressed: true })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Quarter note' })).not.toBeInTheDocument();
-  expect(panel()).toHaveTextContent('Quarter restMeasure 1, beat 1');
-  expect(screen.getByText('Quarter rest, Measure 1, beat 1')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Crotchet rest', pressed: true })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Crotchet' })).not.toBeInTheDocument();
+  expect(panel()).toHaveTextContent('Crotchet restBar 1, beat 1');
+  expect(screen.getByText('Crotchet rest, Bar 1, beat 1')).toBeInTheDocument();
   key('ArrowRight');
-  expect(screen.getByRole('button', { name: 'Quarter note', pressed: true })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Crotchet', pressed: true })).toBeInTheDocument();
 });
 
 test('stops adding without changing anything', async () => {
@@ -401,7 +401,7 @@ test('moves the end of a slur with buttons or by dragging', async () => {
   const { key, press, noteAt } = setUp(withNote(0, { spans: { slur: 4 } }));
   key('ArrowRight');
   await press('Slur', 1);
-  expect(panel()).toHaveTextContent(/Slur ends on\s*Measure 1, beat 2/);
+  expect(panel()).toHaveTextContent(/Slur ends on\s*Bar 1, beat 2/);
   await press('End later');
   expect(noteAt(0).spans).toEqual({ slur: 8 });
   const [handle] = screen.getAllByTestId('span-handle');
@@ -427,15 +427,15 @@ test('goes back from a slur to the note', async () => {
   const { key, press } = setUp(withNote(0, { spans: { slur: 4 } }));
   key('ArrowRight');
   await press('Slur', 1);
-  expect(panel()).toHaveTextContent('SlurMeasure 1');
+  expect(panel()).toHaveTextContent('SlurBar 1');
   await press('Back to the note');
-  expect(panel()).toHaveTextContent('Quarter noteMeasure 1, beat 1');
+  expect(panel()).toHaveTextContent('CrotchetBar 1, beat 1');
 });
 
 test('offers a rest only the symbols it can have', async () => {
   const { key, press, noteAt } = setUp((score) => ({ ...score, notes: score.notes.slice(1) }));
   key('ArrowRight');
-  expect(panel()).toHaveTextContent('Quarter rest');
+  expect(panel()).toHaveTextContent('Crotchet rest');
   expect(screen.getByRole('button', { name: 'Staccato' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Slur' })).toBeDisabled();
   await press('Break');
@@ -478,7 +478,7 @@ test('plays from the selected note, with any of the tracks', async () => {
   const playback = screen.getByRole('region', { name: 'Playback' });
   expect(playback).not.toHaveTextContent('From this note');
   key('ArrowRight', 'ArrowRight', 'ArrowRight');
-  expect(playback).toHaveTextContent('From this noteMeasure 1 of 8 · Beat 3');
+  expect(playback).toHaveTextContent('From this noteBar 1 of 8 · Beat 3');
   await user.click(screen.getByRole('button', { name: /^Sound, / }));
   await user.click(screen.getByRole('radio', { name: 'Original mix' }));
   expect(store.changeSettings).toHaveBeenLastCalledWith({ accompaniment: 'original-metronome' });
@@ -504,9 +504,9 @@ test('goes back to a note that is chosen again', () => {
   };
   choose();
   fireEvent.change(screen.getByRole('slider', { name: 'Position' }), { target: { value: '6' } });
-  expect(screen.getByTestId('measure')).toHaveTextContent('Measure 4');
+  expect(screen.getByTestId('measure')).toHaveTextContent('Bar 4');
   choose();
-  expect(screen.getByTestId('measure')).toHaveTextContent('Measure 1 of 8 · Beat 3');
+  expect(screen.getByTestId('measure')).toHaveTextContent('Bar 1 of 8 · Beat 3');
 });
 
 test('asks for a bigger screen on phones', async () => {

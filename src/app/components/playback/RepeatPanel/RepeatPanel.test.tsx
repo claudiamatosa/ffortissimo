@@ -34,17 +34,17 @@ test('chooses the first and last measure', async () => {
   expect(button('Repeat, 3 to 6')).toBeInTheDocument();
   expect(screen.getByText('3')).toBeInTheDocument();
   expect(screen.getByText('6')).toBeInTheDocument();
-  await user.click(button('Start one measure earlier'));
+  await user.click(button('Start one bar earlier'));
   expect(repeat.changeSection).toHaveBeenLastCalledWith({ first: 1, last: 5 });
-  await user.click(button('End one measure later'));
+  await user.click(button('End one bar later'));
   expect(repeat.changeSection).toHaveBeenLastCalledWith({ first: 2, last: 6 });
 });
 
-test('keeps at least one measure, inside the score', async () => {
+test('keeps at least one bar, inside the score', async () => {
   const { unmount } = await setUp({ kind: 'section', section: { first: 0, last: 0 } });
-  for (const name of ['Start one measure earlier', 'Start one measure later', 'End one measure earlier'])
+  for (const name of ['Start one bar earlier', 'Start one bar later', 'End one bar earlier'])
     expect(button(name)).toBeDisabled();
   unmount();
   await setUp({ kind: 'section', section: { first: 7, last: 7 } });
-  expect(button('End one measure later')).toBeDisabled();
+  expect(button('End one bar later')).toBeDisabled();
 });

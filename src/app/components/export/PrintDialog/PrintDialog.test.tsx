@@ -75,7 +75,7 @@ test('makes one PDF at a time, and stays open when it fails', async () => {
   await user.click(save());
   expect(screen.getByRole('button', { name: 'Making the PDF…' })).toBeDisabled();
   fail(new Error('no memory'));
-  expect(await screen.findByRole('alert')).toHaveTextContent('The PDF couldn’t be made');
+  expect(await screen.findByRole('alert')).toHaveTextContent('the PDF couldn’t be made');
   expect(save()).toBeEnabled();
   expect(download).not.toHaveBeenCalled();
   expect(onClose).not.toHaveBeenCalled();

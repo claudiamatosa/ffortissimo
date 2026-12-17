@@ -38,13 +38,13 @@ test('keeps no song until something is written, also after a reload', async ({ p
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Compose New song' })).toBeVisible();
   await page.getByRole('link', { name: 'Your music' }).click();
-  await expect(page.getByRole('heading', { name: 'Interactive violin practice' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Shall we practise?' })).toBeVisible();
 });
 
 test('writes with buttons and by pressing the staff', async ({ page }) => {
   needsRoom();
   await newSong(page);
-  for (const name of ['Write G', 'Write A', 'Write a rest', 'Back one note', 'Half note', 'Write B'])
+  for (const name of ['Write G', 'Write A', 'Write a rest', 'Back one note', 'Minim', 'Write B'])
     await pressTool(page, name);
   expect(await notes(page)).toEqual(['G4 960', 'A4 960', 'B4 1920']);
   const box = (await page.getByTestId('score-view').locator('svg').boundingBox())!;
@@ -93,9 +93,9 @@ test('changes the key, the time signature, the tempo and the measures, and undoe
   // The notes still sound as they did.
   expect((await notes(page))[0]).toBe('F4 960');
   expect(await measures(page)).toBe(6);
-  await pressTool(page, 'Add measure');
+  await pressTool(page, 'Add bar');
   expect(await measures(page)).toBe(7);
-  await pressTool(page, 'Remove measure');
+  await pressTool(page, 'Remove bar');
   expect(await measures(page)).toBe(6);
   for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Undo' }).first().click();
   await expect(page.getByRole('button', { name: 'Key, C major' })).toBeVisible();
@@ -125,7 +125,7 @@ test('is a song like any other, to practise, print and list', async ({ page }) =
   expect((await exported(page, 'To print PDF')).name).toBe('new-song-beginner.pdf');
   await toPractice(page);
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(page.getByTestId('measure')).toContainText(/Measure [12] of 4/);
+  await expect(page.getByTestId('measure')).toContainText(/Bar [12] of 4/);
   await toSongs(page);
   await expect(songRows(page)).toHaveCount(1);
   await expect(songRows(page)).toContainText('Composed here');
@@ -200,7 +200,7 @@ test('starts with C, except on phones', async ({ page }) => {
   await page.getByRole('heading', { level: 1 }).waitFor();
   await expect(page.getByRole('button', { name: 'Compose', exact: true })).toHaveCount(isPhone() ? 0 : 1);
   await page.keyboard.press('c');
-  if (isPhone()) await expect(page.getByRole('heading', { name: 'Interactive violin practice' })).toBeVisible();
+  if (isPhone()) await expect(page.getByRole('heading', { name: 'Shall we practise?' })).toBeVisible();
   else await expect(page.getByRole('heading', { level: 1, name: 'Compose New song' })).toBeVisible();
 });
 
@@ -210,7 +210,7 @@ test('composes imported songs too, keeping their measures, time signature and te
   // The backing is tied to the beats, so only the key can change.
   await expect(page.getByRole('button', { name: /^Key/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Time signature/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Add measure' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add bar' })).toHaveCount(0);
   await page.getByRole('radio', { name: 'Ideas' }).click();
   await expect(page.getByRole('button', { name: 'Try another ending' })).toHaveCount(0);
   await page.getByRole('button', { name: /^Speed/ }).click();

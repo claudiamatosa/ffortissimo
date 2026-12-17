@@ -22,7 +22,7 @@ import {
 import { itemAt } from './items';
 import type { Score, WrittenNote } from './types';
 
-/** Starts G4 A4 B4 C5, in quarter notes of 960 ticks. */
+/** Starts G4 A4 B4 C5, in crotchets of 960 ticks. */
 const { score } = sampleOpen();
 const note = (index: number, from: Score = score) => from.notes[index];
 const scoreOf = (edit: { score: Score }) => edit.score;

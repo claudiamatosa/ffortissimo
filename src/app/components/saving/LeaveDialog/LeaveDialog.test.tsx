@@ -6,7 +6,7 @@ import { LeaveDialog } from './LeaveDialog';
 test('offers to stay, to leave, or to save a copy first', async () => {
   const answers = { onStay: vi.fn(), onLeave: vi.fn(), onSave: vi.fn() };
   const { user } = renderInApp(<LeaveDialog {...answers} />);
-  expect(screen.getByRole('dialog', { name: 'Leave this song?' })).toHaveAccessibleDescription(/will be lost/);
+  expect(screen.getByRole('dialog', { name: 'Leave this song?' })).toHaveAccessibleDescription(/would be lost/);
   for (const [name, answer] of [
     ['Stay', answers.onStay],
     ['Leave', answers.onLeave],

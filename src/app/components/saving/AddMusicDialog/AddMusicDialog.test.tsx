@@ -20,7 +20,9 @@ const dialog = () => within(screen.getByRole('dialog', { name: 'Add music from t
 
 test('says what the file holds, and ticks what can be added', () => {
   show();
-  expect(dialog().getByText(/^Saved on .*14.*, with 3 pieces\. Choose which to add\.$/)).toBeVisible();
+  expect(
+    dialog().getByText(/^This file is from .*14.* and holds 3 pieces\. The ones you tick will be added\.$/),
+  ).toBeVisible();
   expect(dialog().getByRole('checkbox', { name: 'All 2 pieces to add' })).toBeChecked();
   expect(dialog().getByRole('checkbox', { name: 'Greensleeves New' })).toBeChecked();
   expect(dialog().getByRole('checkbox', { name: 'Minuet in G Differs from the one here' })).toBeChecked();
@@ -57,7 +59,7 @@ test('leaves out a piece that is unticked, with its choice', async () => {
 test('says when not all of it could be added', async () => {
   const { user } = show(vi.fn<ProjectStore['addMusic']>(async () => ({ added: 1, failed: true })));
   await user.click(dialog().getByRole('button', { name: 'Add 2 pieces' }));
-  expect(await dialog().findByRole('alert')).toHaveTextContent('1 piece was added. The rest couldn’t be');
+  expect(await dialog().findByRole('alert')).toHaveTextContent('1 piece was added. The rest didn’t go in');
 });
 
 test('closes without adding anything', async () => {

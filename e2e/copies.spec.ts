@@ -134,7 +134,7 @@ test('saves all the music as one file, and finds it already here when that file 
   await close(page);
 
   const adding = await openMusic(page, file);
-  await expect(adding).toContainText('with 2 pieces');
+  await expect(adding).toContainText('holds 2 pieces');
   await expect(adding.getByRole('checkbox', { name: 'northbound Already here, and the same' })).toBeDisabled();
   await expect(adding.getByRole('checkbox', { name: 'Ode to Joy Already here, and the same' })).toBeDisabled();
   await expect(adding.getByRole('button', { name: 'Add music' })).toBeDisabled();
@@ -197,7 +197,7 @@ test('leaves out a piece that is unticked', async ({ page }) => {
     await withSong(page, title, 'Delete');
     await page.getByRole('button', { name: 'Delete song' }).click();
   }
-  await page.getByRole('heading', { name: 'Interactive violin practice' }).waitFor();
+  await page.getByRole('heading', { name: 'Shall we practise?' }).waitFor();
   await page
     .getByLabel('Open saved music')
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });

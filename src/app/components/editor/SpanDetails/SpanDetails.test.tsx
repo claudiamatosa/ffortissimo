@@ -21,8 +21,8 @@ test.each([
   ['Delete', []],
 ])('%s', async (name, expected) => {
   const view = setUp(2880);
-  expect(screen.getByText('Measure 1, beat 2')).toBeInTheDocument();
-  expect(screen.getByText('Measure 1, beat 4')).toBeInTheDocument();
+  expect(screen.getByText('Bar 1, beat 2')).toBeInTheDocument();
+  expect(screen.getByText('Bar 1, beat 4')).toBeInTheDocument();
   await view.press(name);
   expect(spans(view)).toEqual(expected);
 });

@@ -88,7 +88,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await reachPractice(page);
     await openSetting(page, 'Repeat');
     await page.getByRole('radio', { name: 'Section' }).check({ force: true });
-    await page.getByRole('button', { name: 'End one measure later' }).waitFor();
+    await page.getByRole('button', { name: 'End one bar later' }).waitFor();
   },
   songs: async (page) => {
     await reachPractice(page);
@@ -116,7 +116,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   },
   'no songs': async (page) => {
     await page.goto('/?engine=ok');
-    await page.getByRole('heading', { name: 'Interactive violin practice' }).waitFor();
+    await page.getByRole('heading', { name: 'Shall we practise?' }).waitFor();
   },
   'songs without a copy': async (page) => {
     await screens.songs(page);
@@ -202,7 +202,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   'after recording': async (page) => {
     if (test.info().project.name === 'phone') return screens['no songs'](page);
     await screens.recording(page);
-    await page.getByText('Measure 2', { exact: true }).waitFor();
+    await page.getByText('Bar 2', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Stop recording' }).click();
     await page.getByText('4 notes written.').waitFor();
   },
@@ -263,7 +263,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await page.keyboard.press('ArrowRight');
-    await page.getByRole('button', { name: /^Keep measures? / }).click();
+    await page.getByRole('button', { name: /^Keep bars? / }).click();
     await page.getByRole('button', { name: /^Idea 1/ }).click();
     await page.getByRole('button', { name: /^Put in at/ }).waitFor();
   },

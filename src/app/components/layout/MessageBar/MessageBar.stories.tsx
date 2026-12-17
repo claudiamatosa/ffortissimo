@@ -16,7 +16,7 @@ export const WithProgress: StoryObj = {
       progress={{ label: 'Overall progress', percent: 86 }}
       action={<Button appearance="on-bar">Cancel</Button>}
     >
-      Keep this tab open until the score is ready.
+      Please keep this tab open until the score is ready.
     </MessageBar>
   ),
 };

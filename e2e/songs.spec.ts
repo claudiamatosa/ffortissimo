@@ -23,7 +23,7 @@ import {
 import { expect, type Page, test } from './test';
 
 const importTitle = 'Add music';
-const welcomeTitle = 'Interactive violin practice';
+const welcomeTitle = 'Shall we practise?';
 
 test('opens the same song after a refresh', async ({ page }) => {
   await reachPractice(page);
@@ -60,7 +60,7 @@ test('keeps every backing track, in the browser and in saved files', async ({ pa
   await withSong(page, 'northbound', 'Delete');
   await page.getByRole('button', { name: 'Delete song' }).click();
   // The list has a button of the same name, which goes away with the last song.
-  await page.getByRole('heading', { name: 'Interactive violin practice' }).waitFor();
+  await page.getByRole('heading', { name: 'Shall we practise?' }).waitFor();
   await page
     .getByLabel('Open saved music')
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
@@ -314,7 +314,7 @@ test('finds, filters and sorts songs, and says where practice stopped', async ({
   await saved(page);
   await toSongs(page);
   const songs = songRows(page);
-  await expect(songs).toContainText([/Ode to Joy/, /northbound.*Today, measure 4/]);
+  await expect(songs).toContainText([/Ode to Joy/, /northbound.*Today, bar 4/]);
 
   await page.getByRole('searchbox', { name: 'Find a song' }).fill('north');
   await expect(songs).toHaveCount(1);

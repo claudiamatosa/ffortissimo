@@ -93,7 +93,7 @@ test('chooses the colours, or leaves them to the device', async () => {
 
 test('welcomes people who have no songs yet', async () => {
   const { user, store, path } = renderInApp(<SongsPage />, { songs: [] });
-  expect(screen.getByRole('heading', { level: 1, name: 'Interactive violin practice' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'Shall we practise?' })).toBeInTheDocument();
   const file = new File([], 'song.ffortissimo');
   await user.upload(screen.getByLabelText('Open saved music'), file);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(file);
@@ -105,7 +105,7 @@ test('welcomes people who have no songs yet', async () => {
 
 test('does not claim there are none while still looking', () => {
   renderInApp(<SongsPage />);
-  expect(screen.queryByText('Interactive violin practice')).not.toBeInTheDocument();
+  expect(screen.queryByText('Shall we practise?')).not.toBeInTheDocument();
 });
 
 test('explains when a song from a link is not here, and opens its file instead', async () => {

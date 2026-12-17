@@ -7,7 +7,7 @@ test('names the song and what deleting means', async () => {
   const onDelete = vi.fn();
   const onCancel = vi.fn();
   const { user } = renderInApp(<DeleteSongDialog title="Northbound" onDelete={onDelete} onCancel={onCancel} />);
-  expect(screen.getByRole('dialog', { name: 'Delete Northbound?' })).toHaveTextContent('You can’t undo this');
+  expect(screen.getByRole('dialog', { name: 'Delete Northbound?' })).toHaveTextContent('it can’t be undone');
   await user.click(screen.getByRole('button', { name: 'Keep song' }));
   expect(onDelete).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Delete song' }));

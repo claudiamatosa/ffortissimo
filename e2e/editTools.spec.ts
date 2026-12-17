@@ -30,13 +30,13 @@ const choose = async (page: Page, count = 1) => {
 test('changes length, dot and accidental from the toolbar', async ({ page }) => {
   await reachEditor(page);
   await choose(page);
-  for (const name of ['Half note', 'Eighth note', 'Sixteenth note', 'Whole note', 'Quarter note']) {
+  for (const name of ['Minim', 'Quaver', 'Semiquaver', 'Semibreve', 'Crotchet']) {
     await pressTool(page, name);
     await shows(page, name);
     await isOn(page, name);
   }
   await pressTool(page, 'Dotted');
-  await shows(page, 'Dotted quarter note');
+  await shows(page, 'Dotted crotchet');
   await pressTool(page, 'Dotted');
   for (const [name, pitch] of [
     ['Sharp', 'G♯4'],
@@ -66,15 +66,15 @@ test('does everything dragging can do with the panel’s buttons', async ({ page
   await pressDetail(page, 'Lower');
   await shows(page, 'G4');
   await pressDetail(page, 'Shorter');
-  await shows(page, 'Dotted eighth note');
+  await shows(page, 'Dotted quaver');
   await pressDetail(page, 'Longer');
-  await shows(page, 'Quarter note');
+  await shows(page, 'Crotchet');
   await pressDetail(page, 'Later');
   await shows(page, 'Beat 2.5');
   await pressDetail(page, 'Earlier');
-  await shows(page, 'Measure 1, beat 2');
+  await shows(page, 'Bar 1, beat 2');
   await pressDetail(page, 'Delete');
-  await shows(page, 'Quarter rest');
+  await shows(page, 'Crotchet rest');
   await expect(page.getByText('The note is now a rest')).toBeVisible();
   await pressDetail(page, 'Add note');
   await openPanel(page, 'Add');
@@ -127,7 +127,7 @@ test('removes symbols where they are listed', async ({ page }) => {
   await pressTool(page, 'f, Loud');
   await pressTool(page, 'Sign (segno)');
   await shows(page, /On this note\s*Loud/);
-  await shows(page, /On this measure\s*Sign \(segno\)/);
+  await shows(page, /On this bar\s*Sign \(segno\)/);
   await pressDetail(page, 'Remove Loud');
   await pressDetail(page, 'Remove Sign (segno)');
   await expect(panel(page)).not.toContainText(/On this/);
@@ -147,7 +147,7 @@ test('chooses a finger with the buttons and the keyboard', async ({ page }) => {
   await pressDetail(page, 'Remove Fourth finger');
   await shows(page, /Finger\s*3/);
   await score(page).press('2');
-  await shows(page, 'Half note');
+  await shows(page, 'Minim');
 });
 
 test.describe('signs', () => {
@@ -194,7 +194,7 @@ test('drags the end of a slur to another note', async ({ page }) => {
   await reachEditor(page);
   await choose(page);
   await pressTool(page, 'Slur');
-  await shows(page, /Slur ends on\s*Measure 1, beat 2/);
+  await shows(page, /Slur ends on\s*Bar 1, beat 2/);
   // Waits until the score has settled, as a new slur draws it again.
   await page.getByTestId('span-handle').first().hover();
   const handle = (await page.getByTestId('span-handle').first().boundingBox())!;
@@ -203,15 +203,15 @@ test('drags the end of a slur to another note', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(to.x, handle.y, { steps: 5 });
   await page.mouse.up();
-  await shows(page, /Slur ends on\s*Measure 1, beat 4/);
+  await shows(page, /Slur ends on\s*Bar 1, beat 4/);
   await pressDetail(page, 'End earlier');
-  await shows(page, /Slur ends on\s*Measure 1, beat 3/);
+  await shows(page, /Slur ends on\s*Bar 1, beat 3/);
 });
 
 test('adds notes and rests of any length with the keyboard alone', async ({ page }) => {
   await reachEditor(page);
   await chooseMode(page, 'Note');
-  for (const name of ['Whole note', 'Half note', 'Eighth note', 'Sixteenth note', 'Quarter note', 'Dotted', 'Sharp']) {
+  for (const name of ['Semibreve', 'Minim', 'Quaver', 'Semiquaver', 'Crotchet', 'Dotted', 'Sharp']) {
     await pressTool(page, name);
     await expect(page.getByTestId('score-draft').first()).toBeVisible();
   }
@@ -225,14 +225,14 @@ test('adds notes and rests of any length with the keyboard alone', async ({ page
   await shows(page, 'B♯4');
 
   await chooseMode(page, 'Rest');
-  for (const name of ['Whole rest', 'Half rest', 'Eighth rest', 'Sixteenth rest', 'Quarter rest', 'Dotted']) {
+  for (const name of ['Semibreve rest', 'Minim rest', 'Quaver rest', 'Semiquaver rest', 'Crotchet rest', 'Dotted']) {
     await pressTool(page, name);
     await expect(page.getByTestId('score-draft').first()).toBeVisible();
   }
   await score(page).press('Enter');
   await expect(changes(page)).toHaveText('3 changes');
   await page.getByRole('button', { name: 'Done' }).click();
-  await shows(page, 'Dotted quarter rest');
+  await shows(page, 'Dotted crotchet rest');
 });
 
 test('undoes and redoes with every usual shortcut', async ({ page }) => {
@@ -256,11 +256,11 @@ test('stays inside the score and the violin’s range', async ({ page }) => {
   for (let i = 0; i < 12; i++) await score(page).press('ArrowDown');
   await shows(page, 'G3');
   await score(page).press('Alt+ArrowLeft');
-  await shows(page, 'Measure 1, beat 1');
+  await shows(page, 'Bar 1, beat 1');
   for (let i = 0; i < 35; i++) await score(page).press('ArrowUp');
   await shows(page, 'E7');
   for (let i = 0; i < 60; i++) await score(page).press('ArrowRight');
-  await shows(page, 'Measure 6');
+  await shows(page, 'Bar 6');
   await score(page).press('Escape');
   await shows(page, 'No note selected');
 });
@@ -294,22 +294,22 @@ test('plays jumps and a coda in the order they are written', async ({ page }) =>
   await choose(page);
   await pressTool(page, 'To Coda, jump to the coda');
   await choose(page, 4);
-  await shows(page, 'Measure 2');
+  await shows(page, 'Bar 2');
   await pressTool(page, 'D.C., back to the beginning');
   await page.getByRole('button', { name: 'D.C. al Coda then jump to the coda' }).click();
   await choose(page, 4);
-  await shows(page, 'Measure 3');
+  await shows(page, 'Bar 3');
   await pressTool(page, 'Coda');
   await toPractice(page);
   await openSetting(page, 'Sound');
   await page.getByRole('switch', { name: 'Match the score' }).click();
   await close(page);
-  // Measures 1, 2, 1 again, then 3 to the end: one measure, or two seconds, more than the recording.
+  // Bars 1, 2, 1 again, then 3 to the end: one bar, or two seconds, more than the recording.
   await expect(page.getByTestId('playback-time')).toHaveText(/of 0:14$/);
   await page.getByRole('slider', { name: 'Position' }).fill('4.5');
-  await expect(page.getByTestId('measure')).toContainText('Measure 1 of');
+  await expect(page.getByTestId('measure')).toContainText('Bar 1 of');
   await page.getByRole('slider', { name: 'Position' }).fill('6.5');
-  await expect(page.getByTestId('measure')).toContainText('Measure 3 of');
+  await expect(page.getByTestId('measure')).toContainText('Bar 3 of');
 });
 
 test('resets from the editor, and only after asking', async ({ page }) => {

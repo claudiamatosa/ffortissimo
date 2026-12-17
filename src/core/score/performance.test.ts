@@ -8,7 +8,7 @@ import { makeScore } from './score';
 import { SIXTEENTH as S } from './ticks';
 import type { BeatGrid, Difficulty, Score, SungNote } from './types';
 
-/** Three bars of half notes. A beat is half a second, and the music starts after one second. */
+/** Three bars of minims. A beat is half a second, and the music starts after one second. */
 const grid = { beats: Array.from({ length: 20 * S }, (_, i) => 1 + i / 2), beatsPerBar: 4, bpm: 120 };
 const score = (over: Partial<Score> = {}): Score => ({
   notes: [0, 1, 2, 3, 4, 5].map((i) => ({ start: i * 8 * S, length: 8 * S, midi: 60 + i })),
@@ -102,7 +102,7 @@ test('performance of a recording song is unchanged', () => {
   }
 });
 
-/** Quarter notes at 120 a minute: half a second each, from the start. */
+/** Crotchets at 120 a minute: half a second each, from the start. */
 const even = (s: Score) => evenGrid(s);
 
 test("clicks follow each bar's time signature", () => {
@@ -207,7 +207,7 @@ describe('two violins', () => {
     const held = duet({}, [low(0, 8, { marks: ['hold'] }), low(8, 8)]);
     expect(leavesRecording(held)).toBe(true);
     const long = perform({ ...held, notes: [{ start: 0, length: 16 * S, midi: 60 }] }, grid, DURATION, true);
-    // A half note is a second long, and is held for another.
+    // A minim is a second long, and is held for another.
     expect(second(long)).toBe('1-3 3-4');
     expect(names(long)).toBe('0@1-4');
   });

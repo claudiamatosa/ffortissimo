@@ -66,13 +66,13 @@ test('keeps the place and length of a note in a triplet, until the triplet is re
   const { press, changed } = setUp({ selected: 6080, ...withTriplet() });
   expect(
     screen.getByText(
-      'This note is part of a triplet, so its length stays as written. If the triplet was read wrongly, remove it.',
+      'This note is part of a triplet, so its length stays as written. If the triplet was read wrongly, you can remove it.',
     ),
   ).toBeInTheDocument();
   for (const name of ['Earlier', 'Later', 'Shorter', 'Longer'])
     expect(screen.getByRole('button', { name })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Higher' })).toBeEnabled();
-  expect(screen.getByText('Eighth')).toBeInTheDocument();
+  expect(screen.getByText('Quaver')).toBeInTheDocument();
   await press('Remove triplet');
   expect(changed()!.tuplets ?? []).toEqual([]);
 });

@@ -6,7 +6,7 @@ import type { Take } from './take';
 import { linesOf, mixVoice, tracePitch } from './voice';
 
 const Q = 960;
-/** Four quarter notes at 60 a minute, half a second after the sound begins. */
+/** Four crotchets at 60 a minute, half a second after the sound begins. */
 const PITCHES = [62, 64, 66, 67];
 const lead = 0.5;
 const sound = new Float32Array(Math.round(5 * SAMPLE_RATE));

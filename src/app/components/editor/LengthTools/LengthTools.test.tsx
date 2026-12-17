@@ -14,8 +14,8 @@ test('has nothing to change until something is selected', () => {
 
 test('shows and changes the length of the selected note', async () => {
   const { press, changed } = renderWithEditor((editor) => <LengthTools editor={editor} />, { selected: 0 });
-  expect(tool('Quarter note')).toHaveAttribute('aria-pressed', 'true');
-  await press('Half note');
+  expect(tool('Crotchet')).toHaveAttribute('aria-pressed', 'true');
+  await press('Minim');
   expect(changed()!.notes[0].length).toBe(1920);
 });
 
@@ -30,10 +30,10 @@ test('keeps the lengths in a triplet as written', async () => {
     selected: 5760,
     ...withTriplet(),
   });
-  for (const name of ['Whole note', 'Half note', 'Quarter note', 'Eighth note', 'Sixteenth note', 'Dotted'])
+  for (const name of ['Semibreve', 'Minim', 'Crotchet', 'Quaver', 'Semiquaver', 'Dotted'])
     expect(tool(name)).toBeDisabled();
   // A triplet eighth is drawn as an eighth.
-  expect(tool('Eighth note')).toHaveAttribute('aria-pressed', 'true');
+  expect(tool('Quaver')).toHaveAttribute('aria-pressed', 'true');
   expect(tool(TRIPLET)).toHaveAttribute('aria-pressed', 'true');
   await press(TRIPLET);
   expect(changed()!.tuplets ?? []).toEqual([]);

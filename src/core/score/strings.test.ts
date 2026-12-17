@@ -5,7 +5,7 @@ import type { Alter, WrittenNote } from './types';
 
 type Part = Partial<WrittenNote> & { midi: number };
 
-/** Quarter notes one after another, written as "string finger". */
+/** Crotchets one after another, written as "string finger". */
 const played = (notes: (number | Part)[], fifths = 0) => {
   const score = mixedMeters({
     key: { tonic: 0, minor: false, fifths, scale: [] },

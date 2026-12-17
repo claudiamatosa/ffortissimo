@@ -40,7 +40,7 @@ test('at a stop, says where the walkthrough is, and goes on, back or out', async
   const { user, onMove } = setUp({ at: 1, name: 'student' });
   const card = await screen.findByRole('dialog', { name: 'Your music' });
   expect(card).toHaveTextContent('Your music · 2 of 5');
-  expect(card).toHaveTextContent('Find a song, or pick one up where you stopped.');
+  expect(card).toHaveTextContent('This is where you’ll find your songs and pick one up where you stopped.');
   await user.click(screen.getByRole('button', { name: 'Next' }));
   expect(onMove).toHaveBeenLastCalledWith({ at: 2, name: 'student' });
   await user.click(screen.getByRole('button', { name: 'Back' }));
@@ -91,7 +91,7 @@ test('on a phone, a stop for a page that needs room only describes it', async ()
 test('after the last stop, says where the walkthroughs are, and offers the others', async () => {
   const { user, onMove } = setUp({ at: 'end', name: 'student' });
   expect(screen.getByRole('dialog', { name: 'That’s it!' })).toHaveAccessibleDescription(
-    'Should you need it, you can open this walkthrough again from the question mark at the bottom of any page.',
+    'Should you need it, this walkthrough is behind the question mark at the bottom of any page. Violists are welcome too, we don’t judge.',
   );
   await user.click(screen.getByRole('button', { name: 'Other walkthroughs' }));
   expect(onMove).toHaveBeenLastCalledWith({ at: 'choice' });

@@ -24,6 +24,6 @@ export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
 export const Stacked: StoryObj<typeof meta> = {
-  args: { label: 'Starts on', value: 'Measure 6, beat 1', stacked: true },
+  args: { label: 'Starts on', value: 'Bar 6, beat 1', stacked: true },
 };
 export const OnPaper: StoryObj<typeof meta> = { args: { surface: 'paper' } };

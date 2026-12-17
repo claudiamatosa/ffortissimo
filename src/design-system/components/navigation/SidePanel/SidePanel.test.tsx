@@ -20,12 +20,12 @@ test('collapses to a tab, and opens again with the same button', async () => {
 
 test('can be headed by what it is about, until it is collapsed', async () => {
   render(
-    <SidePanel title="Selected note" heading={<h2>Quarter note</h2>} collapse="Collapse" expand="Open">
+    <SidePanel title="Selected note" heading={<h2>Crotchet</h2>} collapse="Collapse" expand="Open">
       Pitch
     </SidePanel>,
   );
   expect(screen.getByRole('complementary', { name: 'Selected note' })).toBeInTheDocument();
-  expect(screen.getByRole('heading')).toHaveTextContent('Quarter note');
+  expect(screen.getByRole('heading')).toHaveTextContent('Crotchet');
   await userEvent.click(screen.getByRole('button', { name: 'Collapse' }));
   expect(screen.getByRole('heading')).toHaveTextContent('Selected note');
 });

@@ -4,7 +4,7 @@ import { SIXTEENTH as S } from './ticks';
 import type { Score } from './types';
 
 const BAR = 16 * S;
-/** Three measures of C, D, E and F, a whole note each, with a half more of F. */
+/** Three bars of C, D, E and F, a semibreve each, with a half more of F. */
 const score: Score = {
   notes: [72, 74, 76].map((midi, i) => ({ start: i * BAR, length: BAR, midi })),
   key: { tonic: 0, minor: false, fifths: 0, scale: [] },

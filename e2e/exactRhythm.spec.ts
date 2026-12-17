@@ -39,7 +39,7 @@ test('practises with clicks through the time changes', async ({ page }) => {
   await expect(page.getByRole('switch', { name: 'Metronome' })).toBeChecked();
   await close(page);
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(page.getByTestId('measure')).toContainText(/Measure [2-4] of 4/, { timeout: 15_000 });
+  await expect(page.getByTestId('measure')).toContainText(/Bar [2-4] of 4/, { timeout: 15_000 });
 });
 
 test('keeps a triplet whole while editing, and removes it when asked', async ({ page }) => {
@@ -49,11 +49,11 @@ test('keeps a triplet whole while editing, and removes it when asked', async ({ 
   await page.locator('.vf-note').first().waitFor();
   await score(page).focus();
   await page.keyboard.press('ArrowRight');
-  await shows(page, 'Measure 1, beat 1, in a triplet');
+  await shows(page, 'Bar 1, beat 1, in a triplet');
   await shows(page, 'This note is part of a triplet, so its length stays as written.');
   await expect(panel(page).getByRole('button', { name: 'Later' })).toBeDisabled();
   await openPanel(page, 'Add');
-  await expect(tool(page, 'Quarter note')).toBeDisabled();
+  await expect(tool(page, 'Crotchet')).toBeDisabled();
   await score(page).focus();
   await page.keyboard.press('ArrowUp');
   await expect(changes(page)).toHaveText('1 change');
@@ -69,7 +69,7 @@ test('keeps a triplet whole while editing, and removes it when asked', async ({ 
   await expect(page.getByText(/shortened|removed/)).toBeVisible();
   await expect(panel(page)).not.toContainText('in a triplet');
   await openPanel(page, 'Add');
-  await expect(tool(page, 'Eighth note')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tool(page, 'Quaver')).toHaveAttribute('aria-pressed', 'true');
 
   await saved(page);
   await page.reload();
@@ -93,6 +93,6 @@ test('marks the beats of each time signature while playing', async ({ page }) =>
   await toPractice(page);
   const beats = await recordText(page, '[data-testid=beat-marker]', 'data-beat');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  // 4/4, two measures of 3/8, and 4/4 again.
+  // 4/4, two bars of 3/8, and 4/4 again.
   await expect.poll(async () => (await beats()).join(''), { timeout: 15_000 }).toMatch(/^12341231231234/);
 });

@@ -8,7 +8,7 @@ test.each<[string, number, Record<number, MeasureSign[]>, string]>([
   ['straight through', 3, {}, '0 1 2'],
   ['a repeat from the beginning', 3, { 1: ['repeat-end'] }, '0 1 0 1 2'],
   ['a repeated section', 4, { 1: ['repeat-start'], 2: ['repeat-end'] }, '0 1 2 1 2 3'],
-  ['one measure repeated', 2, { 0: ['repeat-start', 'repeat-end'] }, '0 0 1'],
+  ['one bar repeated', 2, { 0: ['repeat-start', 'repeat-end'] }, '0 0 1'],
   ['two sections without a second start', 4, { 1: ['repeat-end'], 3: ['repeat-end'] }, '0 1 0 1 2 3 2 3'],
   ['first and second endings', 4, { 1: ['ending-1', 'repeat-end'], 2: ['ending-2'] }, '0 1 0 2 3'],
   [

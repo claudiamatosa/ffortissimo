@@ -15,7 +15,7 @@ test('includes a repeat inside the section', () => {
   const repeated = { ...score, signs: { 2: ['repeat-start' as const], 3: ['repeat-end' as const] } };
   const played = perform(repeated, project.grid, project.duration, true);
   const times = sectionTimes({ first: 1, last: 4 }, repeated, played)!;
-  // Measures 2, 3, 4, 3, 4 and 5, of two seconds each.
+  // Bars 2, 3, 4, 3, 4 and 5, of two seconds each.
   expect(times.to - times.from).toBeCloseTo(12, 2);
 });
 

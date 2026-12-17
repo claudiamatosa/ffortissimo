@@ -25,13 +25,13 @@ test('says what the song is like', () => {
     'D major',
     'Andante, 100',
     '0:40',
-    'Today, measure 9',
+    'Today, bar 9',
     '',
   ]);
 });
 
 test.each([
-  [{ openedAt: new Date(2026, 11, 7, 23, 59).getTime() }, 'Yesterday, measure 9'],
+  [{ openedAt: new Date(2026, 11, 7, 23, 59).getTime() }, 'Yesterday, bar 9'],
   [{ openedAt: new Date(2026, 11, 4).getTime(), finished: true }, 'Friday, finished'],
   [{ openedAt: new Date(2026, 10, 2).getTime(), measure: undefined }, 'November 2'],
 ])('says when it was open last, and where practice stopped', (over, text) => {
@@ -81,7 +81,7 @@ test('keeps the row as it is while its details are edited', async () => {
   await user.click(menu());
   await user.click(screen.getByRole('button', { name: 'Edit details' }));
   expect(cells()).toBe(before);
-  expect(screen.getByText('Today, measure 9')).toBeInTheDocument();
+  expect(screen.getByText('Today, bar 9')).toBeInTheDocument();
   expect(screen.getByRole('textbox', { name: 'Song name' })).toHaveFocus();
   await user.tab();
   expect(screen.getByRole('textbox', { name: 'By' })).toHaveFocus();

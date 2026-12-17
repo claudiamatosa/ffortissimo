@@ -30,7 +30,7 @@ import { itemAt, itemsOf } from './items';
 import { SIXTEENTH as S } from './ticks';
 import type { Score, WrittenNote } from './types';
 
-/** Two bars of quarter notes: G A B C, twice. */
+/** Two bars of crotchets: G A B C, twice. */
 const score: Score = {
   notes: [67, 69, 71, 72, 67, 69, 71, 72].map((midi, i) => ({ start: i * 4 * S, length: 4 * S, midi })),
   key: { tonic: 0, minor: false, fifths: 0, scale: [0, 2, 4, 5, 7, 9, 11] },
@@ -378,7 +378,7 @@ describe('starting a triplet', () => {
     expect(isFull(next)).toBe(32 * S);
   });
 
-  test('is only for lengths that can be shared, inside one measure', () => {
+  test('is only for lengths that can be shared, inside one bar', () => {
     expect(canStartTriplet(score, note(score, 0))).toBe(true);
     expect(canStartTriplet(score, { start: 0, length: 240 })).toBe(false);
     expect(canStartTriplet(score, { start: 0, length: 1440 })).toBe(false);

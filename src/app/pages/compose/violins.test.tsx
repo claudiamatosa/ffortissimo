@@ -53,7 +53,9 @@ async function duet() {
 
 test('adds a violin that is ready to write, and goes between the two', async () => {
   const { surface, type, user, song, pitches } = await duet();
-  expect(screen.getByText('Violin 2 is ready to write. V goes between the violins.')).toBeInTheDocument();
+  expect(
+    screen.getByText('Violin 2 is ready for you to write. The V key goes between the violins.'),
+  ).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Add a second violin' })).toBeNull();
   expect(surface).toHaveFocus();
   await type('ef');

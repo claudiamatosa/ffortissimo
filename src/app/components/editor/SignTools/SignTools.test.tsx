@@ -4,7 +4,7 @@ import { sampleOpen } from '@/test/projects';
 import { renderWithEditor } from '@/test/renderWithEditor';
 import { SignTools } from './SignTools';
 
-test('adds signs to the whole measure of the selected note', async () => {
+test('adds signs to the whole bar of the selected note', async () => {
   const { press, changed } = renderWithEditor((editor) => <SignTools editor={editor} />, { selected: 20 * 240 });
   await press('End repeat');
   expect(changed()!.signs).toEqual({ 1: ['repeat-end'] });

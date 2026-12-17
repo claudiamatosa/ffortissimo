@@ -18,14 +18,14 @@ test('follows the written notes during playback', async ({ page }) => {
   await expect(current.first()).toBeVisible();
   const first = await current.first().getAttribute('id');
   await expect.poll(() => current.first().getAttribute('id')).not.toBe(first);
-  await expect(page.getByTestId('measure')).toContainText(/Measure \d+ of \d+ · Beat \d/);
+  await expect(page.getByTestId('measure')).toContainText(/Bar \d+ of \d+ · Beat \d/);
 });
 
 test('jumps to another place in the score', async ({ page }) => {
   await reachPractice(page);
   await page.getByRole('slider', { name: 'Position' }).fill('8');
   await expect(page.getByTestId('playback-time')).toHaveText(/^0:08/);
-  await expect(page.getByTestId('measure')).toContainText('Measure 5 of');
+  await expect(page.getByTestId('measure')).toContainText('Bar 5 of');
 });
 
 test('stops at the end and can play again', async ({ page }) => {
@@ -75,7 +75,7 @@ test('starts from a note that is pressed, or chosen with the arrow keys', async 
   if (isMobile) await page.touchscreen.tap(press.x, press.y);
   else await page.mouse.click(press.x, press.y);
   const place = page.getByTestId('measure');
-  await expect(place).not.toContainText('Measure 1 of 6 · Beat 1');
+  await expect(place).not.toContainText('Bar 1 of 6 · Beat 1');
   await expect(page.locator('[data-current]')).toHaveCount(1);
   const chosen = await place.textContent();
   const time = await page.getByTestId('playback-time').textContent();
@@ -87,7 +87,7 @@ test('starts from a note that is pressed, or chosen with the arrow keys', async 
   await page.getByRole('region', { name: /^Score, scrollable/ }).press('ArrowLeft');
   await page.getByRole('region', { name: /^Score, scrollable/ }).press('ArrowRight');
   await expect(place).not.toBeEmpty();
-  expect(chosen).toMatch(/^Measure \d of 6/);
+  expect(chosen).toMatch(/^Bar \d of 6/);
 });
 
 test('plays slower at the same place, and remembers the speed', async ({ page }) => {
@@ -124,7 +124,7 @@ test('plays a section again and again', async ({ page }) => {
   await openSetting(page, 'Repeat');
   await page.getByRole('radio', { name: 'Section' }).check({ force: true });
   await expect(page.getByRole('button', { name: 'Repeat, 3 to 6' })).toBeVisible();
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'End one measure earlier' }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'End one bar earlier' }).click();
   await close(page);
   await expect(page.getByTestId('section-mark')).toHaveCount(1);
   const places = await recordText(page, '[data-testid=measure]');
@@ -133,11 +133,11 @@ test('plays a section again and again', async ({ page }) => {
   // The measure lasts two seconds, so beat 1 comes back twice in five.
   const starts = async () => (await places()).filter((place) => place.endsWith('Beat 1')).length;
   await expect.poll(starts, { timeout: 10_000 }).toBeGreaterThanOrEqual(3);
-  for (const place of await places()) expect(place).toContain('Measure 3 of');
+  for (const place of await places()) expect(place).toContain('Bar 3 of');
   await openSetting(page, 'Repeat');
   await page.getByRole('radio', { name: 'Off' }).check({ force: true });
   await close(page);
-  await expect(page.getByTestId('measure')).toContainText('Measure 4 of');
+  await expect(page.getByTestId('measure')).toContainText('Bar 4 of');
 });
 
 test('plays the whole piece again at the end', async ({ page }) => {
@@ -147,7 +147,7 @@ test('plays the whole piece again at the end', async ({ page }) => {
   await close(page);
   await page.getByRole('slider', { name: 'Position' }).fill('11');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(page.getByTestId('measure')).toContainText('Measure 1 of');
+  await expect(page.getByTestId('measure')).toContainText('Bar 1 of');
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
 });
 
@@ -182,10 +182,10 @@ test('spreads beats evenly through empty measures, even when they are joined', a
   await page.locator('.vf-note').first().waitFor();
   const score = page.getByRole('application');
   await score.focus();
-  // Measures 4 and 5: seconds 6 to 10.
+  // Bars 4 and 5: seconds 6 to 10.
   for (let i = 0; i < 14; i++) await page.keyboard.press('ArrowRight');
   for (let i = 0; i < 2; i++) {
-    await page.getByRole('button', { name: 'Whole note' }).click();
+    await page.getByRole('button', { name: 'Semibreve' }).click();
     await score.press('Delete');
     await score.press('ArrowRight');
   }
@@ -194,7 +194,7 @@ test('spreads beats evenly through empty measures, even when they are joined', a
     for (let beat = 0; beat < beats; beat++) {
       await page.getByRole('slider', { name: 'Position' }).fill(String(6.1 + beat / 2));
       await expect(page.getByTestId('measure')).toContainText(
-        `Measure ${4 + Math.floor(beat / 4)} of 6 · Beat ${(beat % 4) + 1}`,
+        `Bar ${4 + Math.floor(beat / 4)} of 6 · Beat ${(beat % 4) + 1}`,
       );
       const box = await page
         .getByTestId('beat-marker')
@@ -260,7 +260,7 @@ test('moves the ends of a section by dragging the pegs', async ({ page, isMobile
   await expect(page.getByRole('button', { name: 'Repeat, 1 to 1' })).toBeVisible();
   await expect(page.getByTestId('section-mark')).toHaveCount(1);
   // Dragging doesn't choose a note.
-  if (!isMobile) await expect(page.getByTestId('measure')).toContainText('Measure 1 of 6 · Beat 1');
+  if (!isMobile) await expect(page.getByTestId('measure')).toContainText('Bar 1 of 6 · Beat 1');
 });
 
 test('plays and changes settings from the keyboard', async ({ page, isMobile }) => {

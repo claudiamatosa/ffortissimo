@@ -57,13 +57,13 @@ test('an address starts the walkthrough for students, on an example that is neve
   else await expect.poll(() => pointsAt(page, 'record')).toBe(true);
   await press(page, 'Finish');
 
-  await expect(card(page, 'That’s it!')).toContainText('from the question mark at the bottom of any page');
+  await expect(card(page, 'That’s it!')).toContainText('behind the question mark at the bottom of any page');
   await press(page, 'Done');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   // The example was only for the walkthrough: there is still no song here.
-  await expect(page.getByRole('heading', { name: 'Interactive violin practice' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Shall we practise?' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Interactive violin practice' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Shall we practise?' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 

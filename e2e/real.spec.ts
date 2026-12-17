@@ -46,7 +46,9 @@ test('makes a score without WebGPU, after the warning @real @slow', async ({ pag
   await page.getByLabel('Choose a file').setInputFiles(process.env.SONG!);
   await expect(page.getByRole('dialog', { name: 'Making the score here will be slow' })).toBeVisible();
   await page.getByRole('button', { name: 'Make it anyway' }).click();
-  await expect(page.getByText('This may take a long time.')).toBeVisible({ timeout: 10 * 60_000 });
+  await expect(page.getByText('This may take a while. Not as long as tuning a viola, but a while.')).toBeVisible({
+    timeout: 10 * 60_000,
+  });
   await expect(page.getByRole('heading', { level: 1, name: /^Practice / }).or(page.getByRole('alert'))).toBeVisible({
     timeout: 85 * 60_000,
   });

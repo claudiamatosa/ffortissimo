@@ -9,7 +9,7 @@ test('is always in one mode, and shows rests while adding them', async () => {
   for (const mode of ['Note', 'Rest', 'Select']) {
     await user.click(screen.getByRole('radio', { name: mode }));
     expect(screen.getByRole('radio', { name: mode })).toBeChecked();
-    expect(Boolean(screen.queryByRole('button', { name: 'Quarter rest' }))).toBe(mode === 'Rest');
+    expect(Boolean(screen.queryByRole('button', { name: 'Crotchet rest' }))).toBe(mode === 'Rest');
   }
 });
 

@@ -49,7 +49,7 @@ test.each([
   expect(lines[0].bars.length).toBeLessThan(4);
 });
 
-test('keeps notes in order where one measure has more than fit', () => {
+test('keeps notes in order where one bar has more than fit', () => {
   const notes = Array.from({ length: 64 }, (_, i) => ({ start: i * 60, length: 60, midi: 69 }));
   const [line] = layOut({ ...score, notes, measures: 1 }, 1);
   expect(Math.min(...distances(line, score.key.fifths))).toBeGreaterThan(0);
@@ -72,7 +72,7 @@ test('shows only the signs that the key does not have already', () => {
 });
 
 test('leaves room for every note, also where a short one comes before a long one', () => {
-  // The last measure of a line of Ode to Joy.
+  // The last bar of a line of Ode to Joy.
   const notes = [
     { start: 0, length: 1440, midi: 78 },
     { start: 1440, length: 480, midi: 76 },

@@ -29,7 +29,7 @@ test('plays the measure before, and is over a moment before the first beat', () 
 
 test('plays the other violin from the count to its last note', () => {
   const sound = musicAlong(score, 2, { other: 0.5 }, RATE);
-  // One measure of count, in which it has nothing yet, and two of music.
+  // One bar of count, in which it has nothing yet, and two of music.
   expect(sound).toHaveLength(6 * RATE);
   expect(isHeard(sound)).toEqual([...Array(4).fill(false), ...Array(8).fill(true)]);
   const loud = musicAlong(score, 2, { other: 1 }, RATE);

@@ -68,19 +68,19 @@ test.each([
 
 test('starts at the saved place and says where that is in the score', () => {
   renderInApp(<PracticePage />, { open: sampleOpen({ settings: settings('none', 5) }), path: '/practice' });
-  expect(measure()).toBe('Measure 3 of 8 · Beat 3');
+  expect(measure()).toBe('Bar 3 of 8 · Beat 3');
   fireEvent.change(screen.getByRole('slider', { name: 'Position' }), { target: { value: '0' } });
-  expect(measure()).toBe('Measure 1 of 8 · Beat 1');
+  expect(measure()).toBe('Bar 1 of 8 · Beat 1');
   fireEvent.change(screen.getByRole('slider', { name: 'Position' }), { target: { value: '16' } });
-  expect(measure()).toContain('Measure 8 of 8');
+  expect(measure()).toContain('Bar 8 of 8');
 });
 
 test('counts bars and beats through changes of time signature', () => {
   const sheet = mixedMeters();
   const song = sheetProject({}, { sheet, grid: evenGrid(sheet), duration: 5.5, settings: settings('none', 5) });
   renderInApp(<PracticePage />, { open: sampleOpen({}, song), path: '/practice' });
-  // 4/4, 4/4, then two bars of 3/8 at a quarter note a half second: 5 seconds is the second eighth of the last bar.
-  expect(measure()).toBe('Measure 4 of 4 · Beat 2');
+  // 4/4, 4/4, then two bars of 3/8 at a crotchet a half second: 5 seconds is the second eighth of the last bar.
+  expect(measure()).toBe('Bar 4 of 4 · Beat 2');
 });
 
 test('remembers the place that was reached', () => {
@@ -129,7 +129,7 @@ test('copies no recording before one is heard', () => {
 test('plays at the chosen speed, and shows the time that takes', async () => {
   const open = sampleOpen({ settings: { ...settings('none', 5), speed: 0.5 } });
   const { user } = renderInApp(<PracticePage />, { open, path: '/practice' });
-  expect(measure()).toBe('Measure 3 of 8 · Beat 3');
+  expect(measure()).toBe('Bar 3 of 8 · Beat 3');
   expect(screen.getByTestId('playback-time')).toHaveTextContent('0:10 of 0:32');
   await user.click(screen.getByRole('button', { name: 'Play' }));
   await waitFor(() => expect(audio.sounding[0]?.offset).toBe(10));
@@ -143,7 +143,7 @@ test('repeats a section that starts where the music is', async () => {
   await user.click(screen.getByRole('button', { name: 'Repeat, Off' }));
   await user.click(screen.getByRole('radio', { name: 'Section' }));
   expect(screen.getByRole('button', { name: 'Repeat, 3 to 6' })).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'End one measure earlier' }));
+  await user.click(screen.getByRole('button', { name: 'End one bar earlier' }));
   await user.click(screen.getByRole('button', { name: 'Play' }));
   expect(await screen.findByRole('button', { name: 'Repeat, 3 to 5' })).toBeInTheDocument();
   await waitFor(() => expect(audio.sounding).toHaveLength(1));
@@ -171,10 +171,10 @@ test('moves to a note chosen with the keyboard, and says where it is', async () 
   });
   screen.getByRole('region', { name: /^Score, scrollable/ }).focus();
   await user.keyboard('{ArrowRight}{ArrowRight}');
-  expect(measure()).toBe('Measure 1 of 8 · Beat 3');
-  expect(screen.getAllByText('Measure 1 of 8 · Beat 3')).toHaveLength(2);
+  expect(measure()).toBe('Bar 1 of 8 · Beat 3');
+  expect(screen.getAllByText('Bar 1 of 8 · Beat 3')).toHaveLength(2);
   await user.keyboard('{ArrowLeft}');
-  expect(measure()).toBe('Measure 1 of 8 · Beat 2');
+  expect(measure()).toBe('Bar 1 of 8 · Beat 2');
   await user.click(screen.getByRole('button', { name: 'Play' }));
   await waitFor(() => expect(audio.sounding[0]?.offset).toBeCloseTo(0.5, 2));
 });

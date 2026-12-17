@@ -6,7 +6,7 @@ const grid = { beats: Array.from({ length: 64 }, (_, i) => i * 0.5), beatsPerBar
 const sung = (starts: number[], length = 0.45) =>
   starts.map((start, i) => ({ start, end: start + length, midi: 60 + i }));
 
-test('writes notes sung slightly off the beat as plain quarter notes', () => {
+test('writes notes sung slightly off the beat as plain crotchets', () => {
   const notes = writeRhythm(sung([0.04, 0.47, 1.05, 1.52]), grid, 'Beginner');
   expect(notes.map((n) => [n.start, n.length])).toEqual([
     [0, 4],

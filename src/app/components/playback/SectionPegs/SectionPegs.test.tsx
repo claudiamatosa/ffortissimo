@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { DrawnMeasure } from '@/app/components/score/ScoreView/useDrawnScore';
 import { SectionPegs } from './SectionPegs';
 
-/** Four measures of 100 pixels in one line. */
+/** Four bars of 100 pixels in one line. */
 const measures: DrawnMeasure[] = [0, 1, 2, 3].map((i) => ({
   start: i * 3840,
   end: (i + 1) * 3840,
@@ -48,7 +48,7 @@ test('moves one end of the section to the measure it is dragged to', () => {
   expect(onChange).toHaveBeenLastCalledWith({ first: 0, last: 2 });
 });
 
-test('keeps at least one measure, and waits for another one', () => {
+test('keeps at least one bar, and waits for another one', () => {
   const { onChange, drag } = show();
   drag('first', 150);
   expect(onChange).not.toHaveBeenCalled();

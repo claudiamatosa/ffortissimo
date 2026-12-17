@@ -15,7 +15,7 @@ function Demo({ small }: { small?: boolean }) {
     toggle: () => setPlaying(!playing),
     seek,
   };
-  return <PlaybackBar playback={playback} place="Measure 19 of 79 · Beat 3" small={small} />;
+  return <PlaybackBar playback={playback} place="Bar 19 of 79 · Beat 3" small={small} />;
 }
 
 export const Default: StoryObj = { render: () => <Demo /> };

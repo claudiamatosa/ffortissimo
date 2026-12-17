@@ -67,12 +67,14 @@ async function tryThere({ key, user }: Awaited<ReturnType<typeof compose>>) {
   await user.keyboard('t');
 }
 
-test('tries another ending from the selected measure, types it, and goes back to the first', async () => {
+test('tries another ending from the selected bar, types it, and goes back to the first', async () => {
   const song = await compose();
   await tryThere(song);
   expect(song.written().map(([at]) => at)).toEqual(FIRST);
-  expect(song.panel().getByText('Endings, from measure 2')).toBeInTheDocument();
-  expect(screen.getByText('Ending 2 is empty from measure 2. Record it, or type A to G.')).toBeInTheDocument();
+  expect(song.panel().getByText('Endings, from bar 2')).toBeInTheDocument();
+  expect(
+    screen.getByText('Ending 2 is empty from bar 2, waiting for you to record it or type A to G.'),
+  ).toBeInTheDocument();
   expect(song.panel().getByRole('button', { name: 'Try another ending' })).toBeDisabled();
 
   await song.type('a');
@@ -91,7 +93,7 @@ test('says how many endings a song can have, and keeps those it has', async () =
   await tryThere(song);
   await song.type('a');
   await song.user.keyboard('t');
-  expect(screen.getByText('A song can have up to 2 endings. Delete one first.')).toBeInTheDocument();
+  expect(screen.getByText('A song can have up to 2 endings, so one will have to go first.')).toBeInTheDocument();
   expect(song.present().endings!.list).toHaveLength(2);
 });
 
@@ -124,7 +126,7 @@ test('says what is needed first', async () => {
   await song.key('Escape');
   await song.key('Escape');
   await song.user.click(screen.getByRole('radio', { name: 'Ideas' }));
-  expect(song.panel().getByText(/^To try another ending, write something first/)).toBeInTheDocument();
+  expect(song.panel().getByText(/^Another ending needs some music before it/)).toBeInTheDocument();
   await song.user.keyboard('t');
   expect(song.written()).toHaveLength(8);
 });
@@ -143,7 +145,7 @@ test('keeps measures as an idea, plays it and puts it into the score', async () 
   const song = await compose();
   await song.key('Escape');
   await song.user.click(screen.getByRole('radio', { name: 'Ideas' }));
-  await song.press('Keep measure 2');
+  await song.press('Keep bar 2');
   expect(screen.getByText('Idea 1 is kept. The page is as it was.')).toBeInTheDocument();
   expect(song.written()).toHaveLength(8);
   expect(song.present().ideas).toHaveLength(1);
@@ -155,9 +157,9 @@ test('keeps measures as an idea, plays it and puts it into the score', async () 
 
   await song.press(/^Idea 1/);
   // Nothing is selected, so it goes after the last note.
-  await song.press('Put in at measure 3');
+  await song.press('Put in at bar 3');
   expect(song.written()).toHaveLength(12);
-  expect(screen.getByText('Idea 1 is in the score from measure 3.')).toBeInTheDocument();
+  expect(screen.getByText('Idea 1 is in the score from bar 3.')).toBeInTheDocument();
   await song.press('Rename');
   const name = screen.getByRole('textbox', { name: 'Name of the idea' });
   await song.user.clear(name);

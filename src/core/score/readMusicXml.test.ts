@@ -84,7 +84,7 @@ test('pads a pickup measure', () => {
   expect(score.measures).toBe(2);
 });
 
-test('counts 6/8 as three quarter notes', () => {
+test('counts 6/8 as three crotchets', () => {
   const attributes = ATTRIBUTES.replace(
     '<beats>4</beats><beat-type>4</beat-type>',
     '<beats>6</beats><beat-type>8</beat-type>',
@@ -333,7 +333,7 @@ describe('files the app cannot use as they are', () => {
     expect(reason(() => read(violin(note('C5', 4), change)))).toBe('time-signature');
   });
 
-  test('reads time signatures in eighth notes', () => {
+  test('reads time signatures in quavers', () => {
     expect(bars(time(9, 8), note('C5', 4) + note('D5', 0.5)).score.meters).toEqual([
       { measure: 0, beats: 9, beatType: 8 },
     ]);
@@ -505,7 +505,7 @@ describe('exact rhythms', () => {
     expect(score.notes.map((n) => n.start)).toEqual([0, 3840, 5280, 6720]);
   });
 
-  test('keeps a time signature given twice in one measure', () => {
+  test('keeps a time signature given twice in one bar', () => {
     const three = '<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>';
     const { score } = read(violin(note('C5', 4), three + three + note('D5', 3)));
     expect(score.meters).toEqual([
@@ -615,7 +615,7 @@ test('follows the key of a part measure by measure, as a page with a missed staf
       musicXml({
         parts: [
           { name: '', attributes: inKey(2), measures: [note('D5', 4), note('D5', 4), note('D5', 4)] },
-          // In the violin's key, then a clarinet's line for one measure, then back.
+          // In the violin's key, then a clarinet's line for one bar, then back.
           { name: '', attributes: inKey(2), measures: [note('D4', 4), key(4) + note('E4', 4), key(2) + note('D4', 4)] },
         ],
       }),

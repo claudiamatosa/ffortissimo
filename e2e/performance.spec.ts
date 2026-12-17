@@ -68,7 +68,7 @@ test('does not collect copies of a song while it is used, and lets go of it at t
   await toSongs(page);
   await withSong(page, 'Long song', 'Delete');
   await page.getByRole('button', { name: 'Delete song' }).click();
-  await expect(page.getByRole('heading', { name: 'Interactive violin practice' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Shall we practise?' })).toBeVisible();
   expect((await measure(page)).megabytes).toBeLessThan(10);
 });
 

@@ -28,7 +28,7 @@ afterEach(() => {
 
 test.each(['/', '/unknown', '/songs'])('opens %s at the songs', async (path) => {
   visit(path);
-  expect(await screen.findByRole('heading', { name: 'Interactive violin practice' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Shall we practise?' })).toBeInTheDocument();
   expect(location.hash).toBe('#/');
 });
 

@@ -21,7 +21,7 @@ test('opens sheet music straight away, ready to play', async ({ page }) => {
   await reachSheet(page);
   await expect(page.getByRole('progressbar')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Level, / })).toHaveCount(0);
-  await expect(page.getByTestId('measure')).toContainText('Measure 1 of 16');
+  await expect(page.getByTestId('measure')).toContainText('Bar 1 of 16');
 });
 
 test('keeps slurs and ties, to see, change and export', async ({ page }) => {
@@ -56,7 +56,7 @@ test('practises with the piano and the metronome', async ({ page }) => {
   await close(page);
   await expect(page.getByTestId('difficulty')).toHaveCount(0);
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(page.getByTestId('measure')).toContainText(/Measure \d+ of 16 · Beat \d/);
+  await expect(page.getByTestId('measure')).toContainText(/Bar \d+ of 16 · Beat \d/);
   await expect
     .poll(async () => (await page.getByTestId('playback-time').textContent())?.startsWith('0:00'))
     .toBe(false);

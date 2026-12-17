@@ -8,7 +8,9 @@ test('shows progress and can be cancelled', async ({ page }) => {
   const bar = page.getByRole('progressbar');
   await expect.poll(async () => Number(await bar.getAttribute('aria-valuenow'))).toBeGreaterThan(10);
   const phone = (page.viewportSize()?.width ?? 0) <= 700;
-  const reminder = phone ? 'Keep this page open until it is ready.' : 'Keep this tab open until the score is ready.';
+  const reminder = phone
+    ? 'Please keep this page open until it’s ready.'
+    : 'Please keep this tab open until the score is ready.';
   await expect(page.getByText(reminder)).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
@@ -81,14 +83,14 @@ test('shows less on phones: how far it is, the latest news and a short reminder'
     await expect(log.locator('li').last()).toBeVisible();
     await expect(percent).toBeVisible();
     await expect(percentAndStep).toBeHidden();
-    await expect(page.getByText('Keep this tab open until the score is ready.')).toBeHidden();
+    await expect(page.getByText('Please keep this tab open until the score is ready.')).toBeHidden();
   } else {
     await expect(first).toBeVisible();
     await expect(heading).toBeVisible();
     await expect(details).toBeVisible();
     await expect(percentAndStep).toBeVisible();
     await expect(percent).toBeHidden();
-    await expect(page.getByText('Keep this page open until it is ready.')).toBeHidden();
+    await expect(page.getByText('Please keep this page open until it’s ready.')).toBeHidden();
   }
 });
 

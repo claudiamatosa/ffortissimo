@@ -159,6 +159,6 @@ test('opens a saved song from the same button, or where nothing else can be done
 test('tells phones about the download, as there is no room for what a song gives', () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   renderInApp(<ImportPage />);
-  expect(screen.getByText(/first song downloads about 260 MB/)).toBeInTheDocument();
+  expect(screen.getByText(/first song will download about 260 MB/)).toBeInTheDocument();
   vi.unstubAllGlobals();
 });

@@ -35,16 +35,16 @@ test('says what is being done, and how long it usually takes', () => {
   let unmount = at({ step: 'tools', fraction: 0.5 });
   expect(screen.getByRole('progressbar', { name: 'Overall progress' })).toHaveAttribute('aria-valuenow', '10');
   expect(screen.getByText('10%, getting the audio tools ready')).toBeInTheDocument();
-  expect(screen.getByText(/^The first visit downloads about 260 MB/)).toBeInTheDocument();
-  expect(screen.queryByText(/^Usually takes/)).not.toBeInTheDocument();
+  expect(screen.getByText(/^The first visit will download about 260 MB/)).toBeInTheDocument();
+  expect(screen.queryByText(/^This usually takes/)).not.toBeInTheDocument();
   unmount();
   unmount = at({ step: 'separate', fraction: 0.5 });
   expect(screen.getByText('50%, separating the voice from the backing')).toBeInTheDocument();
-  expect(screen.getByText('Usually takes a minute or two.')).toBeInTheDocument();
+  expect(screen.getByText('This usually takes a minute or two.')).toBeInTheDocument();
   expect(screen.queryByText(/^The first visit/)).not.toBeInTheDocument();
   unmount();
   at({ step: 'separate', fraction: 0.5 }, { ...job.source, allowSlow: true });
-  expect(screen.getByText('This may take a long time.')).toBeInTheDocument();
+  expect(screen.getByText('This may take a while. Not as long as tuning a viola, but a while.')).toBeInTheDocument();
 });
 
 test('says what is being read from pages', () => {
@@ -52,7 +52,7 @@ test('says what is being read from pages', () => {
   renderInApp(<ProcessingPage />, { path: '/processing', job: { ...job, sheet: true, progress } });
   expect(screen.getByText('hunter.mp3 · 2 pages')).toBeInTheDocument();
   expect(screen.getByText('58%, finding the staves')).toBeInTheDocument();
-  expect(screen.getByText('Usually takes under a minute.')).toBeInTheDocument();
+  expect(screen.getByText('This usually takes under a minute.')).toBeInTheDocument();
   expect(
     screen.getByRole('link', {
       name: 'Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0 (opens in a new tab)',

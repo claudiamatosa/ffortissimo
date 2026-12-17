@@ -6,7 +6,7 @@ export interface Tune {
   name: string;
   beatsPerBar: number;
   bpm: number;
-  /** A pitch of 0 is a rest. Lengths are in quarter notes. */
+  /** A pitch of 0 is a rest. Lengths are in crotchets. */
   notes: [midi: number, length: number][];
 }
 

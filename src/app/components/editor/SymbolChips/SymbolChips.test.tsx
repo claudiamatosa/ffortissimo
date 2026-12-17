@@ -44,5 +44,5 @@ test.each([
 
 test('separates what is on the note from what is on the measure', () => {
   setUp({ selected: 0, score: full });
-  expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['On this note', 'On this measure']);
+  expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['On this note', 'On this bar']);
 });

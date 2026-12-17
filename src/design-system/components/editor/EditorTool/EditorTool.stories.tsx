@@ -4,7 +4,7 @@ import { EditorTool } from './EditorTool';
 const meta = {
   title: 'Design system/Editor/EditorTool',
   component: EditorTool,
-  args: { icon: 'quarter', label: 'Quarter note', onClick: () => {} },
+  args: { icon: 'quarter', label: 'Crotchet', onClick: () => {} },
 } satisfies Meta<typeof EditorTool>;
 export default meta;
 type Story = StoryObj<typeof meta>;

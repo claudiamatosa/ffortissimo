@@ -50,8 +50,8 @@ test('records an ending after the measure before it', async ({ page }) => {
   await page.getByRole('button', { name: 'Try another ending' }).click();
   await page.getByRole('button', { name: 'Record', exact: true }).click();
   await page.getByRole('button', { name: 'Use the microphone' }).click();
-  await expect(page.getByText('Starts at measure 2')).toBeVisible();
-  await expect(page.getByText('Measure 3', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Starts at bar 2')).toBeVisible();
+  await expect(page.getByText('Bar 3', { exact: true })).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Stop recording' }).click();
   expect(await pitches(page)).toEqual([...START, 'A4', 'G4', 'F#4', 'D4']);
   await expect(page.getByTestId('voice-line')).toBeVisible();
@@ -70,7 +70,7 @@ test('records an idea, finds it after a reload, and puts it into the score', asy
   await page.getByRole('radio', { name: 'Ideas' }).click({ force: true });
   await page.getByRole('button', { name: 'Record an idea' }).click();
   await page.getByRole('button', { name: 'Use the microphone' }).click();
-  await expect(page.getByText('Measure 2', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Bar 2', { exact: true })).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Stop recording' }).click();
   await expect(page.getByText('Idea 1 is kept, with 4 notes.')).toBeVisible();
   expect(await pitches(page)).toEqual([...START, ...FIRST]);
@@ -83,7 +83,7 @@ test('records an idea, finds it after a reload, and puts it into the score', asy
   // It stops by itself at the end.
   await expect(page.getByRole('button', { name: 'Play Idea 1' })).toBeVisible({ timeout: 10_000 });
   await page.getByRole('button', { name: /^Idea 1/ }).click();
-  await page.getByRole('button', { name: 'Put in at measure 3' }).click();
+  await page.getByRole('button', { name: 'Put in at bar 3' }).click();
   expect(await pitches(page)).toEqual([...START, ...FIRST, 'A4', 'G4', 'F#4', 'D4']);
   await expect(page.getByTestId('voice-line')).toBeVisible();
 });

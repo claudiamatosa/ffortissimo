@@ -9,7 +9,7 @@ const meta = {
     counter: 'Practice · 1 of 5',
     title: 'Playing along',
     children:
-      'Press play to follow the notes while you play. You can also change the speed, repeat specific parts, and choose what plays with you: the backing, a metronome, both, or nothing.',
+      'Pressing play lets you follow the notes while you play. You can also change the speed and repeat specific parts. As for what plays with you, there’s the backing, a metronome, both or neither.',
     close: 'End the walkthrough',
     onClose: () => {},
     actions: (

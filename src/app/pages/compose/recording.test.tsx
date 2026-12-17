@@ -12,7 +12,7 @@ import { I18nProvider } from '@/i18n/I18nProvider';
 import { fakeAudio } from '@/test/fakeAudio';
 import { fakeMicrophone, tones } from '@/test/fakeMicrophone';
 
-/** New songs have 84 quarter notes a minute. */
+/** New songs have 84 crotchets a minute. */
 let beat = 60 / 84;
 const SOON = 0.15;
 
@@ -63,7 +63,7 @@ async function compose({ problem }: { problem?: string } = {}) {
     press,
     hear,
     microphone,
-    /** A measure of silence for the clicks, then these notes, each a beat long. */
+    /** A bar of silence for the clicks, then these notes, each a beat long. */
     record: async (pitches: number[]) => {
       await press('Record');
       await hear(tones([0], SOON + 4 * beat));
@@ -78,13 +78,13 @@ test('counts, shows the notes while someone sings, and writes them with their so
   const { press, hear, written, song, save, score, microphone } = await compose();
   await press('Record');
   expect(screen.getByRole('button', { name: 'Stop recording' })).toHaveTextContent('4');
-  expect(screen.getByText('Starts at measure 1')).toBeInTheDocument();
+  expect(screen.getByText('Starts at bar 1')).toBeInTheDocument();
   await hear(tones([0], SOON + 2.5 * beat));
   expect(screen.getByRole('button', { name: 'Stop recording' })).toHaveTextContent('2');
   await hear(tones([0], 1.5 * beat));
   await hear(tones([62, 64, 66, 67, 69], beat));
   expect(screen.getByText('Recording')).toBeInTheDocument();
-  expect(screen.getByText('Measure 2')).toBeInTheDocument();
+  expect(screen.getByText('Bar 2')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
   expect(save).not.toHaveBeenCalled();
   await hear(tones([0], 0.5));
@@ -123,7 +123,7 @@ test('writes it again as it was sung, until something else changes', async () =>
   expect(screen.getByRole('radio', { name: 'As sung' })).toBeChecked();
   expect(song()!.edits!.Beginner!.present!.changes).toBe(1);
   expect(Object.keys(song()!.voices!)).toHaveLength(1);
-  await press('Add measure');
+  await press('Add bar');
   expect(score().notes).toHaveLength(4);
   expect(screen.queryByRole('radio', { name: 'As sung' })).not.toBeInTheDocument();
 });
@@ -222,7 +222,7 @@ test('takes the voice along when a measure is added in the middle of it, and bac
   expect(pieces()).toEqual([[0, 0, 2]]);
   act(() => screen.getByRole('application').focus());
   await user.keyboard('{ArrowRight}');
-  await press('Add measure');
+  await press('Add bar');
   expect(pieces()).toEqual([
     [0, 0, 1],
     [2, 1, 1],

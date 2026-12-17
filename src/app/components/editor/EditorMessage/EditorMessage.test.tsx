@@ -26,7 +26,7 @@ test('stays quiet until there is something to say', () => {
 test('explains adding until it is done', async () => {
   const { doing, press } = setUp();
   doing((editor) => editor.startAdding('rest'));
-  expect(screen.getByRole('status')).toHaveTextContent('select where the rest goes');
+  expect(screen.getByRole('status')).toHaveTextContent('select where the rest should go');
   await press('Done');
   expect(screen.getByRole('status')).toBeEmptyDOMElement();
 });

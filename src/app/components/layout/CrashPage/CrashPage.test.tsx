@@ -5,6 +5,6 @@ import { CrashPage } from './CrashPage';
 
 test('says what is safe and starts again with a full reload', () => {
   renderInApp(<CrashPage />, { path: '/review' });
-  expect(screen.getByRole('alert')).toHaveTextContent('Your songs are still saved');
+  expect(screen.getByRole('alert')).toHaveTextContent('Your songs are safe and sound');
   expect(screen.getByRole('link', { name: 'Start again' })).toHaveAttribute('href', './');
 });

@@ -137,7 +137,7 @@ test('writes below a note with only the keyboard', async () => {
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   for (let i = 0; i < 3; i++) key('ArrowRight');
   key('ArrowLeft');
-  expect(screen.getByText('Measure 1, beat 2')).toBeInTheDocument();
+  expect(screen.getByText('Bar 1, beat 2')).toBeInTheDocument();
   key('Enter');
   await user.type(screen.getByRole('textbox'), 'slow{Enter}');
   expect(changes.mock.lastCall![0]).toEqual([expect.objectContaining({ at: Q, by: [0, 8.5], text: 'slow' })]);
@@ -160,9 +160,9 @@ test('rubs out with only the keyboard', () => {
   key('Delete');
   expect(changes).not.toHaveBeenCalled();
   key('ArrowRight');
-  expect(screen.getByText('“first”, Measure 1, beat 1')).toBeInTheDocument();
+  expect(screen.getByText('“first”, Bar 1, beat 1')).toBeInTheDocument();
   key('ArrowRight');
-  expect(screen.getByText('“later”, Measure 2, beat 1')).toBeInTheDocument();
+  expect(screen.getByText('“later”, Bar 2, beat 1')).toBeInTheDocument();
   key('Delete');
   expect(changes).toHaveBeenCalledExactlyOnceWith([marks[1]]);
 });

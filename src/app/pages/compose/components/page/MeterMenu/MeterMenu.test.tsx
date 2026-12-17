@@ -29,5 +29,5 @@ test('waits until there is one ending', async () => {
   const { user } = renderInApp(<MeterMenu />, { open: { ...writtenOpen(), endings } });
   await user.click(screen.getByRole('button', { name: 'Time signature, 4/4' }));
   expect(screen.getAllByRole('radio')).toHaveLength(1);
-  expect(screen.getByText(/^Keep one ending first/)).toBeInTheDocument();
+  expect(screen.getByText(/^The other endings would no longer fit/)).toBeInTheDocument();
 });

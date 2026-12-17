@@ -132,7 +132,11 @@ test('makes a score slowly after the warning', async ({ page }) => {
   // Phones have room only for a short reminder.
   const phone = (page.viewportSize()?.width ?? 0) <= 700;
   await expect(
-    page.getByText(phone ? 'Keep this page open until it is ready.' : 'This may take a long time.'),
+    page.getByText(
+      phone
+        ? 'Please keep this page open until it’s ready.'
+        : 'This may take a while. Not as long as tuning a viola, but a while.',
+    ),
   ).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: /^Practice / })).toBeVisible();
 });

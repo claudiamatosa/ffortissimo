@@ -24,7 +24,7 @@ export const WithHeading: StoryObj = {
       <SidePanel
         side="left"
         title="Selected note"
-        heading={<h2>Quarter note</h2>}
+        heading={<h2>Crotchet</h2>}
         collapse="Collapse Selected note"
         expand="Open Selected note"
       >

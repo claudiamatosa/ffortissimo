@@ -79,7 +79,7 @@ test('renders a busy five-minute accompaniment quickly', () => {
   expect(performance.now() - started).toBeLessThan(1500);
 });
 
-test('puts a beat on every quarter note across bars of any length', () => {
+test('puts a beat on every crotchet across bars of any length', () => {
   const score = mixedMeters();
   const grid = evenGrid(score);
   expect(grid.beats).toHaveLength(totalLength(score) / 960 + 1);

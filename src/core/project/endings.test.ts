@@ -39,7 +39,7 @@ const add = (history: ScoreHistory, bar: number, midi: number) => {
   return recordPage(history, { ...now, notes: [...now.notes, note(bar, midi)] });
 };
 
-test('keeps what is there and starts on an empty page from that measure', () => {
+test('keeps what is there and starts on an empty page from that bar', () => {
   const tried = apply(start(), tryAnother(2));
   expect(pitches(tried)).toEqual([60, 62]);
   expect(score(tried).measures).toBe(4);

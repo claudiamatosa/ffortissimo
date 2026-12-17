@@ -19,7 +19,7 @@ async function record(page: Page, until: number) {
   await recordButton(page).click();
   const dialog = page.getByRole('dialog', { name: 'Record into this page' });
   if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Use the microphone' }).click();
-  await expect(page.getByText(`Measure ${until}`, { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(`Bar ${until}`, { exact: true })).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Stop recording' }).click();
 }
 const TUNE = [62, 64, 66, 67];
@@ -40,7 +40,7 @@ test('writes what is sung on an empty page, and keeps it with the sound', async 
   await expect(page.getByTestId('beat-marker')).toBeVisible();
   await expect(page.locator('.vf-notehead').nth(1)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Stop recording' })).toBeVisible();
-  await expect(page.getByText('Measure 2', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Bar 2', { exact: true })).toBeVisible({ timeout: 20_000 });
   await page.keyboard.press('r');
   await expect(page.getByText('4 notes written.')).toBeVisible();
   expect(await pitches(page)).toEqual(WRITTEN);
@@ -87,7 +87,7 @@ test('writes what was recorded when someone leaves', async ({ page }) => {
   await newSong(page);
   await recordButton(page).click();
   await page.getByRole('button', { name: 'Use the microphone' }).click();
-  await expect(page.getByText('Measure 2', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Bar 2', { exact: true })).toBeVisible({ timeout: 20_000 });
   await toSongs(page);
   await songRows(page).first().getByRole('link').first().click();
   await page.locator('.vf-note').first().waitFor();

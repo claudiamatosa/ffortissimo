@@ -14,7 +14,7 @@ import {
 } from './marks';
 
 const Q = 960;
-/** Lines of music with quarter notes `apart` pixels from each other, `each` notes on every line. */
+/** Lines of music with crotchets `apart` pixels from each other, `each` notes on every line. */
 const music = ({ each = 8, apart = 50, gap = 10, notes = 16 } = {}): StaffRow[] =>
   Array.from({ length: Math.ceil(notes / each) }, (_, r) => ({
     start: r * each * Q,

@@ -22,7 +22,7 @@ test('says which note the arrow keys have reached', () => {
   const spoken = container.querySelector('[aria-live]')!;
   expect(spoken).toBeEmptyDOMElement();
   key('ArrowRight');
-  expect(spoken).toHaveTextContent(/G4.*Measure 1, beat 1/);
+  expect(spoken).toHaveTextContent(/G4.*Bar 1, beat 1/);
   key('Escape');
   expect(spoken).toBeEmptyDOMElement();
 });

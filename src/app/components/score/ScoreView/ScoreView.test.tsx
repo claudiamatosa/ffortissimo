@@ -24,7 +24,7 @@ vi.mock('opensheetmusicdisplay', () => ({
       if (sheets.broken) throw new Error('Cannot draw this');
       this.xml = xml;
     };
-    /** Draws a quarter note, a quarter rest, a grace note and a half note. */
+    /** Draws a crotchet, a crotchet rest, a grace note and a minim. */
     render() {
       const svg = this.sheet.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
       const note = (start: number, length: number, rest = false, grace = false) => {

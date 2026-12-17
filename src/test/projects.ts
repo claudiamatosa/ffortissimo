@@ -7,7 +7,7 @@ import { leavesRecording, perform } from '@/core/score/performance';
 import { makeScore } from '@/core/score/score';
 import type { Score } from '@/core/score/types';
 
-/** Eight bars of quarter notes at 120 beats a minute. */
+/** Eight bars of crotchets at 120 beats a minute. */
 export const sampleProject = (over: Partial<Project> = {}): Project => ({
   id: 'winter',
   title: 'Winter Song',
@@ -67,7 +67,7 @@ export const writtenOpen = (over: Partial<Score> = {}): OpenProject => {
   return sampleOpen({}, { ...project, id: 'winter', sheet: { ...project.sheet!, ...over } });
 };
 
-/** The same for two violins: C5 and D5 over C4, in quarter notes. */
+/** The same for two violins: C5 and D5 over C4, in crotchets. */
 export const duetOpen = (settings: Partial<Project['settings']> = {}): OpenProject => {
   const line = (pitches: number[]) => pitches.map((midi, i) => ({ start: i * 960, length: 960, midi }));
   const open = writtenOpen({ notes: line([72, 74]), other: { violin: 2, notes: line([60]) } });
@@ -111,7 +111,7 @@ export const mixedMeters = (over: Partial<Score> = {}): Score => ({
 });
 
 /**
- * The sample song with a triplet of eighths on beat 3 of measure 2, the last of them with an acciaccatura, as in
+ * The sample song with a triplet of eighths on beat 3 of bar 2, the last of them with an acciaccatura, as in
  * the F9 screen.
  */
 export function withTriplet(open = sampleOpen()): OpenProject {
@@ -129,7 +129,7 @@ export function withTriplet(open = sampleOpen()): OpenProject {
   return { ...open, score: { ...score, notes, tuplets: [{ start, end: start + 960, actual: 3, normal: 2 }] } };
 }
 
-/** A song that is written here for two violins: C5, D5 and E5 over C4 and E4, in quarter notes. */
+/** A song that is written here for two violins: C5, D5 and E5 over C4 and E4, in crotchets. */
 export function duetSong(over: Partial<Project> = {}): Project {
   const line = (pitches: number[]) => pitches.map((midi, i) => ({ start: i * 960, length: 960, midi }));
   const song = newSong('Duet');

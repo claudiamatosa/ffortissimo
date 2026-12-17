@@ -4,7 +4,7 @@ import type { Score } from '@/core/score/types';
 import { writeTake } from './take';
 
 const Q = 960;
-/** Quarter notes at 60 a minute, each a little late and a little short, as [beat, length, pitch]. */
+/** Crotchets at 60 a minute, each a little late and a little short, as [beat, length, pitch]. */
 const sung = (notes: [beat: number, length: number, midi: number][]) =>
   notes.map(([beat, length, midi]) => ({ start: beat + 0.04, end: beat + length - 0.03, midi }));
 const take = (notes: [number, number, number][], start = 0) => ({ start, bpm: 60, notes: sung(notes) });
@@ -120,7 +120,7 @@ test('evens out a delay in a few notes, and not a rhythm between the beats', () 
 });
 
 describe('notes that are held a little too long', () => {
-  /** Quarter notes last a second, and `held` are the ends in quarters. */
+  /** Crotchets last a second, and `held` are the ends in quarters. */
   const write = (notes: [start: number, end: number][], style: 'easy' | 'sung') =>
     writeTake(
       EMPTY_SCORE,
@@ -130,7 +130,7 @@ describe('notes that are held a little too long', () => {
     ).score.notes.map((n) => n.length / 960);
 
   test('are one note that is easy to read, instead of two that are joined', () => {
-    // Half a beat more than a half note, and half a beat over the bar line.
+    // Half a beat more than a minim, and half a beat over the bar line.
     expect(
       write(
         [

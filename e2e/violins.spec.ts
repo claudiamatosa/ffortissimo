@@ -17,7 +17,7 @@ async function parts(page: Page) {
   );
   return Object.fromEntries(names.map((name, i) => [name, music[i]]));
 }
-/** The heads of quarter notes: those of the first staff, then the second, in each measure. Rests have no stem. */
+/** The heads of crotchets: those of the first staff, then the second, in each measure. Rests have no stem. */
 const notesOf = (page: Page) => page.locator('.vf-stavenote:has(.vf-stem) .vf-notehead');
 const opened = (page: Page, name: string) =>
   expect(page.getByRole('button', { name, exact: true, pressed: true })).toBeVisible();
@@ -107,7 +107,7 @@ test('records into the open violin, with the voice over that staff', async ({ pa
   await duet(page);
   await page.getByRole('button', { name: 'Record', exact: true }).click();
   await page.getByRole('button', { name: 'Use the microphone' }).click();
-  await expect(page.getByText('Measure 2', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Bar 2', { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('button', { name: 'Violin 1', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Stop recording' }).click();
   expect(await parts(page)).toEqual({ 'Violin 1': 'C5 D5 E5 F5', 'Violin 2': 'D4 E4 F#4 G4' });
@@ -149,12 +149,12 @@ test('plays the other violin while recording, once that is switched on', async (
   await stop.click();
 
   await openSetting(page, 'Sound');
-  await expect(page.getByText('Use headphones, or the microphone hears it too.')).toBeVisible();
+  await expect(page.getByText('We recommend headphones so that the microphone doesn’t hear it.')).toBeVisible();
   await page.getByRole('switch', { name: 'Hear the other violin' }).click();
   await close(page);
   await played();
   await record.click();
-  await expect(page.getByText('Measure 2', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Bar 2', { exact: true })).toBeVisible({ timeout: 20_000 });
   // A measure that is counted, and the one that the first violin has, at 84 beats a minute.
   const [along] = await played();
   expect(along).toBeCloseTo((8 * 60) / 84, 1);

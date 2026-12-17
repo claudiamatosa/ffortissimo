@@ -55,7 +55,7 @@ test('moves a note in time by dragging it sideways', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(to.x, from.y, { steps: 5 });
   await page.mouse.up();
-  await shows(page, 'Measure 1, beat 3');
+  await shows(page, 'Bar 1, beat 3');
   await expect(page.getByText('1 note was removed to keep the music in time.')).toBeVisible();
 });
 
@@ -67,7 +67,7 @@ test('edits with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('ArrowUp');
   await shows(page, 'B4');
   await score(page).press('Delete');
-  await shows(page, 'Quarter rest');
+  await shows(page, 'Crotchet rest');
   await expect(changes(page)).toHaveText('2 changes');
 });
 
@@ -77,12 +77,12 @@ test('adds a note and a rest where they are placed', async ({ page }) => {
   await chooseMode(page, 'Rest');
   await page.mouse.click(place.x, place.y);
   await chooseMode(page, 'Select');
-  await shows(page, 'Quarter restMeasure 1, beat 3');
+  await shows(page, 'Crotchet restBar 1, beat 3');
   await chooseMode(page, 'Note');
-  await pressTool(page, 'Eighth note');
+  await pressTool(page, 'Quaver');
   await page.mouse.click(place.x, place.y);
   await page.keyboard.press('Escape');
-  await shows(page, 'Eighth noteMeasure 1, beat 3');
+  await shows(page, 'QuaverBar 1, beat 3');
   await expect(changes(page)).toHaveText('2 changes');
 });
 
@@ -97,7 +97,7 @@ test('adds symbols, which reach the score and its exports', async ({ page }) => 
   // The library draws no breaks itself, so the app adds them.
   await expect(page.getByTestId('score-view').getByText('//')).toBeVisible();
   await pressDetail(page, 'End later');
-  await shows(page, /Slur ends on\s*Measure 1, beat 3/);
+  await shows(page, /Slur ends on\s*Bar 1, beat 3/);
   await expect(changes(page)).toHaveText('9 changes');
   const xml = (await exported(page, 'For other music apps MusicXML')).bytes.toString();
   for (const tag of ['fermata', 'caesura', 'up-bow', 'fingering', 'dynamics', 'slur', 'wedge'])
@@ -167,7 +167,7 @@ test('plays from the selected note with the original recording', async ({ page }
   await expect(page.getByText('From this note')).toBeVisible();
   await button(page, 'Play').click();
   await expect(button(page, 'Pause')).toBeVisible();
-  await expect(page.getByTestId('measure')).toContainText('Measure 2');
+  await expect(page.getByTestId('measure')).toContainText('Bar 2');
   await expect(page.locator('[data-current]').first()).toBeVisible();
   // Playback moves on from the note, which stays selected.
   await expect(page.locator('[data-selected]:not([data-current])')).toHaveCount(1);
@@ -198,18 +198,18 @@ test('works by touch', async ({ page, hasTouch }) => {
 test('shows every empty measure, so notes can be added there', async ({ page }) => {
   await reachEditor(page);
   await score(page).focus();
-  // Empties measures 5 and 6, which a printed score would join into one long rest.
+  // Empties bars 5 and 6, which a printed score would join into one long rest.
   for (let i = 0; i < 17; i++) await page.keyboard.press('ArrowRight');
-  await shows(page, 'Measure 5, beat 1');
+  await shows(page, 'Bar 5, beat 1');
   for (const measure of [5, 6]) {
-    await pressTool(page, 'Whole note');
+    await pressTool(page, 'Semibreve');
     await score(page).press('Delete');
-    await shows(page, `Whole restMeasure ${measure}, beat 1`);
+    await shows(page, `Semibreve restBar ${measure}, beat 1`);
     await expect(page.locator('[data-selected]')).toHaveCount(1);
     await score(page).press('ArrowRight');
   }
   await score(page).press('ArrowLeft');
-  await shows(page, 'Measure 5');
+  await shows(page, 'Bar 5');
   await expect(page.locator('[data-selected]')).toHaveCount(1);
   await openPanel(page, 'Add');
   // The music is drawn again as the panel opens, so the place is read once it is there.
@@ -218,7 +218,7 @@ test('shows every empty measure, so notes can be added there', async ({ page }) 
   await chooseMode(page, 'Note');
   await page.mouse.click(place!.x + place!.width / 2, place!.y);
   await chooseMode(page, 'Select');
-  await shows(page, 'Quarter noteMeasure 5');
+  await shows(page, 'CrotchetBar 5');
 });
 
 test('adds repeats, endings and jumps, which reach the exports', async ({ page }) => {
@@ -267,7 +267,7 @@ test('rearranges the backing track to follow a repeat', async ({ page }) => {
   // The first measure is two seconds long and is now heard twice.
   await expect(page.getByTestId('playback-time')).toHaveText(/of 0:14$/);
   await page.getByRole('slider', { name: 'Position' }).fill('3');
-  await expect(page.getByTestId('measure')).toContainText('Measure 1 of 6 · Beat 3');
+  await expect(page.getByTestId('measure')).toContainText('Bar 1 of 6 · Beat 3');
 
   const seconds = async () => ((await exported(page, 'Backing WAV')).bytes.length - 44) / 4 / 44100;
   expect(await seconds()).toBeCloseTo(14, 0);
@@ -288,7 +288,7 @@ test('keeps the selection when the window changes size', async ({ page }) => {
   ]) {
     await page.setViewportSize(size);
     await page.waitForTimeout(300);
-    await shows(page, 'Quarter noteMeasure 1, beat 1');
+    await shows(page, 'CrotchetBar 1, beat 1');
     await expect(page.locator('[data-selected]')).toHaveCount(1);
   }
 });
@@ -324,13 +324,9 @@ test('lists what each change did, and goes to one of them', async ({ page }) => 
   await score(page).press('Delete');
   await openChanges(page);
   const lines = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Show/ }) });
-  await expect(lines).toHaveText([
-    /^G4 became a rest, measure 2/,
-    /^Loud added, measure 2/,
-    /^G4 became A4, measure 1/,
-  ]);
-  await page.getByRole('button', { name: 'Show: G4 became A4, measure 1' }).click();
-  await shows(page, 'AQuarter noteMeasure 1, beat 1');
+  await expect(lines).toHaveText([/^G4 became a rest, bar 2/, /^Loud added, bar 2/, /^G4 became A4, bar 1/]);
+  await page.getByRole('button', { name: 'Show: G4 became A4, bar 1' }).click();
+  await shows(page, 'ACrotchetBar 1, beat 1');
   // The list is still right after the song is opened again.
   await saved(page);
   await page.reload();
@@ -346,12 +342,12 @@ test('makes a triplet, and writes notes over the rests', async ({ page }) => {
   await shows(page, 'in a triplet');
   for (let i = 0; i < 2; i++) {
     await score(page).press('ArrowRight');
-    await shows(page, 'Eighth rest');
+    await shows(page, 'Quaver rest');
     await chooseMode(page, 'Note');
     await score(page).press('Enter');
     await score(page).press('Escape');
   }
-  await shows(page, 'Eighth note');
+  await shows(page, 'Quaver');
   await expect(changes(page)).toHaveText('3 changes');
   expect((await exported(page, 'For other music apps MusicXML')).bytes.toString()).toContain('<tuplet');
 });
