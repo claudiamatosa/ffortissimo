@@ -18,3 +18,14 @@ test('hands over the chosen file, and the same one again', async () => {
   await userEvent.upload(input, file);
   expect(onFile.mock.calls).toEqual([[file], [file]]);
 });
+
+test('lets every file be chosen on an iPhone, where files with endings such as .musicxml are greyed out', () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
+  render(
+    <FileButton accept=".musicxml,.pdf" onFile={vi.fn()}>
+      Choose file
+    </FileButton>,
+  );
+  expect(screen.getByLabelText('Choose file')).not.toHaveAttribute('accept');
+  vi.restoreAllMocks();
+});

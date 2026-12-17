@@ -175,3 +175,26 @@ test('keeps the step markers small while a file is read, in every browser', asyn
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
 });
+
+test.describe('on an iPhone', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  });
+
+  test('lets any file be chosen, since files ending in .musicxml are greyed out there, and still refuses a wrong one', async ({
+    page,
+  }) => {
+    await openApp(page);
+    await expect(page.getByLabel('Choose a file')).not.toHaveAttribute('accept');
+    await chooseFile(page, 'notes.txt');
+    await expect(page.getByRole('alert')).toBeVisible();
+    await chooseFile(page, 'ode-to-joy.musicxml');
+    await expect(page.getByRole('heading', { level: 1, name: /^Practice / })).toBeVisible();
+  });
+});
+
+test('lists the kinds of file to choose from on a computer', async ({ page }) => {
+  await openApp(page);
+  await expect(page.getByLabel('Choose a file')).toHaveAttribute('accept', /\.musicxml/);
+});

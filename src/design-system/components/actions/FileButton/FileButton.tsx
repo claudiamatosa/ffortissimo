@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from 'react';
 import { type ButtonLook, buttonClass } from '@/design-system/components/actions/Button/buttonLook';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
+import { typesToOffer } from '@/shared/fileChooser';
 import styles from './FileButton.module.css';
 
 type FileButtonProps = ButtonLook & {
@@ -35,7 +36,7 @@ export function FileButton({
       <input
         id={id}
         type="file"
-        accept={accept}
+        accept={typesToOffer(accept)}
         capture={capture ? 'environment' : undefined}
         multiple={Boolean(onFiles)}
         onChange={(event) => {
