@@ -326,6 +326,9 @@ function mannerOf(notes: WrittenNote[]): Map<number, Manner> {
   return out;
 }
 
+/** The most sounds one trill or tremolo is played as: eight bars of four. After that, its last sound is held. */
+const MOST_TURNS = 256;
+
 /** Makes the sounds short, leaves a breath, and turns trills and other ornaments into their notes. */
 function withMarks(sounds: Sound[], scale: number[]): Sound[] {
   // The next note of the key above or below.
@@ -351,7 +354,8 @@ function withMarks(sounds: Sound[], scale: number[]): Sound[] {
           midi,
         };
       });
-    const turns = Math.floor(plain.length / GRACE);
+    // A note from a file can be tied on for a very long time, so an ornament is only so many sounds.
+    const turns = Math.min(MOST_TURNS, Math.floor(plain.length / GRACE));
     if (plain.plucked) return [plain];
     // The note again and again, each with a bow of its own.
     if (tremolo && turns >= 2) return quick(Array(turns).fill(plain.midi), false);

@@ -366,6 +366,14 @@ describe('marks that are heard', () => {
     expect(notes.every((n) => n.midi === 64 && !n.slurred)).toBe(true);
   });
 
+  test('plays no more than so many sounds for one ornament, however long the note is', () => {
+    const notes = [{ start: 0, length: 960 * 400, midi: 64, marks: ['tremolo' as const] }];
+    const s = mixedMeters({ notes, meters: [{ measure: 0, beats: 4, beatType: 4 }], measures: 100 });
+    const sounds = perform(s, even(s), 300, true).notes;
+    expect(sounds).toHaveLength(256);
+    expect(sounds.at(-1)!.end - sounds.at(-1)!.start).toBeGreaterThan(100);
+  });
+
   test('leaves an ornament out where the note is too short for it', () => {
     const short = { start: 0, length: 120, midi: 64, marks: ['turn' as const] };
     expect(
