@@ -103,6 +103,7 @@ function measuresXml(score: Score, { fingers = true, strings = true, letters = f
       const ties = [(!isFirst || tiedFrom) && 'stop', (!isLast || note?.tied) && 'start'].filter(Boolean) as string[];
       const notations =
         (note ? ties.map((type) => `<tied type="${type}"/>`).join('') : '') +
+        (isFirst && note ? graceSlurEnd(note) : '') +
         (isFirst ? (line?.onFirst ?? '') : '') +
         (isLast ? (line?.onLast ?? '') : '') +
         marksXml(item, isFirst, isLast, finger, letters ? undefined : change) +
@@ -272,9 +273,15 @@ const gracesXml = ({ graces = [] }: WrittenNote, fifths: number) =>
   graces
     .map(
       (grace) =>
-        `<note><grace${grace.slash ? ' slash="yes"' : ''}/>${pitchXml({ start: 0, length: 0, ...grace }, fifths)}<type>eighth</type></note>`,
+        `<note><grace${grace.slash ? ' slash="yes"' : ''}/>${pitchXml({ start: 0, length: 0, ...grace }, fifths)}<type>eighth</type>` +
+        `${grace.slur ? `<notations><slur type="start" number="${GRACE_SLUR}"/></notations>` : ''}</note>`,
     )
     .join('');
+
+/** The number of a slur from a grace note to its note. The others count up from 1, and never get this far. */
+const GRACE_SLUR = 16;
+const graceSlurEnd = ({ graces = [] }: WrittenNote) =>
+  graces.some(({ slur }) => slur) ? `<slur type="stop" number="${GRACE_SLUR}"/>` : '';
 
 function pitchXml({ midi, alter }: WrittenNote, fifths: number) {
   const spelling = spell(midi, fifths, alter);

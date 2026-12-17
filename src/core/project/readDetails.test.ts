@@ -270,7 +270,7 @@ test('refuses a sheet that could break the song', () => {
 test('keeps tuplets and grace notes', () => {
   const sheet = sheetDetails.sheet!;
   const notes = [
-    { start: 0, length: 320, midi: 67, graces: [{ midi: 69, alter: 1, slash: true }] },
+    { start: 0, length: 320, midi: 67, graces: [{ midi: 69, alter: 1, slash: true, slur: true }] },
     { start: 320, length: 320, midi: 69 },
     { start: 640, length: 320, midi: 71 },
   ];

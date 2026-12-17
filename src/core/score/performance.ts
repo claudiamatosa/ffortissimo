@@ -11,6 +11,8 @@ export interface TimedNote {
   start: number;
   end: number;
   midi: number;
+  /** Under a slur with the note before, so it is played in the same bow, with no new start. */
+  slurred?: boolean;
 }
 
 export interface Click {
@@ -124,11 +126,18 @@ function play(written: WrittenNote[], parts: Part[], pauses: Pause[], grid: Beat
       if (isJump && note.start === part.start && note.graces) {
         const each = Math.min(note.graces[0].length, note.length / 3 / note.graces.length);
         for (const grace of note.graces) {
-          notes.push({ start: time(from), end: time(from + each), midi: grace.midi });
+          notes.push({
+            start: time(from),
+            end: time(from + each),
+            midi: grace.midi,
+            ...(grace.slurred && { slurred: true }),
+          });
           from += each;
         }
       }
-      notes.push({ start: time(from), end: until, midi: note.midi });
+      // After a jump or a silence there is nothing to join to.
+      const joins = note.slurred && notes.length > 0 && Math.abs(notes.at(-1)!.end - time(from)) < 0.001;
+      notes.push({ start: time(from), end: until, midi: note.midi, ...(joins && { slurred: true }) });
     }
   }
   return notes;
@@ -214,6 +223,8 @@ interface Sound {
   start: number;
   length: number;
   midi: number;
+  /** Under a slur with the sound before. */
+  slurred?: boolean;
   /** The grace notes just before this one, for when the music jumps straight to it. */
   graces?: Sound[];
 }
@@ -221,7 +232,13 @@ interface Sound {
 /** Notes as they sound, with grace notes just before their note, taking their time from the note before. */
 function withGraces(notes: WrittenNote[]): Sound[] {
   const out: Sound[] = [];
+  // The start of the last note under the slur that is open, if any.
+  let slurUntil = -1;
   for (const note of notes) {
+    const underSlur = note.start <= slurUntil;
+    slurUntil = Math.max(slurUntil, note.spans?.slur ?? -1);
+    // A slur from a grace note covers the grace notes after it, and the note they lead into.
+    const graceSlur = (note.graces ?? []).findIndex(({ slur }) => slur);
     const graces = note.graces ?? [];
     let { start, length } = note;
     let leading: Sound[] | undefined;
@@ -236,7 +253,12 @@ function withGraces(notes: WrittenNote[]): Sound[] {
       const graceLength = Math.min(each, room / graces.length);
       const from = fromNote ? note.start : note.start - graceLength * graces.length;
       if (touching) before.length = from - before.start;
-      const sounds = graces.map(({ midi }, i) => ({ start: from + i * graceLength, length: graceLength, midi }));
+      const sounds = graces.map(({ midi }, i) => ({
+        start: from + i * graceLength,
+        length: graceLength,
+        midi,
+        ...(((underSlur && touching) || (graceSlur >= 0 && i > graceSlur)) && { slurred: true }),
+      }));
       out.push(...sounds);
       if (!fromNote) leading = sounds;
       if (fromNote) {
@@ -244,7 +266,13 @@ function withGraces(notes: WrittenNote[]): Sound[] {
         length -= graceLength * graces.length;
       }
     }
-    out.push({ start, length, midi: note.midi, ...(leading && { graces: leading }) });
+    out.push({
+      start,
+      length,
+      midi: note.midi,
+      ...((underSlur || graceSlur >= 0) && { slurred: true }),
+      ...(leading && { graces: leading }),
+    });
   }
   return out;
 }

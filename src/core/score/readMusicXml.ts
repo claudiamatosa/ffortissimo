@@ -232,6 +232,8 @@ function readPart(part: Element) {
   const slurs = new Map<string, Event>();
   /** Slurs that begin on a grace note, and so on the note it leads into. */
   const leading = new Map<string, string[]>();
+  /** The place among the waiting grace notes where each of those slurs begins, by voice and number. */
+  const graceSlurs = new Map<string, number>();
   const signs: Record<number, MeasureSign[]> = {};
   const sign = (index: number, value: MeasureSign) => {
     signs[index] ??= [];
@@ -320,6 +322,9 @@ function readPart(part: Element) {
               ...(leading.get(`${staff}/${voice}`) ?? []),
               ...slurNumbers(child, 'start'),
             ]);
+            // Which grace note each of those begins on, in case it ends on the note they lead into.
+            const from = (waiting.get(`${staff}/${voice}`)?.length ?? 1) - 1;
+            for (const number of slurNumbers(child, 'start')) graceSlurs.set(`${staff}/${voice}/${number}`, from);
             break;
           }
           const duration = amount(child.querySelector(':scope > duration'));
@@ -359,6 +364,16 @@ function readPart(part: Element) {
             const key = (number: string) => `${staff}/${voice}/${number}`;
             // One can end where the next begins, with the same number.
             for (const number of slurNumbers(child, 'stop')) {
+              // From a grace note to the note it leads into: kept with the grace note, as it covers no other note.
+              const grace = graceSlurs.get(key(number));
+              if (grace !== undefined && leading.get(`${staff}/${voice}`)?.includes(number)) {
+                if (graces?.[grace]) graces[grace] = { ...graces[grace], slur: true };
+                leading.set(
+                  `${staff}/${voice}`,
+                  leading.get(`${staff}/${voice}`)!.filter((other) => other !== number),
+                );
+                continue;
+              }
               const from = slurs.get(key(number));
               slurs.delete(key(number));
               // Of two that begin together, the shorter one, as that is a bow and the other a phrase.
@@ -367,6 +382,8 @@ function readPart(part: Element) {
             for (const number of [...(leading.get(`${staff}/${voice}`) ?? []), ...slurNumbers(child, 'start')])
               slurs.set(key(number), event);
             leading.delete(`${staff}/${voice}`);
+            for (const name of [...graceSlurs.keys()])
+              if (name.startsWith(`${staff}/${voice}/`)) graceSlurs.delete(name);
           }
           loudness = undefined;
           if (events.length > MOST_NOTES) throw unreadable('too many notes');

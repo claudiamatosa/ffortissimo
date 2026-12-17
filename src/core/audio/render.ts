@@ -14,24 +14,37 @@ function cycleOf(harmonics: number) {
   return cycles[harmonics];
 }
 
-/** A simple bowed tone: a softened sawtooth with vibrato that arrives after the attack. */
+/** How long one note takes to give way to the next under a slur, in seconds: no gap, as in one bow. */
+const JOIN = 0.012;
+
+/**
+ * A simple bowed tone: a softened sawtooth with vibrato that arrives after the attack. Each note starts and ends
+ * softly, as a new bow stroke does. A slurred note takes over from the one before with nothing in between.
+ */
 export function renderViolin(notes: TimedNote[], duration: number, rate: number) {
   const out = new Float32Array(Math.ceil(duration * rate));
-  for (const note of notes) {
+  for (const [index, note] of notes.entries()) {
+    const joinsBefore = Boolean(note.slurred);
+    const next = notes[index + 1];
+    const joinsAfter = Boolean(next?.slurred) && Math.abs(next.start - note.end) < 0.001;
     const from = Math.max(0, Math.round(note.start * rate));
-    const to = Math.min(out.length, Math.round(note.end * rate));
+    // Under a slur it sounds on while the next note comes in.
+    const to = Math.min(out.length, Math.round((note.end + (joinsAfter ? JOIN : 0)) * rate));
     const pitch = 440 * 2 ** ((note.midi - 69) / 12);
     const harmonics = Math.min(8, Math.floor((rate * 0.45) / pitch));
     const cycle = cycleOf(harmonics);
     const fade = rate * 0.03;
+    const fadeIn = joinsBefore ? rate * JOIN : fade;
+    const fadeOut = joinsAfter ? rate * JOIN : fade;
     let phase = 0;
     for (let i = from; i < to; i++) {
       const t = (i - from) / rate;
-      const vibrato = 1 + 0.004 * Math.sin(2 * Math.PI * 5.5 * t) * Math.min(1, t * 3);
+      // The hand is already moving on a note that is joined to the one before.
+      const vibrato = 1 + 0.004 * Math.sin(2 * Math.PI * 5.5 * t) * (joinsBefore ? 1 : Math.min(1, t * 3));
       phase = (phase + (CYCLE * pitch * vibrato) / rate) % CYCLE;
       const at = Math.floor(phase);
       const sample = cycle[at] + (phase - at) * (cycle[at + 1] - cycle[at]);
-      out[i] = 0.18 * sample * Math.min(1, (i - from) / fade, (to - i) / fade);
+      out[i] += 0.18 * sample * Math.min(1, (i - from) / fadeIn, (to - i) / fadeOut);
     }
   }
   return out;

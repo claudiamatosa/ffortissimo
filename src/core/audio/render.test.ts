@@ -60,3 +60,22 @@ describe('renderPiano', () => {
     expect(level(renderPiano(chord, 1, RATE), 0, 1)).toBeLessThanOrEqual(1);
   });
 });
+
+test('joins a slurred note to the one before, where a new bow leaves a dip', () => {
+  const rate = 8000;
+  const quietest = (slurred: boolean) => {
+    const audio = renderViolin(
+      [
+        { start: 0, end: 0.5, midi: 69 },
+        { start: 0.5, end: 1, midi: 71, ...(slurred && { slurred }) },
+      ],
+      1.2,
+      rate,
+    );
+    // The loudest moment in each few milliseconds around the change of note, and the quietest of those.
+    const windows = Array.from({ length: 12 }, (_, i) => peak(audio, 0.47 + i * 0.005, 0.475 + i * 0.005, rate));
+    return Math.min(...windows);
+  };
+  expect(quietest(false)).toBeLessThan(0.05);
+  expect(quietest(true)).toBeGreaterThan(0.08);
+});

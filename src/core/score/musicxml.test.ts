@@ -318,3 +318,22 @@ describe('two violins', () => {
     expect(doc.querySelector('part-group')).toBeNull();
   });
 });
+
+test('writes a slur from a grace note to its note, and reads it back', async () => {
+  const { readMusicXml } = await import('./readMusicXml');
+  const notes = [
+    { start: 0, length: 8 * S, midi: 72, graces: [{ midi: 71 }, { midi: 74, slur: true }] },
+    { start: 8 * S, length: 8 * S, midi: 76, graces: [{ midi: 77 }] },
+  ];
+  const xml = toMusicXml(score(notes), 'Song', 'Violin');
+  const written = [...new DOMParser().parseFromString(xml, 'text/xml').querySelectorAll('note')];
+  expect(written.map((n) => [...n.querySelectorAll('slur')].map((slur) => slur.getAttribute('type')))).toEqual([
+    [],
+    ['start'],
+    ['stop'],
+    [],
+    [],
+  ]);
+  const back = readMusicXml(new TextEncoder().encode(xml).buffer as ArrayBuffer, 'song.musicxml').score;
+  expect(back.notes.map((n) => n.graces)).toEqual(notes.map((n) => n.graces));
+});

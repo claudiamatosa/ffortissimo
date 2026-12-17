@@ -457,6 +457,19 @@ describe('exact rhythms', () => {
     expect(score.notes.slice(0, 5).map((n) => n.length)).toEqual([192, 192, 192, 192, 192]);
   });
 
+  test('keeps a slur from a grace note to the note it leads into, with the grace note', () => {
+    const slurFrom = (pitch: string) =>
+      grace(pitch).replace('</note>', '<notations><slur type="start" number="1"/></notations></note>');
+    const end = '<notations><slur type="stop" number="1"/></notations>';
+    const { score } = read(violin(grace('B4') + slurFrom('D5') + note('C5', 2, end) + note('E5', 2)));
+    expect(score.notes[0].graces).toEqual([{ midi: 71 }, { midi: 74, slur: true }]);
+    expect(score.notes.every((n) => n.spans === undefined)).toBe(true);
+    // One that goes on past that note is a slur from the note, as before.
+    const longer = read(violin(slurFrom('D5') + note('C5', 2) + note('E5', 2, end))).score;
+    expect(longer.notes[0].graces).toEqual([{ midi: 74 }]);
+    expect(longer.notes[0].spans).toEqual({ slur: longer.notes[1].start });
+  });
+
   test('attaches grace notes to the note after them', () => {
     const { score } = read(violin(grace('D5') + grace('E5', true) + note('C5', 4)));
     expect(score.notes).toEqual([

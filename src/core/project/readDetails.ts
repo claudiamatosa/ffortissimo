@@ -537,11 +537,12 @@ function readNote(value: unknown, length: number): WrittenNote {
 }
 
 function readGrace(value: unknown): Grace {
-  const { midi, alter, slash } = record(value);
+  const { midi, alter, slash, slur } = record(value);
   return {
     midi: whole(midi, 0, 127),
     ...(alter !== undefined && { alter: oneOf(ALTERS, alter) }),
     ...(slash !== undefined && { slash: slash === true }),
+    ...(slur !== undefined && { slur: slur === true }),
   };
 }
 

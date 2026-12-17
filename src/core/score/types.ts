@@ -37,6 +37,8 @@ export interface Grace {
   alter?: Alter;
   /** Played as short as possible: an acciaccatura, drawn with a slash. */
   slash?: boolean;
+  /** A slur begins here and ends on the note these lead into, so they are played in one bow. */
+  slur?: boolean;
 }
 
 /** A written note. Positions and lengths are in ticks (see ticks.ts) from the first bar line. */

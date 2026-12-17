@@ -238,3 +238,32 @@ describe('two violins', () => {
     expect(names(played)).toBe('0@1-4.5');
   });
 });
+
+test('plays notes under a slur in one bow, and a slur from a grace note into its note', () => {
+  const notes = [
+    { start: 0, length: 960, midi: 60, spans: { slur: 1920 } },
+    { start: 960, length: 960, midi: 62 },
+    { start: 1920, length: 960, midi: 64 },
+    { start: 2880, length: 960, midi: 65, graces: [{ midi: 67 }, { midi: 69, slur: true }, { midi: 71 }] },
+  ];
+  const s = mixedMeters({ notes, meters: [{ measure: 0, beats: 4, beatType: 4 }], measures: 1 });
+  const p = perform(s, even(s), 2, true);
+  expect(p.notes.map((n) => [n.midi, Boolean(n.slurred)])).toEqual([
+    [60, false],
+    [62, true],
+    [64, true],
+    [67, false],
+    [69, false],
+    [71, true],
+    [65, true],
+  ]);
+});
+
+test('starts a new bow after a silence, even under a slur', () => {
+  const notes = [
+    { start: 0, length: 480, midi: 60, spans: { slur: 960 } },
+    { start: 960, length: 960, midi: 62 },
+  ];
+  const s = mixedMeters({ notes, meters: [{ measure: 0, beats: 4, beatType: 4 }], measures: 1 });
+  expect(perform(s, even(s), 2, true).notes.map((n) => Boolean(n.slurred))).toEqual([false, false]);
+});
