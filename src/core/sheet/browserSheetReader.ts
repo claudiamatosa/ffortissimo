@@ -19,10 +19,12 @@ interface Parts {
   createReader: typeof createReader;
   loadModel: (model: Model, onBytes: (received: number) => void, signal: AbortSignal) => Promise<ArrayBuffer>;
   models: readonly Model[];
+  /** Whether this is a phone or tablet, where the graphics card is left alone. */
+  isHandheld: () => boolean;
 }
 
 /** A sheet reader made of homr-web and the model download; the parts are given in tests. */
-export function makeSheetReader({ createReader, loadModel, models }: Parts): SheetReader {
+export function makeSheetReader({ createReader, loadModel, models, isHandheld }: Parts): SheetReader {
   const total = models.reduce((sum, m) => sum + m.bytes, 0);
   return {
     async read(files, onUpdate, signal) {
@@ -45,6 +47,9 @@ export function makeSheetReader({ createReader, loadModel, models }: Parts): She
           if (step === 'pages') onUpdate({ step, done, total: pages });
         },
         assets: new URL('pdfjs/', document.baseURI),
+        // On an iPhone the graphics card took about 1 GB more as reading started, and the page was closed. Without
+        // it a page takes about four times longer to read.
+        providers: isHandheld() ? 'wasm' : 'auto',
       }).catch((error) => {
         throw error instanceof ReadError ? new EngineError(REASONS[error.kind], error.message) : error;
       });
@@ -65,4 +70,12 @@ export function makeSheetReader({ createReader, loadModel, models }: Parts): She
   };
 }
 
-export const browserSheetReader = makeSheetReader({ createReader, loadModel: loadSheetModel, models: MODELS });
+/** Phones and tablets: a finger is the main way to point. */
+const isHandheld = () => matchMedia('(pointer: coarse)').matches;
+
+export const browserSheetReader = makeSheetReader({
+  createReader,
+  loadModel: loadSheetModel,
+  models: MODELS,
+  isHandheld,
+});

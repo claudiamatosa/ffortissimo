@@ -7,10 +7,17 @@ const files = [new File(['%PDF-'], 'tune.pdf')];
 const result = (warnings: unknown[] = []) => ({ musicXml: '<score-partwise/>', pages: [], warnings });
 
 /** A homr-web whose reader does what the test says, and remembers being closed. */
-function fake(read: (onProgress: (p: { step: 'pages'; done: number; total: number }) => void) => Promise<unknown>) {
+function fake(
+  read: (onProgress: (p: { step: 'pages'; done: number; total: number }) => void) => Promise<unknown>,
+  isHandheld = false,
+) {
   const close = vi.fn();
   const createReader = vi.fn(
-    async (options: { loadModel(m: { bytes: number }): Promise<ArrayBuffer>; onProgress?(p: unknown): void }) => {
+    async (options: {
+      loadModel(m: { bytes: number }): Promise<ArrayBuffer>;
+      onProgress?(p: unknown): void;
+      providers?: string;
+    }) => {
       await options.loadModel({ bytes: 10 } as never);
       await options.loadModel({ bytes: 30 } as never);
       return { read: () => read((p) => options.onProgress?.(p)), close };
@@ -25,8 +32,10 @@ function fake(read: (onProgress: (p: { step: 'pages'; done: number; total: numbe
       createReader: createReader as never,
       loadModel: loadModel as never,
       models: [{ bytes: 10 }, { bytes: 30 }] as never,
+      isHandheld: () => isHandheld,
     }),
     close,
+    createReader,
   };
 }
 
@@ -92,14 +101,19 @@ test('passes the stop on to the model download', async () => {
   });
   const createReader = async (options: { loadModel(m: unknown): Promise<ArrayBuffer> }) =>
     options.loadModel({ bytes: 1 });
-  const reader = makeSheetReader({ createReader: createReader as never, loadModel: loadModel as never, models: [] });
+  const reader = makeSheetReader({
+    createReader: createReader as never,
+    loadModel: loadModel as never,
+    models: [],
+    isHandheld: () => false,
+  });
   await expect(reader.read(files, () => {}, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
   expect(loadModel).toHaveBeenCalledWith(expect.anything(), expect.anything(), controller.signal);
 });
 
 test('refuses files that are too large before downloading anything', async () => {
   const createReader = vi.fn();
-  const reader = makeSheetReader({ createReader, loadModel: vi.fn(), models: [] });
+  const reader = makeSheetReader({ createReader, loadModel: vi.fn(), models: [], isHandheld: () => false });
   const large = new File(['%PDF-'], 'large.pdf');
   Object.defineProperty(large, 'size', { value: 300 * 1024 ** 2 });
   const many = Array.from({ length: 201 }, (_, i) => new File(['x'], `${i}.png`));
@@ -108,4 +122,15 @@ test('refuses files that are too large before downloading anything', async () =>
       reason: 'too-large',
     });
   expect(createReader).not.toHaveBeenCalled();
+});
+
+test('leaves the graphics card alone on phones and tablets, where it takes too much memory', async () => {
+  for (const [isHandheld, providers] of [
+    [true, 'wasm'],
+    [false, 'auto'],
+  ] as const) {
+    const { reader, createReader } = fake(async () => result(), isHandheld);
+    await reader.read(files, () => {}, new AbortController().signal);
+    expect(createReader).toHaveBeenCalledWith(expect.objectContaining({ providers }));
+  }
 });
