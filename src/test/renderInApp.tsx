@@ -35,6 +35,9 @@ export function renderInApp(ui: ReactNode, { path = '/', ...state }: { path?: st
     resetScore: vi.fn<ProjectStore['resetScore']>(),
     saveFile: vi.fn<ProjectStore['saveFile']>(),
     saveCopy: vi.fn<ProjectStore['saveCopy']>(),
+    saveMusic: vi.fn<ProjectStore['saveMusic']>(async () => {}),
+    addMusic: vi.fn<ProjectStore['addMusic']>(async () => ({ added: 0, failed: false })),
+    leaveMusic: vi.fn<ProjectStore['leaveMusic']>(),
     ...state,
   };
   const router = createMemoryRouter(

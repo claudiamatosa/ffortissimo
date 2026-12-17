@@ -1,0 +1,26 @@
+/* As tall as the search, so the ledge keeps one line. */
+.button {
+  flex: none;
+  min-height: 44px;
+}
+
+.opener {
+  background: var(--surface-bar-control);
+  color: var(--text-on-dark);
+}
+
+.opener:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+.sheet {
+  display: grid;
+  gap: var(--space-8);
+  width: 260px;
+  padding: var(--space-12);
+}
+
+.sheet .button {
+  justify-content: flex-start;
+  width: 100%;
+}

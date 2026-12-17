@@ -36,7 +36,7 @@ const LARGEST: Record<string, number> = {
 const VOICE = /^voice\/([\w-]{1,40})\.(opus|wav)$/;
 /** All of them together, which is about half an hour of WAV. */
 const VOICES_BYTES = 160_000_000;
-const LARGEST_FILE = Object.values(LARGEST).reduce((sum, bytes) => sum + bytes) + VOICES_BYTES;
+export const LARGEST_FILE = Object.values(LARGEST).reduce((sum, bytes) => sum + bytes) + VOICES_BYTES;
 
 /** `sounds` are the recordings as the browser keeps them. The compressed ones are copied, never compressed again. */
 /** The latest ones first, up to what can be opened again. */

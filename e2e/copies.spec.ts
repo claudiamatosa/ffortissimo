@@ -1,10 +1,14 @@
 import {
+  chooseMusicToSave,
   close,
   download,
+  openMusic,
   openSetting,
   reachEditor,
   reachPractice,
+  reachTwoSongs,
   SAVE_FILE,
+  saveAllMusic,
   saved,
   songRows,
   toPractice,
@@ -57,7 +61,7 @@ test('asks once for each song', async ({ page, isMobile }) => {
   await expect(reminder(page)).toHaveCount(0);
 });
 
-test('reminds on Your songs after a week, and saves the songs that are chosen', async ({ page }) => {
+test('reminds on Your songs after a week, and saves the music that is ticked', async ({ page }) => {
   await reachPractice(page);
   await saved(page);
   await toSongs(page);
@@ -67,11 +71,11 @@ test('reminds on Your songs after a week, and saves the songs that are chosen', 
   await page.clock.setSystemTime(Date.now() + 8 * DAY);
   await page.reload();
   await expect(reminder(page)).toContainText('1 song is only in this browser');
-  await reminder(page).getByRole('button', { name: 'Choose songs to save' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Save songs to your computer' });
-  expect((await download(page, 'Save a copy of northbound')).name).toBe('northbound.ffortissimo');
-  await expect(dialog).toContainText('Copy saved today');
-  await dialog.getByRole('button', { name: 'Done' }).click();
+  await reminder(page).getByRole('button', { name: 'Save music' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save music to your computer' });
+  await expect(dialog.getByRole('checkbox', { name: /northbound/ })).toBeChecked();
+  expect((await download(page, 'Save 1 piece')).name).toBe('northbound.ffortissimo');
+  await expect(dialog).toHaveCount(0);
   await expect(reminder(page)).toHaveCount(0);
 
   // A new name isn't in the file.
@@ -118,4 +122,88 @@ test('opens a song with its play button', async ({ page }) => {
   const play = (await row.locator('svg').first().boundingBox())!;
   await page.mouse.click(play.x + play.width / 2, play.y + play.height / 2);
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+});
+
+test('saves all the music as one file, and finds it already here when that file is opened', async ({ page }) => {
+  await reachTwoSongs(page);
+  const file = await saveAllMusic(page);
+  expect(file.name).toMatch(/^ffortissimo-music-\d{4}-\d\d-\d\d\.ffortissimo$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'More for northbound' }).click();
+  await expect(page.getByText('Copy saved today')).toBeVisible();
+  await close(page);
+
+  const adding = await openMusic(page, file);
+  await expect(adding).toContainText('with 2 pieces');
+  await expect(adding.getByRole('checkbox', { name: 'northbound Already here, and the same' })).toBeDisabled();
+  await expect(adding.getByRole('checkbox', { name: 'Ode to Joy Already here, and the same' })).toBeDisabled();
+  await expect(adding.getByRole('button', { name: 'Add music' })).toBeDisabled();
+  await adding.getByRole('button', { name: 'Cancel' }).click();
+  await expect(songRows(page)).toHaveCount(2);
+});
+
+test('ticks the music without a copy, saves one piece as its own file, and stops when asked', async ({ page }) => {
+  await reachTwoSongs(page);
+  const saving = await chooseMusicToSave(page);
+  await expect(saving.getByRole('checkbox', { name: 'All 2 pieces' })).toBeChecked();
+  await saving.getByRole('checkbox', { name: /northbound/ }).uncheck();
+  expect((await download(page, 'Save 1 piece')).name).toBe('ode-to-joy.ffortissimo');
+  // What has a copy is no longer ticked.
+  const again = await chooseMusicToSave(page);
+  await expect(again.getByRole('checkbox', { name: /Ode to Joy Copy saved today/ })).not.toBeChecked();
+  await expect(again.getByRole('checkbox', { name: /northbound .*No copy yet/ })).toBeChecked();
+  await again.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('adds a piece that isn’t here, and keeps both of one that differs or puts it in the place of mine', async ({
+  page,
+}) => {
+  await reachTwoSongs(page);
+  const file = await saveAllMusic(page);
+  await withSong(page, 'Ode to Joy', 'Delete');
+  await page.getByRole('button', { name: 'Delete song' }).click();
+  await expect(songRows(page)).toHaveCount(1);
+  await withSong(page, 'northbound', 'Edit details');
+  await page.getByLabel('Song name').fill('Southbound');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(songRows(page).first()).toContainText('Southbound');
+
+  const adding = await openMusic(page, file);
+  await expect(adding.getByRole('checkbox', { name: 'All 2 pieces to add' })).toBeChecked();
+  await expect(adding.getByRole('checkbox', { name: 'Ode to Joy New' })).toBeChecked();
+  await expect(adding.getByRole('checkbox', { name: 'northbound Differs from the one here' })).toBeChecked();
+  await expect(adding.getByRole('group', { name: 'What to do with northbound' }).getByLabel('Keep both')).toBeChecked();
+  await adding.getByRole('button', { name: 'Add 2 pieces' }).click();
+  await expect(adding).toHaveCount(0);
+  await expect(songRows(page)).toHaveCount(3);
+  await expect(page.getByRole('main')).toContainText('northbound (2)');
+  await expect(page.getByRole('main')).toContainText('Southbound');
+
+  // The same file again: Ode to Joy is here now, and northbound still differs from Southbound.
+  const again = await openMusic(page, file);
+  await expect(again.getByRole('checkbox', { name: 'Ode to Joy Already here, and the same' })).toBeDisabled();
+  await again.getByRole('group', { name: 'What to do with northbound' }).getByText('Replace mine').click();
+  await again.getByRole('button', { name: 'Add 1 piece' }).click();
+  await expect(again).toHaveCount(0);
+  await expect(songRows(page)).toHaveCount(3);
+  await expect(page.getByRole('main')).not.toContainText('Southbound');
+});
+
+test('leaves out a piece that is unticked', async ({ page }) => {
+  await reachTwoSongs(page);
+  const file = await saveAllMusic(page);
+  for (const title of ['Ode to Joy', 'northbound']) {
+    await withSong(page, title, 'Delete');
+    await page.getByRole('button', { name: 'Delete song' }).click();
+  }
+  await page.getByRole('heading', { name: 'Interactive violin practice' }).waitFor();
+  await page
+    .getByLabel('Open saved music')
+    .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
+  const adding = page.getByRole('dialog', { name: 'Add music from this file' });
+  await adding.getByRole('checkbox', { name: 'northbound New' }).uncheck();
+  await adding.getByRole('button', { name: 'Add 1 piece' }).click();
+  await expect(songRows(page)).toHaveCount(1);
+  await expect(songRows(page).first()).toContainText('Ode to Joy');
 });

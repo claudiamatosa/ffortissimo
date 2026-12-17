@@ -11,7 +11,7 @@ import styles from './CopiesReminder.module.css';
 export function CopiesReminder({ songs }: { songs: SavedSong[] }) {
   const t = useT();
   const { without, isDue, later } = useCopiesReminder(songs);
-  // The songs to choose from stay in the list while copies of them are saved.
+  // The songs without a copy are the ones ticked, and all the others can be too.
   const [choosing, setChoosing] = useState<string[]>();
   return (
     <>
@@ -25,7 +25,7 @@ export function CopiesReminder({ songs }: { songs: SavedSong[] }) {
               <>
                 <Button onClick={later}>{t('copy.later')}</Button>
                 <Button appearance="primary" onClick={() => setChoosing(without.map(({ id }) => id))}>
-                  {t('copies.choose')}
+                  {t('music.save')}
                 </Button>
               </>
             }
@@ -34,9 +34,7 @@ export function CopiesReminder({ songs }: { songs: SavedSong[] }) {
           </Notice>
         </div>
       )}
-      {choosing && (
-        <CopiesDialog songs={songs.filter(({ id }) => choosing.includes(id))} onClose={() => setChoosing(undefined)} />
-      )}
+      {choosing && <CopiesDialog songs={songs} ticked={choosing} onClose={() => setChoosing(undefined)} />}
     </>
   );
 }

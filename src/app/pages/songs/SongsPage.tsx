@@ -24,6 +24,7 @@ import { SongFilters } from './components/list/SongFilters/SongFilters';
 import { SongTable } from './components/list/SongTable/SongTable';
 import { RecentSongs } from './components/recent/RecentSongs/RecentSongs';
 import { CopiesReminder } from './components/storage/CopiesReminder/CopiesReminder';
+import { MusicButtons } from './components/storage/MusicButtons/MusicButtons';
 import { Welcome } from './components/welcome/Welcome/Welcome';
 import styles from './SongsPage.module.css';
 
@@ -109,6 +110,7 @@ export function SongsPage() {
               <p className={styles.count} role="status">
                 {isNarrowed && t('songs.count', { shown: shown.length, all: songs.length })}
               </p>
+              <MusicButtons songs={songs} />
               <SongFilters songs={songs} view={view} onChange={change} />
             </div>
             <div className={styles.list}>

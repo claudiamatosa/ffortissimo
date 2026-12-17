@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { AddMusicDialog } from '@/app/components/saving/AddMusicDialog/AddMusicDialog';
 import { LeaveDialog } from '@/app/components/saving/LeaveDialog/LeaveDialog';
 import { arrangeAudio } from '@/core/audio/arrange';
 import { decodeSong } from '@/core/audio/decode';
@@ -37,11 +38,13 @@ import type { Idea } from '@/core/project/kept';
 import type { Library, SavedSong } from '@/core/project/library';
 import { hasRoom } from '@/core/project/limits';
 import { isShortEnough } from '@/core/project/longest';
+import { type MusicFile, markOf, nameBeside, readMusicFile, startMusicFile } from '@/core/project/musicFile';
 import { isBlank, newSong, withOwnTime } from '@/core/project/newSong';
 import { FILE_ENDING, openPracticeFile, savePracticeFile } from '@/core/project/practiceFile';
 import {
   type Job,
   type OpenProject,
+  type PieceToAdd,
   type Problem,
   ProjectContext,
   type ProjectStore,
@@ -101,6 +104,8 @@ export function ProjectProvider({
   const [hardToRead, setHardToRead] = useState<{ fileName: string; song: Project }>();
   const [project, setProject] = useState<Project>();
   const [songs, setSongs] = useState<SavedSong[]>();
+  // A file with several pieces, until the person has chosen what to add.
+  const [adding, setAdding] = useState<{ file: MusicFile; savedAt: number; pieces: PieceToAdd[] }>();
   const running = useRef<AbortController>(null);
   const opening = useRef<string>(undefined);
   const open = useWrittenProject(project);
@@ -274,7 +279,34 @@ export function ProjectProvider({
     void navigate(songPath(song.id, 'compose'), { state: BLANK });
   };
 
+  /** A file with several pieces is listed, for the person to choose from. It opens no song. */
+  const listMusic = async (file: File) => {
+    const music = await readMusicFile(file);
+    if (!music) return false;
+    const here = new Set((await library.list().catch(() => [])).map(({ id }) => id));
+    const pieces: PieceToAdd[] = [];
+    for (const piece of music.pieces) {
+      const mine = !here.has(piece.id)
+        ? undefined
+        : project?.id === piece.id
+          ? project
+          : await library.open(piece.id, { isOpening: false }).catch(() => undefined);
+      const state = !mine ? 'new' : (await markOf(mine)) === piece.mark ? 'same' : 'differs';
+      pieces.push({ id: piece.id, title: piece.title, state });
+    }
+    setProblem(undefined);
+    setAdding({ file: music, savedAt: music.savedAt, pieces });
+    return true;
+  };
+
   const openFile = async (file: File) => {
+    try {
+      if (await listMusic(file)) return;
+    } catch (error) {
+      setProblem({ reason: reasonFor(error) });
+      void navigate(PATHS.import);
+      return;
+    }
     if (!(await mayReplaceSong())) return;
     setHardToRead(undefined);
     try {
@@ -344,11 +376,22 @@ export function ProjectProvider({
     if (smaller) setProject((p) => (p?.voices?.[id] === sound ? { ...p, voices: { ...p.voices, [id]: smaller } } : p));
   };
 
-  const downloadSong = async (song: Project) => {
+  const fileOf = async (song: Project) => {
     // Without them, as when the browser keeps nothing, the song has all that the file needs.
     const sounds = await library.sounds(song.id).catch(() => undefined);
     const voices = song.takes?.length ? await library.voices(song.id).catch(() => ({})) : {};
-    download(`${fileSlug(song.title)}${FILE_ENDING}`, savePracticeFile(song, sounds, { ...voices, ...song.voices }));
+    return savePracticeFile(song, sounds, { ...voices, ...song.voices });
+  };
+
+  const downloadSong = async (song: Project) => download(`${fileSlug(song.title)}${FILE_ENDING}`, await fileOf(song));
+
+  const saveCopy = async (id: string) => {
+    const song = project?.id === id ? project : await library.open(id, { isOpening: false }).catch(console.error);
+    if (!song) return;
+    await downloadSong(song);
+    if (project?.id === id) return setProject((p) => p && withCopy(p));
+    await library.copied(id).catch(console.error);
+    await readSongs();
   };
 
   const saveFile = async () => {
@@ -444,18 +487,66 @@ export function ProjectProvider({
     resetScore: () => changeHistory(reset),
     skipCopy: () => setProject((p) => p && { ...p, reminded: true }),
     saveFile,
-    saveCopy: async (id) => {
-      const song = project?.id === id ? project : await library.open(id, { isOpening: false }).catch(console.error);
-      if (!song) return;
-      await downloadSong(song);
-      if (project?.id === id) return setProject((p) => p && withCopy(p));
-      await library.copied(id).catch(console.error);
+    saveCopy,
+    saveMusic: async (ids, onPiece, signal) => {
+      // One song is the file it has always been, which older versions of the app open too.
+      if (ids.length === 1) return saveCopy(ids[0]);
+      const file = startMusicFile();
+      const saved: string[] = [];
+      for (const [index, id] of ids.entries()) {
+        signal.throwIfAborted();
+        const song = project?.id === id ? project : await library.open(id, { isOpening: false }).catch(console.error);
+        if (!song) continue;
+        onPiece(index, song.title);
+        await file.add({ id, title: song.title, mark: await markOf(song) }, await fileOf(song));
+        saved.push(id);
+      }
+      signal.throwIfAborted();
+      download(`ffortissimo-music-${new Date().toISOString().slice(0, 10)}${FILE_ENDING}`, file.finish());
+      for (const id of saved) {
+        if (project?.id === id) setProject((p) => p && withCopy(p));
+        else await library.copied(id).catch(console.error);
+      }
       await readSongs();
+    },
+    adding: adding && { savedAt: adding.savedAt, pieces: adding.pieces },
+    leaveMusic: () => setAdding(undefined),
+    addMusic: async (choices) => {
+      if (!adding) return { added: 0, failed: false };
+      const titles = (await library.list().catch(() => [])).map(({ title }) => title);
+      let added = 0;
+      let failed = false;
+      for (const { index, how } of choices) {
+        try {
+          const opened = await adding.file.open(index);
+          // A piece keeps its place, so that the next file with it finds it here. Beside another, it gets a new one.
+          const song = withCopy(
+            how === 'both'
+              ? { ...opened, title: nameBeside(opened.title, titles) }
+              : { ...opened, id: adding.pieces[index].id },
+          );
+          titles.push(song.title);
+          await library.save(song);
+          if (project?.id === song.id) setProject(song);
+          added++;
+        } catch (error) {
+          console.error(error);
+          failed = true;
+          break;
+        }
+      }
+      await readSongs();
+      if (!failed) {
+        setAdding(undefined);
+        if (pathname !== PATHS.songs) void navigate(PATHS.songs);
+      }
+      return { added, failed };
     },
   };
   return (
     <ProjectContext value={store}>
       {children}
+      {adding && <AddMusicDialog music={adding} onAdd={store.addMusic} onCancel={() => setAdding(undefined)} />}
       {leaving && (
         <LeaveDialog
           onStay={() => leaving.answer(false)}

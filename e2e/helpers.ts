@@ -154,6 +154,46 @@ export async function download(page: Page, button: string | RegExp) {
 
 export const SAVE_FILE = 'Save a copy';
 
+/** Two songs in the list: northbound, from a recording, and Ode to Joy, from sheet music. */
+export async function reachTwoSongs(page: Page) {
+  await reachPractice(page);
+  await saved(page);
+  await addAnother(page);
+  await chooseFile(page, 'ode-to-joy.musicxml');
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' })).toBeVisible();
+  await saved(page);
+  await toSongs(page);
+}
+
+/** Shows "Save music" and "Open saved music" on Your songs, which phones keep behind one button. */
+async function showMusicButtons(page: Page) {
+  const both = page.getByRole('button', { name: 'Save or open music' });
+  if (await both.isVisible()) await both.click();
+}
+
+/** Opens the list of music to save, from Your songs. */
+export async function chooseMusicToSave(page: Page) {
+  await showMusicButtons(page);
+  await page.getByRole('button', { name: 'Save music' }).click();
+  return page.getByRole('dialog', { name: 'Save music to your computer' });
+}
+
+/** Saves every song as one file, from Your songs. */
+export async function saveAllMusic(page: Page) {
+  const dialog = await chooseMusicToSave(page);
+  await dialog.getByRole('checkbox', { name: /^All \d+ pieces$/ }).check();
+  return download(page, /^Save \d+ pieces$/);
+}
+
+/** Opens a file from Your songs. For one with several pieces, the answer is the list of them. */
+export async function openMusic(page: Page, file: { name: string; bytes: Buffer }) {
+  await showMusicButtons(page);
+  await page
+    .getByLabel('Open saved music')
+    .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
+  return page.getByRole('dialog', { name: 'Add music from this file' });
+}
+
 /**
  * Records the text of matching elements, or the value of one attribute, whenever the page changes. For things that are
  * on screen for a moment only, which a test on a busy computer can miss. Returns how to read the list, in order.

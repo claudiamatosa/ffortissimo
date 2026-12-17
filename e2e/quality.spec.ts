@@ -5,12 +5,15 @@ import {
   newSong,
   openApp,
   openForSheet,
+  openMusic,
   openSetting,
   openShow,
   openWithoutGpu,
   reachEditor,
   reachPractice,
   reachSheet,
+  reachTwoSongs,
+  saveAllMusic,
   toArrange,
   toPractice,
   toSongs,
@@ -119,12 +122,20 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await screens.songs(page);
     await page.clock.setSystemTime(Date.now() + 8 * 86_400_000);
     await page.reload();
-    await page.getByRole('button', { name: 'Choose songs to save' }).waitFor();
+    await page.getByRole('status').getByRole('button', { name: 'Save music' }).waitFor();
   },
   'choosing songs to save': async (page) => {
     await screens['songs without a copy'](page);
-    await page.getByRole('button', { name: 'Choose songs to save' }).click();
+    await page.getByRole('status').getByRole('button', { name: 'Save music' }).click();
     await page.getByRole('dialog').waitFor();
+  },
+  'adding music from a file': async (page) => {
+    await reachTwoSongs(page);
+    const file = await saveAllMusic(page);
+    await withSong(page, 'northbound', 'Edit details');
+    await page.getByLabel('Song name').fill('Southbound');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await (await openMusic(page, file)).waitFor();
   },
   'reminder to save a copy': async (page) => {
     if (test.info().project.name === 'phone') return screens.practice(page);

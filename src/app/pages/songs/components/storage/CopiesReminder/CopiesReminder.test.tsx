@@ -39,14 +39,20 @@ test('leaves it for a month after "Not now"', async () => {
   expect(screen.getByRole('status')).toBeInTheDocument();
 });
 
-test('saves the songs that are chosen, one at a time', async () => {
+test('opens the list of music with the songs that have no copy ticked, and saves those', async () => {
   const { user, store } = renderInApp(<CopiesReminder songs={[old, recent, copied]} />);
-  await user.click(screen.getByRole('button', { name: 'Choose songs to save' }));
-  const dialog = within(screen.getByRole('dialog', { name: 'Save songs to your computer' }));
-  expect(dialog.getAllByRole('listitem')).toHaveLength(2);
-  await user.click(dialog.getByRole('button', { name: 'Save a copy of Northbound' }));
-  expect(store.saveCopy).toHaveBeenCalledExactlyOnceWith('new');
-  await user.click(dialog.getByRole('button', { name: 'Done' }));
+  await user.click(screen.getByRole('button', { name: 'Save music' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Save music to your computer' }));
+  expect(dialog.getAllByRole('listitem')).toHaveLength(3);
+  expect(dialog.getByRole('checkbox', { name: /Ode to Joy/ })).toBeChecked();
+  expect(dialog.getByRole('checkbox', { name: /Northbound/ })).toBeChecked();
+  expect(dialog.getByRole('checkbox', { name: /Minuet/ })).not.toBeChecked();
+  await user.click(dialog.getByRole('button', { name: 'Save 2 pieces' }));
+  expect(store.saveMusic).toHaveBeenCalledExactlyOnceWith(
+    ['ode', 'new'],
+    expect.any(Function),
+    expect.any(AbortSignal),
+  );
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 

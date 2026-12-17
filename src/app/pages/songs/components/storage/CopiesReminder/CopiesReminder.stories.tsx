@@ -7,7 +7,7 @@ export default { title: 'Pages/Songs/Storage/CopiesReminder', parameters: { widt
 
 export const Default: StoryObj = {
   render: () => (
-    <ProjectContext value={{ saveCopy: async () => {} } as Partial<ProjectStore> as ProjectStore}>
+    <ProjectContext value={{ saveMusic: async () => {} } as Partial<ProjectStore> as ProjectStore}>
       <CopiesReminder songs={savedSongs().map((song) => ({ ...song, addedAt: 0 }))} />
     </ProjectContext>
   ),

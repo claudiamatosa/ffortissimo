@@ -71,6 +71,27 @@ export interface OpenProject {
   canRedo: boolean;
 }
 
+/** A piece in a file with several, and whether it is in this browser already: the same, or one that differs. */
+export interface PieceToAdd {
+  id: string;
+  title: string;
+  state: 'new' | 'same' | 'differs';
+}
+
+/** A file with several pieces, as far as it has been read. */
+export interface MusicToAdd {
+  /** When it was saved, in milliseconds since 1970. */
+  savedAt: number;
+  pieces: PieceToAdd[];
+}
+
+/** What to do with a piece: `both` keeps the one here and adds the other beside it, `replace` puts it in its place. */
+export interface PieceChoice {
+  /** Its place in the file. */
+  index: number;
+  how: 'add' | 'both' | 'replace';
+}
+
 export interface ProjectStore {
   job?: Job;
   problem?: Problem;
@@ -90,6 +111,12 @@ export interface ProjectStore {
   /** Opens an empty page to write a song in. */
   startSong: () => Promise<void>;
   openFile: (file: File) => Promise<void>;
+  /** A file with several pieces that was opened, until the person has chosen what to add. */
+  adding?: MusicToAdd;
+  /** Adds the chosen pieces to this browser. Says how many were added, and whether the rest couldn't be. */
+  addMusic: (choices: PieceChoice[]) => Promise<{ added: number; failed: boolean }>;
+  /** Closes that file without adding more. */
+  leaveMusic: () => void;
   openSong: (id: string) => Promise<void>;
   readSongs: () => Promise<void>;
   editSong: (id: string, details: SongDetails) => Promise<void>;
@@ -122,6 +149,11 @@ export interface ProjectStore {
   saveFile: () => void;
   /** Downloads a song from the list, without opening it. */
   saveCopy: (id: string) => Promise<void>;
+  /**
+   * Downloads several songs as one file, or one song as its own. `onPiece` is called as each is packed. Stopping it
+   * with the signal saves nothing.
+   */
+  saveMusic: (ids: string[], onPiece: (index: number, title: string) => void, signal: AbortSignal) => Promise<void>;
 }
 
 export const ProjectContext = createContext<ProjectStore | undefined>(undefined);

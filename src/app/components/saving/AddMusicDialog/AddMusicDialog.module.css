@@ -1,0 +1,5 @@
+.problem {
+  margin-top: var(--space-12);
+  font: var(--type-body-compact);
+  color: var(--status-error-text);
+}

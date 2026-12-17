@@ -1,0 +1,71 @@
+.tickList {
+  display: grid;
+  color: var(--text-primary);
+}
+
+.tickList input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--action-primary);
+}
+
+.all,
+.item {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: center;
+  gap: 0 var(--space-14);
+  min-height: 48px;
+  padding: var(--space-8) 0;
+  cursor: pointer;
+}
+
+/* The heading of the list, so in the type of headings. */
+.all {
+  border-bottom: 1px solid var(--border-subtle);
+  font: var(--type-heading-item);
+}
+
+/* Four items and part of a fifth, which shows that there are more. The shade at the end goes once it is reached. */
+.tickList ul {
+  max-height: 258px;
+  overflow: auto;
+  background:
+    linear-gradient(var(--surface-paper) 30%, transparent) center top / 100% 36px no-repeat local,
+    linear-gradient(transparent, var(--surface-paper) 70%) center bottom / 100% 36px no-repeat local,
+    linear-gradient(rgb(2 27 32 / 16%), transparent) center top / 100% 10px no-repeat scroll,
+    linear-gradient(transparent, rgb(2 27 32 / 16%)) center bottom / 100% 10px no-repeat scroll;
+}
+
+.tickList li {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.item input {
+  grid-row: 1 / 3;
+}
+
+.item span {
+  font: var(--type-label-button);
+  overflow-wrap: anywhere;
+}
+
+.item small {
+  grid-column: 2;
+  font: var(--type-body-compact);
+  color: var(--text-secondary);
+}
+
+.item:has(input:disabled) {
+  cursor: default;
+}
+
+.item:has(input:disabled) span {
+  color: var(--text-secondary);
+}
+
+.extra {
+  padding: 0 0 var(--space-12) calc(24px + var(--space-14));
+}
