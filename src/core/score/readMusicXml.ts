@@ -115,8 +115,9 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
   const piano = parts
     .filter((p) => p !== violinPart)
     .flatMap((p) => {
-      const shift = soundsAt(p.element, violin.score.key.fifths);
-      return readPart(p.element).all.map((n) => ({ ...n, midi: n.midi + shift }));
+      const { all, keys } = readPart(p.element);
+      const shift = shiftOf(p.element, keys, violin.keys);
+      return all.map((n) => ({ ...n, midi: n.midi + shift(n.start) }));
     })
     .filter(({ midi }) => midi >= 0 && midi <= 127)
     .sort((a, b) => a.start - b.start);
@@ -135,20 +136,26 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
 const numberIn = (element: Element | null) => Math.round(Number(element?.textContent) || 0);
 const tonicOf = (fifths: number) => (((fifths * 7) % 12) + 12) % 12;
 
+interface KeyAt {
+  at: number;
+  fifths: number;
+}
+const keyAt = (keys: KeyAt[], tick: number) => keys.findLast(({ at }) => at <= tick)?.fifths ?? keys[0]?.fifths ?? 0;
+
 /**
- * How far a part sounds from where it is written, in semitones. A clarinet in B flat, say, is written a tone above
- * what is heard. Files say so; scores read from pictures don't, and there a part in another key than the violin is
- * taken to be such an instrument, and moved down to the violin's key.
+ * How far a part sounds from where it is written at each moment, in semitones. A clarinet in B flat, say, is written
+ * a tone above what is heard. Files say so. Scores read from pictures don't, and there a part in another key than the
+ * violin is taken to be such an instrument, and moved down to the violin's key. That is asked measure by measure: on
+ * a page where a staff was missed, the parts below it hold the notes of their neighbours.
  */
-function soundsAt(part: Element, violinFifths: number): number {
+function shiftOf(part: Element, keys: KeyAt[], violinKeys: KeyAt[]): (tick: number) => number {
   const said = part.querySelector(':scope > measure > attributes > transpose');
   if (said) {
     const shift = numberIn(said.querySelector('chromatic')) + 12 * numberIn(said.querySelector('octave-change'));
-    return Math.max(-36, Math.min(36, shift));
+    return () => Math.max(-36, Math.min(36, shift));
   }
-  const key = part.querySelector(':scope > measure > attributes > key > fifths');
-  if (!key) return 0;
-  return -((((tonicOf(numberIn(key)) - tonicOf(violinFifths)) % 12) + 12) % 12);
+  if (!keys.length) return () => 0;
+  return (tick) => -((((tonicOf(keyAt(keys, tick)) - tonicOf(keyAt(violinKeys, tick))) % 12) + 12) % 12);
 }
 
 /**
@@ -214,6 +221,8 @@ function readPart(part: Element) {
   let bpm: number | undefined;
   let barStart = 0;
   let keySeen = false;
+  /** Every key signature, with the tick of the measure it is in. */
+  const keys: KeyAt[] = [];
   const meters: Meter[] = [];
   /** Grace notes waiting for the next note in their voice. */
   const waiting = new Map<string, Grace[]>();
@@ -243,6 +252,7 @@ function readPart(part: Element) {
             if (!Number.isInteger(divisions) || divisions < 1) throw unreadable('divisions');
           }
           const key = child.querySelector('key');
+          if (key) keys.push({ at: barStart, fifths: numberIn(key.querySelector('fifths')) });
           // The first key is the key of the score: a later change would be shown from the start.
           if (key && !keySeen) {
             keySeen = true;
@@ -408,7 +418,7 @@ function readPart(part: Element) {
     bpm: bpm && bpm >= SLOWEST_BPM && bpm <= 400 ? bpm : DEFAULT_BPM,
     measures: count,
   };
-  return { score, all, melody: notes };
+  return { score, all, melody: notes, keys };
 }
 
 /** The numbers of the slurs that begin or end on a note, which tell those that overlap apart. */

@@ -594,3 +594,20 @@ test('follows what a file says about a part that sounds lower or higher than wri
   );
   expect(piano.map((n) => n.midi)).toEqual([60, 84]);
 });
+
+test('follows the key of a part measure by measure, as a page with a missed staff swaps the parts for a while', () => {
+  const key = (fifths: number) => `<attributes><key><fifths>${fifths}</fifths></key></attributes>`;
+  const { piano } = readMusicXml(
+    bytes(
+      musicXml({
+        parts: [
+          { name: '', attributes: inKey(2), measures: [note('D5', 4), note('D5', 4), note('D5', 4)] },
+          // In the violin's key, then a clarinet's line for one measure, then back.
+          { name: '', attributes: inKey(2), measures: [note('D4', 4), key(4) + note('E4', 4), key(2) + note('D4', 4)] },
+        ],
+      }),
+    ),
+    'score.musicxml',
+  );
+  expect(piano.map((n) => n.midi)).toEqual([62, 62, 62]);
+});
