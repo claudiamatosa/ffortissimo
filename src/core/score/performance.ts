@@ -3,7 +3,7 @@ import { endOf, itemsOf, soundingNotes } from './items';
 import { playOrder } from './playOrder';
 import { secondsAt, tickAt } from './rhythm';
 import { SIXTEENTH, TICKS_PER_QUARTER } from './ticks';
-import type { BeatGrid, Score, WrittenNote } from './types';
+import type { BeatGrid, Loudness, Score, WrittenNote } from './types';
 import { withViolin } from './violins';
 
 /** A note as it sounds, in seconds. */
@@ -13,6 +13,13 @@ export interface TimedNote {
   midi: number;
   /** Under a slur with the note before, so it is played in the same bow, with no new start. */
   slurred?: boolean;
+  /** How loud it begins and ends, where that isn't 1, which is medium loud. Between the two it changes evenly. */
+  level?: number;
+  levelEnd?: number;
+  /** Begins with more weight. */
+  accent?: boolean;
+  /** Plucked, not bowed. */
+  plucked?: boolean;
 }
 
 export interface Click {
@@ -86,8 +93,8 @@ export function perform(score: Score, grid: BeatGrid, duration: number, followSc
   }
 
   return {
-    notes: play(score.notes, parts, pauses, grid),
-    ...(score.other && { other: play(score.other.notes, parts, pauses, grid) }),
+    notes: play(score.notes, parts, pauses, grid, score.key.scale),
+    ...(score.other && { other: play(score.other.notes, parts, pauses, grid, score.key.scale) }),
     clicks,
     cuts: parts.map(({ from, to, at }) => ({ from, to, at })),
     duration: length,
@@ -105,9 +112,15 @@ export function perform(score: Score, grid: BeatGrid, duration: number, followSc
 }
 
 /** One line of notes as it sounds. */
-function play(written: WrittenNote[], parts: Part[], pauses: Pause[], grid: BeatGrid) {
+function play(written: WrittenNote[], parts: Part[], pauses: Pause[], grid: BeatGrid, scale: number[]) {
   const notes: TimedNote[] = [];
-  const sounding = withGraces(soundingNotes(written));
+  const sounding = withMarks(withGraces(soundingNotes(written)), scale);
+  /** How a sound is played, where that isn't the plain way. */
+  const manner = ({ level = 1, levelEnd = level, accent, plucked }: Sound) => ({
+    ...((level !== 1 || levelEnd !== 1) && { level, levelEnd }),
+    ...(accent && { accent }),
+    ...(plucked && { plucked }),
+  });
   for (const [i, part] of parts.entries()) {
     // After a jump, the note before is another one, so grace notes there take their time from their own note.
     const isJump = parts[i - 1]?.end !== part.start;
@@ -131,13 +144,14 @@ function play(written: WrittenNote[], parts: Part[], pauses: Pause[], grid: Beat
             end: time(from + each),
             midi: grace.midi,
             ...(grace.slurred && { slurred: true }),
+            ...manner(grace),
           });
           from += each;
         }
       }
       // After a jump or a silence there is nothing to join to.
       const joins = note.slurred && notes.length > 0 && Math.abs(notes.at(-1)!.end - time(from)) < 0.001;
-      notes.push({ start: time(from), end: until, midi: note.midi, ...(joins && { slurred: true }) });
+      notes.push({ start: time(from), end: until, midi: note.midi, ...(joins && { slurred: true }), ...manner(note) });
     }
   }
   return notes;
@@ -225,13 +239,108 @@ interface Sound {
   midi: number;
   /** Under a slur with the sound before. */
   slurred?: boolean;
+  level?: number;
+  levelEnd?: number;
+  accent?: boolean;
+  plucked?: boolean;
+  /** What the marks on the note ask for, until withMarks has done it. */
+  short?: boolean;
+  breath?: boolean;
+  trill?: boolean;
   /** The grace notes just before this one, for when the music jumps straight to it. */
   graces?: Sound[];
 }
 
 /** Notes as they sound, with grace notes just before their note, taking their time from the note before. */
+/** How loud each sign is, with medium loud as 1. */
+const LEVELS: Record<Loudness, number> = { pp: 0.4, p: 0.55, mp: 0.75, mf: 1, f: 1.3, ff: 1.6 };
+/** How far a sign for getting louder or softer goes, when no sign after it says how loud. */
+const ONE_STEP = 1.3;
+
+type Manner = Pick<Sound, 'level' | 'levelEnd' | 'accent' | 'plucked' | 'short' | 'breath' | 'trill'>;
+
+/**
+ * How each note is played, from the signs on it and before it: how loud, getting louder or softer, with an accent,
+ * plucked, short, with a breath after it, or as a trill. Bow directions and fingers change nothing that is heard here.
+ */
+function mannerOf(notes: WrittenNote[]): Map<number, Manner> {
+  const out = new Map<number, Manner>();
+  let level = 1;
+  let plucked = false;
+  let changing: { from: number; until: number; start: number; target: number } | undefined;
+  for (const note of notes) {
+    const marks = note.marks ?? [];
+    if (note.loudness) {
+      level = LEVELS[note.loudness];
+      changing = undefined;
+    }
+    if (marks.includes('pizz')) plucked = true;
+    if (marks.includes('arco')) plucked = false;
+    const kind =
+      note.spans?.crescendo !== undefined
+        ? 'crescendo'
+        : note.spans?.diminuendo !== undefined
+          ? 'diminuendo'
+          : undefined;
+    if (kind) {
+      const lastStart = note.spans![kind]!;
+      const last = notes.findLast((n) => n.start <= lastStart) ?? note;
+      const next = notes.find((n) => n.start > lastStart)?.loudness;
+      // It leads to the sign after it, when that one is in the same direction.
+      const marked = next && LEVELS[next] > level === (kind === 'crescendo') ? LEVELS[next] : undefined;
+      const step = kind === 'crescendo' ? Math.min(LEVELS.ff, level * ONE_STEP) : Math.max(LEVELS.pp, level / ONE_STEP);
+      changing = { from: note.start, until: endOf(last), start: level, target: marked ?? step };
+    }
+    const at = (tick: number) => {
+      if (!changing) return level;
+      const { from, until, start, target } = changing;
+      return start + (target - start) * Math.min(1, Math.max(0, (tick - from) / (until - from)));
+    };
+    out.set(note.start, {
+      level: at(note.start),
+      levelEnd: at(endOf(note)),
+      ...(marks.includes('accent') && { accent: true }),
+      ...(plucked && { plucked: true }),
+      ...(marks.includes('staccato') && { short: true }),
+      ...(marks.includes('breath') && { breath: true }),
+      ...(marks.includes('trill') && { trill: true }),
+    });
+    if (changing && endOf(note) >= changing.until) {
+      level = changing.target;
+      changing = undefined;
+    }
+  }
+  return out;
+}
+
+/** Makes the sounds short, leaves a breath, and turns a trill into its notes. */
+function withMarks(sounds: Sound[], scale: number[]): Sound[] {
+  return sounds.flatMap((sound) => {
+    const { short, breath, trill, ...plain } = sound;
+    if (short) plain.length = Math.max(GRACE / 2, plain.length / 2);
+    else if (breath) plain.length -= Math.min(SIXTEENTH, plain.length / 4);
+    const turns = Math.floor(plain.length / GRACE);
+    if (!trill || plain.plucked || turns < 4) return [plain];
+    // Between the note and the next one up in the key, ending on the note.
+    const upper = plain.midi + (scale.includes((plain.midi + 1) % 12) ? 1 : 2);
+    const count = turns % 2 ? turns : turns - 1;
+    return Array.from({ length: count }, (_, i) => {
+      const isLast = i === count - 1;
+      const start = plain.start + i * GRACE;
+      const { graces: _graces, ...rest } = plain;
+      return {
+        ...(i === 0 ? plain : { ...rest, slurred: true, accent: undefined }),
+        start,
+        length: isLast ? plain.start + plain.length - start : GRACE,
+        midi: i % 2 ? upper : plain.midi,
+      };
+    });
+  });
+}
+
 function withGraces(notes: WrittenNote[]): Sound[] {
   const out: Sound[] = [];
+  const manners = mannerOf(notes);
   // The start of the last note under the slur that is open, if any.
   let slurUntil = -1;
   for (const note of notes) {
@@ -253,10 +362,13 @@ function withGraces(notes: WrittenNote[]): Sound[] {
       const graceLength = Math.min(each, room / graces.length);
       const from = fromNote ? note.start : note.start - graceLength * graces.length;
       if (touching) before.length = from - before.start;
+      const { level, plucked } = manners.get(note.start) ?? {};
       const sounds = graces.map(({ midi }, i) => ({
         start: from + i * graceLength,
         length: graceLength,
         midi,
+        ...(level !== undefined && { level }),
+        ...(plucked && { plucked }),
         ...(((underSlur && touching) || (graceSlur >= 0 && i > graceSlur)) && { slurred: true }),
       }));
       out.push(...sounds);
@@ -270,6 +382,7 @@ function withGraces(notes: WrittenNote[]): Sound[] {
       start,
       length,
       midi: note.midi,
+      ...manners.get(note.start),
       ...((underSlur || graceSlur >= 0) && { slurred: true }),
       ...(leading && { graces: leading }),
     });

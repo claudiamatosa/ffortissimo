@@ -79,3 +79,28 @@ test('joins a slurred note to the one before, where a new bow leaves a dip', () 
   expect(quietest(false)).toBeLessThan(0.05);
   expect(quietest(true)).toBeGreaterThan(0.08);
 });
+
+test('plays louder where the note says so, and changes along a note that gets louder', () => {
+  const rate = 8000;
+  const soft = renderViolin([{ start: 0, end: 1, midi: 69, level: 0.5 }], 1, rate);
+  const loud = renderViolin([{ start: 0, end: 1, midi: 69, level: 1.5 }], 1, rate);
+  expect(peak(loud, 0.4, 0.6, rate) / peak(soft, 0.4, 0.6, rate)).toBeCloseTo(3, 1);
+  const growing = renderViolin([{ start: 0, end: 1, midi: 69, level: 0.5, levelEnd: 1.5 }], 1, rate);
+  expect(peak(growing, 0.8, 0.9, rate)).toBeGreaterThan(peak(growing, 0.1, 0.2, rate) * 1.8);
+});
+
+test('gives an accent more weight at its start only', () => {
+  const rate = 8000;
+  const plain = renderViolin([{ start: 0, end: 1, midi: 69 }], 1, rate);
+  const accent = renderViolin([{ start: 0, end: 1, midi: 69, accent: true }], 1, rate);
+  expect(peak(accent, 0.03, 0.08, rate)).toBeGreaterThan(peak(plain, 0.03, 0.08, rate) * 1.2);
+  expect(peak(accent, 0.6, 0.8, rate)).toBeCloseTo(peak(plain, 0.6, 0.8, rate), 2);
+});
+
+test('lets a plucked note die away, where a bowed one is held', () => {
+  const rate = 8000;
+  const plucked = renderViolin([{ start: 0, end: 1, midi: 69, plucked: true }], 1.2, rate);
+  expect(peak(plucked, 0, 0.05, rate)).toBeGreaterThan(0.1);
+  expect(peak(plucked, 0.45, 0.6, rate)).toBeLessThan(peak(plucked, 0, 0.05, rate) * 0.1);
+  expect(peak(plucked, 0.7, 1.2, rate)).toBe(0);
+});

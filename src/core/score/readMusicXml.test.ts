@@ -624,3 +624,70 @@ test('follows the key of a part measure by measure, as a page with a missed staf
   );
   expect(piano.map((n) => n.midi)).toEqual([62, 62, 62]);
 });
+
+describe('marks', () => {
+  const one = (measures: string) =>
+    readMusicXml(bytes(musicXml({ parts: [{ name: 'Violin', measures: [measures] }] })), 'x.musicxml').score.notes;
+  const notation = (inside: string) => `<notations>${inside}</notations>`;
+  const direction = (inside: string) => `<direction><direction-type>${inside}</direction-type></direction>`;
+
+  test('reads the short and strong kinds as the plain ones, and a trill, a breath and a break', () => {
+    const notes = one(
+      note('C5', 1, notation('<articulations><staccatissimo/><strong-accent/></articulations>')) +
+        note('D5', 1, notation('<ornaments><trill-mark/></ornaments>')) +
+        note('E5', 1, notation('<articulations><breath-mark/></articulations>')) +
+        note('F5', 1, notation('<articulations><caesura/><staccato/><spiccato/></articulations>')),
+    );
+    expect(notes.map((n) => n.marks)).toEqual([['staccato', 'accent'], ['trill'], ['breath'], ['staccato', 'break']]);
+  });
+
+  test('reads plucked notes and the bow again, from words or from what the file says about the sound', () => {
+    const notes = one(
+      direction('<words>pizz.</words>') +
+        note('C5', 1) +
+        note('D5', 1) +
+        '<direction><direction-type><words>with the bow</words></direction-type><sound pizzicato="no"/></direction>' +
+        note('E5', 2),
+    );
+    expect(notes.map((n) => n.marks)).toEqual([['pizz'], undefined, ['arco']]);
+  });
+
+  test('reads louder and softer than the app has signs for, and a sudden loud note as an accent', () => {
+    const notes = one(
+      direction('<dynamics><fff/></dynamics>') +
+        note('C5', 1) +
+        direction('<dynamics><sfz/></dynamics>') +
+        note('D5', 1) +
+        direction('<dynamics><fp/></dynamics>') +
+        note('E5', 1) +
+        direction('<dynamics><ppp/></dynamics>') +
+        note('F5', 1),
+    );
+    expect(notes.map((n) => [n.loudness, n.marks])).toEqual([
+      ['ff', undefined],
+      [undefined, ['accent']],
+      ['p', ['accent']],
+      ['pp', undefined],
+    ]);
+  });
+
+  test('reads getting louder and softer, from the first note at the sign to the last before it ends', () => {
+    const wedge = (type: string) => direction(`<wedge type="${type}" number="1"/>`);
+    const notes = one(
+      wedge('crescendo') +
+        note('C5', 1) +
+        note('D5', 1) +
+        wedge('stop') +
+        wedge('diminuendo') +
+        note('E5', 1) +
+        note('F5', 1) +
+        wedge('stop'),
+    );
+    expect(notes.map((n) => n.spans)).toEqual([
+      { crescendo: notes[1].start },
+      undefined,
+      { diminuendo: notes[3].start },
+      undefined,
+    ]);
+  });
+});

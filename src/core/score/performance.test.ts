@@ -267,3 +267,90 @@ test('starts a new bow after a silence, even under a slur', () => {
   const s = mixedMeters({ notes, meters: [{ measure: 0, beats: 4, beatType: 4 }], measures: 1 });
   expect(perform(s, even(s), 2, true).notes.map((n) => Boolean(n.slurred))).toEqual([false, false]);
 });
+
+describe('marks that are heard', () => {
+  const played = (notes: Score['notes']) => {
+    const s = mixedMeters({ notes, meters: [{ measure: 0, beats: 4, beatType: 4 }], measures: 1 });
+    return perform(s, even(s), 2, true).notes;
+  };
+  const quarter = (i: number, midi: number, extra: Partial<Score['notes'][number]> = {}) => ({
+    start: i * 960,
+    length: 960,
+    midi,
+    ...extra,
+  });
+
+  test('plays as loud as the last sign says, and medium loud before any', () => {
+    const notes = played([
+      quarter(0, 60),
+      quarter(1, 62, { loudness: 'p' }),
+      quarter(2, 64),
+      quarter(3, 65, { loudness: 'ff' }),
+    ]);
+    expect(notes.map((n) => n.level ?? 1)).toEqual([1, 0.55, 0.55, 1.6]);
+  });
+
+  test('gets louder up to the sign that follows, and softer by one step when none does', () => {
+    const louder = played([
+      quarter(0, 60, { loudness: 'p', spans: { crescendo: 960 } }),
+      quarter(1, 62),
+      quarter(2, 64, { loudness: 'f' }),
+      quarter(3, 65, { spans: { diminuendo: 2880 } }),
+    ]);
+    expect(louder.map((n) => [n.level, n.levelEnd].map((v) => Number(v!.toFixed(3))))).toEqual([
+      [0.55, 0.925],
+      [0.925, 1.3],
+      [1.3, 1.3],
+      [1.3, 1],
+    ]);
+  });
+
+  test('plays a staccato note for half its length, and leaves a breath after a breath mark', () => {
+    const notes = played([
+      quarter(0, 60, { marks: ['staccato'] }),
+      quarter(1, 62, { marks: ['breath'] }),
+      quarter(2, 64),
+    ]);
+    const lengths = notes.map((n) => Number((n.end - n.start).toFixed(4)));
+    expect(lengths[0]).toBeCloseTo(lengths[2] / 2, 3);
+    expect(lengths[1]).toBeCloseTo(lengths[2] * 0.75, 3);
+  });
+
+  test('gives an accent more weight, and plucks from pizz. until arco', () => {
+    const notes = played([
+      quarter(0, 60, { marks: ['accent'] }),
+      quarter(1, 62, { marks: ['pizz'] }),
+      quarter(2, 64),
+      quarter(3, 65, { marks: ['arco'] }),
+    ]);
+    expect(notes.map((n) => [Boolean(n.accent), Boolean(n.plucked)])).toEqual([
+      [true, false],
+      [false, true],
+      [false, true],
+      [false, false],
+    ]);
+  });
+
+  test('plays a trill between the note and the next one up in the key, ending on the note', () => {
+    // In C major, above E is F, a semitone, and above D is E, a tone.
+    const trill = played([quarter(0, 64, { marks: ['trill'] }), quarter(1, 62, { marks: ['trill'] }), quarter(2, 60)]);
+    const first = trill.filter((n) => n.start < 0.4999);
+    expect(first.length).toBeGreaterThan(4);
+    expect(first.length % 2).toBe(1);
+    expect([...new Set(first.map((n) => n.midi))]).toEqual([64, 65]);
+    expect(first.at(-1)!.midi).toBe(64);
+    expect(first.slice(1).every((n) => n.slurred)).toBe(true);
+    expect(first.at(-1)!.end).toBeCloseTo(0.5, 3);
+    const second = trill.filter((n) => n.start >= 0.4999 && n.start < 0.9999);
+    expect([...new Set(second.map((n) => n.midi))]).toEqual([62, 64]);
+  });
+
+  test('changes nothing that is heard for bow directions, fingers and tenuto', () => {
+    const plain = played([quarter(0, 60), quarter(1, 62)]);
+    const marked = played([
+      quarter(0, 60, { marks: ['down-bow', 'tenuto'], finger: 1 }),
+      quarter(1, 62, { marks: ['up-bow'] }),
+    ]);
+    expect(marked).toEqual(plain);
+  });
+});

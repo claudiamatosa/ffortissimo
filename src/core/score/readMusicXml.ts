@@ -60,13 +60,41 @@ const SLOWEST_BPM = 20;
 
 const STEPS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const LOUDNESSES: Loudness[] = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
+/** What the app has a mark for. The shorter and stronger kinds are read as the plain ones. */
 const MARKS: Record<string, Mark> = {
   staccato: 'staccato',
+  staccatissimo: 'staccato',
+  spiccato: 'staccato',
   accent: 'accent',
+  'strong-accent': 'accent',
   tenuto: 'tenuto',
   fermata: 'hold',
+  'breath-mark': 'breath',
+  caesura: 'break',
+  'trill-mark': 'trill',
   'down-bow': 'down-bow',
   'up-bow': 'up-bow',
+};
+
+/** How loud, for the ones the app has no sign for. */
+const NEAREST_LOUDNESS: Record<string, Loudness> = {
+  ppp: 'pp',
+  pppp: 'pp',
+  ppppp: 'pp',
+  fff: 'ff',
+  ffff: 'ff',
+  fffff: 'ff',
+};
+/** A sudden loud note: read as an accent on the note, and for the ones that end soft, as soft from there. */
+const SUDDEN: Record<string, Loudness | undefined> = {
+  sf: undefined,
+  sfz: undefined,
+  sffz: undefined,
+  fz: undefined,
+  rf: undefined,
+  rfz: undefined,
+  fp: 'p',
+  sfp: 'p',
 };
 
 const unreadable = (why: string) => new EngineError('unreadable', why);
@@ -227,6 +255,11 @@ function readPart(part: Element) {
   /** Grace notes waiting for the next note in their voice. */
   const waiting = new Map<string, Grace[]>();
   let loudness: Loudness | undefined;
+  /** Marks written before a note, as words or as a sign for how loud, that belong on the next note. */
+  let coming: Mark[] = [];
+  /** Signs for getting louder or softer that have begun, by number, and the ones that have ended. */
+  const wedges = new Map<string, { kind: 'crescendo' | 'diminuendo'; from: number }>();
+  const hairpins: { kind: 'crescendo' | 'diminuendo'; from: number; to: number }[] = [];
   const events: Event[] = [];
   /** Slurs waiting for their last note, by voice and number. */
   const slurs = new Map<string, Event>();
@@ -285,8 +318,29 @@ function readPart(part: Element) {
           const tempo = Number(child.querySelector('sound')?.getAttribute('tempo'));
           const perMinute = Number(child.querySelector('metronome per-minute')?.textContent);
           bpm ??= tempo || perMinute || undefined;
-          const dynamic = child.querySelector('dynamics > *')?.nodeName as Loudness | undefined;
-          if (dynamic && LOUDNESSES.includes(dynamic)) loudness = dynamic;
+          const dynamic = child.querySelector('dynamics > *')?.nodeName;
+          if (dynamic && LOUDNESSES.includes(dynamic as Loudness)) loudness = dynamic as Loudness;
+          else if (dynamic && NEAREST_LOUDNESS[dynamic]) loudness = NEAREST_LOUDNESS[dynamic];
+          else if (dynamic && dynamic in SUDDEN) {
+            coming.push('accent');
+            loudness = SUDDEN[dynamic] ?? loudness;
+          }
+          // Plucked, or with the bow again: in words, or in what the file says about the sound.
+          const words = child.querySelector('words')?.textContent?.trim() ?? '';
+          const plucked = child.querySelector('sound')?.getAttribute('pizzicato');
+          if (/^pizz/i.test(words) || plucked === 'yes') coming.push('pizz');
+          else if (/^arco/i.test(words) || plucked === 'no') coming.push('arco');
+          // Getting louder or softer, from the next note to the last one before it ends.
+          const at = barStart + (cursor * TICKS_PER_QUARTER) / divisions;
+          for (const wedge of child.querySelectorAll('wedge')) {
+            const type = wedge.getAttribute('type');
+            const number = wedge.getAttribute('number') ?? '1';
+            if (type === 'crescendo' || type === 'diminuendo') wedges.set(number, { kind: type, from: at });
+            else if (type === 'stop' && wedges.has(number)) {
+              hairpins.push({ ...wedges.get(number)!, to: at });
+              wedges.delete(number);
+            }
+          }
           break;
         }
         case 'sound':
@@ -352,9 +406,14 @@ function readPart(part: Element) {
             staff,
             chord,
             tied: Boolean(child.querySelector('notations > tied[type="start"], :scope > tie[type="start"]')),
-            marks: Object.entries(MARKS)
-              .filter(([name]) => child.querySelector(`notations ${name}`))
-              .map(([, mark]) => mark),
+            marks: [
+              ...new Set([
+                ...Object.entries(MARKS)
+                  .filter(([name]) => child.querySelector(`notations ${name}`))
+                  .map(([, mark]) => mark),
+                ...(midi === undefined ? [] : coming),
+              ]),
+            ],
             ...(finger !== undefined && { finger }),
             ...(string && { string }),
             ...(loudness && { loudness }),
@@ -386,6 +445,7 @@ function readPart(part: Element) {
               if (name.startsWith(`${staff}/${voice}/`)) graceSlurs.delete(name);
           }
           loudness = undefined;
+          if (midi !== undefined) coming = [];
           if (events.length > MOST_NOTES) throw unreadable('too many notes');
           break;
         }
@@ -418,9 +478,15 @@ function readPart(part: Element) {
   const line = topLine(inside);
   const tuplets = tupletsOf(line, bars);
   const inTuplet = (item: { start: number }) => tuplets.some((t) => t.start <= item.start && item.start < t.end);
-  const notes = withSlurEnds(
+  const notes: WrittenNote[] = withSlurEnds(
     line.flatMap(({ midi, ratio: _, bracket: __, ...item }) => (midi === undefined ? [] : [{ ...item, midi }])),
   );
+  // Getting louder or softer: from the first note at the sign to the last one before it ends.
+  for (const { kind, from, to } of hairpins) {
+    const first = notes.find((n) => n.start >= from - 1);
+    const last = notes.findLast((n) => n.start < to - 1);
+    if (first && last && last.start > first.start) first.spans = { ...first.spans, [kind]: last.start };
+  }
   // Rests inside a tuplet are listed: the gaps there cannot be worked out.
   const rests = line.flatMap(({ midi, start, length }) =>
     midi === undefined && inTuplet({ start }) ? [{ start, length }] : [],

@@ -16,6 +16,10 @@ function cycleOf(harmonics: number) {
 
 /** How long one note takes to give way to the next under a slur, in seconds: no gap, as in one bow. */
 const JOIN = 0.012;
+/** How long the extra weight of an accent lasts, and how a plucked note fades and for how long at most. In seconds. */
+const ACCENT = 0.07;
+const PLUCK_FADES = 0.14;
+const PLUCK_RINGS = 0.6;
 
 /**
  * A simple bowed tone: a softened sawtooth with vibrato that arrives after the attack. Each note starts and ends
@@ -28,8 +32,15 @@ export function renderViolin(notes: TimedNote[], duration: number, rate: number)
     const next = notes[index + 1];
     const joinsAfter = Boolean(next?.slurred) && Math.abs(next.start - note.end) < 0.001;
     const from = Math.max(0, Math.round(note.start * rate));
-    // Under a slur it sounds on while the next note comes in.
-    const to = Math.min(out.length, Math.round((note.end + (joinsAfter ? JOIN : 0)) * rate));
+    // Under a slur it sounds on while the next note comes in. A plucked string rings on for a moment by itself.
+    const sounds = note.plucked ? Math.min(PLUCK_RINGS, Math.max(note.end - note.start, 0.3)) : note.end - note.start;
+    const to = Math.min(
+      out.length,
+      Math.round((note.start + sounds + (joinsAfter && !note.plucked ? JOIN : 0)) * rate),
+    );
+    const level = note.level ?? 1;
+    const levelEnd = note.levelEnd ?? level;
+    const length = Math.max(1, Math.round((note.end - note.start) * rate));
     const pitch = 440 * 2 ** ((note.midi - 69) / 12);
     const harmonics = Math.min(8, Math.floor((rate * 0.45) / pitch));
     const cycle = cycleOf(harmonics);
@@ -40,11 +51,20 @@ export function renderViolin(notes: TimedNote[], duration: number, rate: number)
     for (let i = from; i < to; i++) {
       const t = (i - from) / rate;
       // The hand is already moving on a note that is joined to the one before.
-      const vibrato = 1 + 0.004 * Math.sin(2 * Math.PI * 5.5 * t) * (joinsBefore ? 1 : Math.min(1, t * 3));
+      const vibrato = note.plucked
+        ? 1
+        : 1 + 0.004 * Math.sin(2 * Math.PI * 5.5 * t) * (joinsBefore ? 1 : Math.min(1, t * 3));
       phase = (phase + (CYCLE * pitch * vibrato) / rate) % CYCLE;
       const at = Math.floor(phase);
       const sample = cycle[at] + (phase - at) * (cycle[at + 1] - cycle[at]);
-      out[i] += 0.18 * sample * Math.min(1, (i - from) / fadeIn, (to - i) / fadeOut);
+      // Louder or softer along the note, with more weight at the start of an accent.
+      const loud =
+        (level + (levelEnd - level) * Math.min(1, (i - from) / length)) *
+        (note.accent ? 1 + 0.6 * Math.exp(-t / ACCENT) : 1);
+      const shape = note.plucked
+        ? Math.min(1, (i - from) / (rate * 0.003), (to - i) / fade) * Math.exp(-t / PLUCK_FADES) * 1.6
+        : Math.min(1, (i - from) / fadeIn, (to - i) / fadeOut);
+      out[i] += 0.18 * sample * loud * shape;
     }
   }
   return out;
