@@ -95,7 +95,7 @@ test('welcomes people who have no songs yet', async () => {
   const { user, store, path } = renderInApp(<SongsPage />, { songs: [] });
   expect(screen.getByRole('heading', { level: 1, name: 'Interactive violin practice' })).toBeInTheDocument();
   const file = new File([], 'song.ffortissimo');
-  await user.upload(screen.getByLabelText('Open a saved file'), file);
+  await user.upload(screen.getByLabelText('Open saved music'), file);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(file);
   await user.click(screen.getByRole('button', { name: 'Compose a song' }));
   expect(store.startSong).toHaveBeenCalledOnce();
@@ -113,7 +113,7 @@ test('explains when a song from a link is not here, and opens its file instead',
   const notice = screen.getByRole('alert');
   expect(notice).toHaveTextContent('That song isn’t in this browser');
   const file = new File([], 'song.ffortissimo');
-  await user.upload(within(notice).getByLabelText('Open a saved file'), file);
+  await user.upload(within(notice).getByLabelText('Open saved music'), file);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(file);
 });
 

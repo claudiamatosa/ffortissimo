@@ -59,7 +59,7 @@ test('saves a song to the computer and reopens it with the same settings', async
   expect(saved.name).toBe('northbound.ffortissimo');
 
   await openApp(page, 'unsupported');
-  await page.getByLabel('Open a saved file').setInputFiles({
+  await page.getByLabel('Open saved music').setInputFiles({
     name: saved.name,
     mimeType: 'application/octet-stream',
     buffer: saved.bytes,

@@ -60,7 +60,7 @@ test('keeps every backing track, in the browser and in saved files', async ({ pa
   await withSong(page, 'northbound', 'Delete');
   await page.getByRole('button', { name: 'Delete song' }).click();
   await page
-    .getByLabel('Open a saved file')
+    .getByLabel('Open saved music')
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
   await toPractice(page);
   expectSame(await tracks(page));
@@ -116,7 +116,7 @@ test('makes a song in WAV smaller when it is opened, with the sound at the same 
   // Without an encoder, the song is kept as WAV.
   await page.evaluate(() => Reflect.deleteProperty(window, 'AudioEncoder'));
   await page
-    .getByLabel('Open a saved file')
+    .getByLabel('Open saved music')
     .setInputFiles({ name: 'beep.ffortissimo', mimeType: 'application/octet-stream', buffer: wavFile() });
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Beep' })).toBeVisible();
   await saved(page);

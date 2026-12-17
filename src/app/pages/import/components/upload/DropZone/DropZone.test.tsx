@@ -76,7 +76,7 @@ test('opens a saved song, dropped or chosen', async () => {
   const saved = new File(['x'], 'Song.ffortissimo');
   fireEvent.drop(zone, { dataTransfer: { files: [saved] } });
   expect(onSaved).toHaveBeenLastCalledWith(saved);
-  await user.upload(screen.getByLabelText('Open a saved file'), saved);
+  await user.upload(screen.getByLabelText('Open saved music'), saved);
   expect(onSaved).toHaveBeenCalledTimes(2);
   expect(onFiles).not.toHaveBeenCalled();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();

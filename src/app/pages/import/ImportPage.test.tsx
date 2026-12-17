@@ -11,7 +11,7 @@ test('starts with an audio file or a saved file', async () => {
   await user.upload(screen.getByLabelText('Choose a file'), file);
   expect(store.process).toHaveBeenLastCalledWith(expect.objectContaining({ fileName: 'song.mp3' }));
   const practice = new File(['x'], 'song.ffortissimo');
-  await user.upload(screen.getByLabelText('Open a saved file'), practice);
+  await user.upload(screen.getByLabelText('Open saved music'), practice);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(practice);
 });
 
@@ -151,7 +151,7 @@ test('opens a saved song from the same button, or where nothing else can be done
   const saved = new File(['x'], 'song.ffortissimo');
   const { user, store } = renderInApp(<ImportPage />, { problem: { reason: 'unsupported' } });
   await user.upload(screen.getByLabelText('Choose another file'), saved);
-  await user.upload(screen.getByLabelText('Open a saved file'), saved);
+  await user.upload(screen.getByLabelText('Open saved music'), saved);
   expect(store.openFile).toHaveBeenCalledTimes(2);
   expect(store.process).not.toHaveBeenCalled();
 });

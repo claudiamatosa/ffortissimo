@@ -141,7 +141,7 @@ test('opens again from a file, with the measures it has', async ({ page }) => {
   await page.goto('/?engine=ok');
   await page.getByRole('banner').getByRole('link', { name: 'Add music' }).click();
   await page
-    .getByLabel('Open a saved file')
+    .getByLabel('Open saved music')
     .first()
     .setInputFiles({ name: file.name, mimeType: '', buffer: file.bytes });
   await expect(page.getByRole('heading', { level: 1, name: 'Practice New song' })).toBeVisible();

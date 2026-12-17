@@ -105,7 +105,7 @@ test('counts a song opened from a file as saved', async ({ page }) => {
   const file = await download(page, SAVE_FILE);
   await page.goto('/?engine=ok#/add');
   await page
-    .getByLabel('Open a saved file')
+    .getByLabel('Open saved music')
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
   await expect(status(page)).toHaveText('Copy saved today');
 });
