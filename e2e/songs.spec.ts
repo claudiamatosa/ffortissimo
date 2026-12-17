@@ -59,6 +59,8 @@ test('keeps every backing track, in the browser and in saved files', async ({ pa
   // Only the file is left to open it from.
   await withSong(page, 'northbound', 'Delete');
   await page.getByRole('button', { name: 'Delete song' }).click();
+  // The list has a button of the same name, which goes away with the last song.
+  await page.getByRole('heading', { name: 'Interactive violin practice' }).waitFor();
   await page
     .getByLabel('Open saved music')
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
