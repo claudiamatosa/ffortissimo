@@ -9,4 +9,4 @@ How to work is in `AGENTS.md`: Figma and the code change together, every change 
 
 ## Other open work
 
-Not part of this list: the other [open issues](https://github.com/claudiamatosa/violin-sheet-music-generator/issues), smaller songs in Safari ([#29](https://github.com/claudiamatosa/violin-sheet-music-generator/issues/29)), and the [homr-web issues](https://github.com/claudiamatosa/homr-web/issues), where publishing to npm waits for the npm account.
+Not part of this list: the other [open issues](https://github.com/claudiamatosa/ffortissimo/issues), smaller songs in Safari ([#29](https://github.com/claudiamatosa/ffortissimo/issues/29)), and the [homr-web issues](https://github.com/claudiamatosa/homr-web/issues), where publishing to npm waits for the npm account.

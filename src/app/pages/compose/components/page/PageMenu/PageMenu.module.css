@@ -21,7 +21,7 @@
   display: grid;
   align-content: start;
   gap: var(--space-8);
-  max-height: max(200px, calc(100vh - 420px));
+  max-height: max(200px, calc(100dvh - 420px));
   overflow-y: auto;
 }
 

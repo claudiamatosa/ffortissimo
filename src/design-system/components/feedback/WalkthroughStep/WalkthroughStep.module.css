@@ -40,7 +40,7 @@
   display: grid;
   gap: var(--space-8);
   width: min(400px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow: auto;
   padding: var(--space-24);
   border-radius: var(--radius-10);
