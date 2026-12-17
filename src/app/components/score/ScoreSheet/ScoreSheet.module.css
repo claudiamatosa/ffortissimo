@@ -1,10 +1,14 @@
-/* A sheet of music that scrolls under its heading. */
+/* A sheet of music that scrolls under its heading. On a wide screen it is no wider than a printed A4 page with notes of
+ * this size, in the middle of the room it has, so that a line of music is never too long to read. */
 .sheet {
   container-type: inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
+  width: 100%;
   min-width: 0;
+  max-width: 1200px;
+  margin-inline: auto;
   min-height: 0;
   border-radius: var(--radius-4);
   background: var(--surface-paper);
@@ -55,8 +59,16 @@
 }
 
 .full {
+  max-width: none;
   border-radius: 0;
   box-shadow: none;
+}
+
+/* The paper fills the screen, and the music keeps the width of a page: wider than above, because the notes are bigger. */
+@media (min-width: 1561px) {
+  .full .viewport {
+    padding-inline: calc((100% - 1512px) / 2);
+  }
 }
 
 /* The tools of the pencil are wide, and the name is at the top of the page too. */

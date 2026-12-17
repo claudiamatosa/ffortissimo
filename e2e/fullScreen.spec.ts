@@ -151,3 +151,30 @@ test('lines the close button up with the end of the playback bar', async ({ page
   // On every device, as a window in full screen can't change its size.
   expect(await rightOf(closeButton(page).boundingBox())).toBe(await rightOf(slider.boundingBox()));
 });
+
+test('keeps the music as wide as a printed page on a very wide screen, in the middle', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'Only a computer has a screen this wide.');
+  await page.setViewportSize({ width: 2200, height: 1000 });
+  await reachPractice(page);
+  // Playing help is collapsed, so the sheet has more room than it takes.
+  await page.getByRole('button', { name: 'Collapse Playing help' }).click();
+  const sheet = page.getByRole('region', { name: 'Full score', exact: true });
+  const sides = async () => {
+    const paper = (await sheet.boundingBox())!;
+    const room = (await sheet.locator('xpath=..').boundingBox())!;
+    return { width: paper.width, left: paper.x - room.x, right: room.x + room.width - paper.x - paper.width };
+  };
+  const { width, left, right } = await sides();
+  expect(width).toBe(1200);
+  expect(left).toBeGreaterThan(100);
+  expect(Math.abs(left - right)).toBeLessThan(1.5);
+  // On the full screen the paper has all of it, and the lines of music stay in the middle.
+  await openButton(page).click();
+  await expect(closeButton(page)).toBeVisible();
+  await page.locator('.vf-note').first().waitFor();
+  await expect.poll(async () => (await page.locator('[data-score-viewport]').boundingBox())?.width).toBe(2200);
+  const view = page.getByTestId('score-view');
+  await expect.poll(async () => (await view.boundingBox())?.width).toBeLessThanOrEqual(1512);
+  const music = (await view.boundingBox())!;
+  expect(Math.abs(music.x - (2200 - music.x - music.width))).toBeLessThan(16);
+});
