@@ -146,6 +146,7 @@ export function readDetails(value: unknown): Details {
       ...(settings.followScore !== undefined && { followScore: settings.followScore === true }),
       ...(settings.speed !== undefined && { speed: number(settings.speed, SLOWEST, FASTEST) }),
       ...(settings.beatMarker !== undefined && { beatMarker: settings.beatMarker === true }),
+      ...(settings.countIn !== undefined && { countIn: settings.countIn === true }),
       ...(settings.fingers !== undefined && {
         fingers: settings.fingers === 'unusual' ? 'unusual' : settings.fingers === true,
       }),

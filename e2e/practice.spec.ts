@@ -333,3 +333,26 @@ test('starts with Playing help open where there is room, and as a tab where ther
   await page.reload();
   await expect(page.getByRole('button', { name: 'Open Playing help' })).toBeVisible();
 });
+
+test('counts one bar in the play button before the music, unless the count is turned off', async ({ page }) => {
+  await reachPractice(page);
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const counting = page.getByRole('button', { name: /^Stop the count, \d of 4$/ });
+  await expect(counting).toBeVisible();
+  await expect(counting).toHaveText(/^[1-4]$/);
+  await expect(page.getByTestId('playback-time')).toHaveText(/^0:00/);
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  await expect(page.getByTestId('playback-time')).not.toHaveText(/^0:00/);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+
+  // Pressed again while it counts, nothing plays.
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await counting.click();
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+
+  await openSetting(page, 'Sound');
+  await page.getByRole('switch', { name: 'Count in' }).click({ force: true });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible({ timeout: 1000 });
+});

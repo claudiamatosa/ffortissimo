@@ -14,3 +14,8 @@ const all = (surface: 'score' | 'backing') => (
 
 export const Score: StoryObj = { render: () => all('score') };
 export const Backing: StoryObj = { render: () => all('backing') };
+
+/** While one bar is counted before the music: the beat, in place of the icon. */
+export const Counting: StoryObj = {
+  render: () => <PlayButton surface="score" playing={false} count={3} aria-label="Stop the count, 3 of 4" />,
+};

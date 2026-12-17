@@ -95,8 +95,8 @@ const toolsIn = async (page: Page, groups: string[]) => {
 test('adds and removes every symbol', async ({ page }) => {
   await reachEditor(page);
   await choose(page);
-  const names = await toolsIn(page, ['Pause', 'Bowing', 'Accents and slurs', 'Loudness']);
-  expect(names).toHaveLength(20);
+  const names = await toolsIn(page, ['Pause', 'Bowing', 'Ornaments', 'Accents and slurs', 'Loudness']);
+  expect(names).toHaveLength(24);
   for (const name of names) {
     await pressTool(page, name);
     await isOn(page, name);
@@ -107,6 +107,9 @@ test('adds and removes every symbol', async ({ page }) => {
   for (const [first, second] of [
     ['Down bow', 'Up bow'],
     ['pizz., Pluck', 'arco, Bow again'],
+    ['tr, Trill', 'Short trill'],
+    ['Mordent', 'Turn'],
+    ['Turn', 'Tremolo'],
     ['Breath', 'Break'],
     ['p, Soft', 'f, Loud'],
     ['Getting louder', 'Getting softer'],

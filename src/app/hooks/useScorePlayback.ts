@@ -4,9 +4,9 @@ import { lazyTrack, type Playable } from '@/core/audio/player';
 import { renderMetronome, renderViolin } from '@/core/audio/render';
 import { toneStrength, VOLUMES } from '@/core/audio/sound';
 import { SAMPLE_RATE, type Stereo } from '@/core/audio/types';
-import { usePlayback } from '@/core/audio/usePlayback';
+import { type CountBefore, usePlayback } from '@/core/audio/usePlayback';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
-import { barStart, clickLength, measureAt, meterAt } from '@/core/score/bars';
+import { barLength, barStart, clickLength, measureAt, meterAt } from '@/core/score/bars';
 import type { TimedNote } from '@/core/score/performance';
 import { type Section, sectionTimes } from '@/core/score/section';
 import type { Violin } from '@/core/score/types';
@@ -39,7 +39,13 @@ const stereoTrack = (recording: () => Stereo) =>
   });
 
 /** Plays the violin part with the chosen accompaniment, and in Compose with what was sung, says where in the score it is, and remembers the place. */
-export function useScorePlayback({ voices }: { voices?: VoiceTracks } = {}) {
+interface ScorePlaybackOptions {
+  voices?: VoiceTracks;
+  /** One bar is counted before the music each time play is pressed, as in Practice. */
+  countsIn?: boolean;
+}
+
+export function useScorePlayback({ voices, countsIn = false }: ScorePlaybackOptions = {}) {
   const t = useT();
   const { changeSettings } = useProjectStore();
   const { project, score, performance, tracks } = useOpenProject();
@@ -102,10 +108,23 @@ export function useScorePlayback({ voices }: { voices?: VoiceTracks } = {}) {
   // A section after the end of the recording can't be heard, so then everything repeats.
   const heard = isSection ? sectionTimes(section, score, performance) : undefined;
   const loop = kind === 'off' ? undefined : (heard ?? { from: 0, to: duration });
+  // One bar of clicks before the music, at the speed of the bar that play starts in, so there is time to get ready.
+  const countBefore: CountBefore = (from) => {
+    if (!countsIn || project.settings.countIn === false) return undefined;
+    const measure = Math.min(score.measures - 1, measureAt(score, Math.max(0, writtenAt(from))));
+    const length = barLength(meterAt(score, measure));
+    const beats = Math.round(length / clickLength(meterAt(score, measure)));
+    const start = barStart(score, measure);
+    const bar = timeOf(start + length - 1) - timeOf(start);
+    const seconds = bar / beats / speed;
+    if (!(beats >= 1 && beats <= 16) || !(seconds > 0.1 && seconds < 3)) return undefined;
+    return { beats, seconds, level: Math.max(0.4, volumes.metronome / 100) };
+  };
   const playback = usePlayback(playable, levels, duration, {
     startAt: Math.min(savedPosition, duration),
     speed,
     loop,
+    countBefore,
     tones: { violin: toneStrength(tone), second: toneStrength(tone) },
   });
 

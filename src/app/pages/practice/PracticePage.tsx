@@ -30,7 +30,7 @@ export function PracticePage() {
   const { project } = useOpenProject();
   const { changeSettings } = useProjectStore();
   const { accompaniment, beatMarker } = project.settings;
-  const { playback, written, place, repeat, marked, goTo } = useScorePlayback();
+  const { playback, written, place, repeat, marked, goTo } = useScorePlayback({ countsIn: true });
   const { bpm, change: changeSpeed } = useSpeed();
   const [follow, setFollow] = useState(true);
   const { isFull, open, close } = useFullScreen();

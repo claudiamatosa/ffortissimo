@@ -35,6 +35,8 @@ const OPPOSITES: Mark[][] = [
   ['down-bow', 'up-bow'],
   ['pizz', 'arco'],
   ['breath', 'break'],
+  // One ornament on a note.
+  ['trill', 'short-trill', 'mordent', 'turn', 'tremolo'],
 ];
 
 /** A measure has one closing bar line, one ending and one instruction to jump. */

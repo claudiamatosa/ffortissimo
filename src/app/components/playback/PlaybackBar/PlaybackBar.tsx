@@ -26,7 +26,7 @@ interface PlaybackBarProps {
 /** Plays the song, and shows where it is. The same in every mode. */
 export function PlaybackBar({ playback, place, from, small, record, recording, children }: PlaybackBarProps) {
   const t = useT();
-  const { position, duration, speed, playing, toggle, seek } = playback;
+  const { position, duration, speed, playing, counting, toggle, seek } = playback;
   return (
     <section className={cx(styles.bar, small && styles.small)} aria-label={t('practice.playback')}>
       <Slider
@@ -45,9 +45,10 @@ export function PlaybackBar({ playback, place, from, small, record, recording, c
       <PlayButton
         surface={small ? 'backing' : 'score'}
         playing={playing}
+        count={counting?.beat}
         disabled={Boolean(recording)}
         onClick={toggle}
-        aria-label={t(playing ? 'action.pause' : 'action.play')}
+        aria-label={counting ? t('action.counting', counting) : t(playing ? 'action.pause' : 'action.play')}
       />
       {!small && (
         <>

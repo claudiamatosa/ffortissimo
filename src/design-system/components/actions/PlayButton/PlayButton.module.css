@@ -80,3 +80,15 @@
     min-height: 44px;
   }
 }
+
+/* The beat being counted before the music starts. */
+.count {
+  font: var(--type-heading-section);
+  font-size: 2.25rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.playButton.backing .count {
+  font-size: 1.25rem;
+}

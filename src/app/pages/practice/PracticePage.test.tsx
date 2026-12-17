@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { evenGrid } from '@/core/project/sheetSong';
 import type { Accompaniment } from '@/core/project/types';
@@ -7,8 +7,9 @@ import { countingOpen, mixedMeters, sampleOpen, sheetProject, writtenOpen } from
 import { renderInApp } from '@/test/renderInApp';
 import { PracticePage } from './PracticePage';
 
+// Without the count before the music, which has tests of its own, so that play starts at once.
 const settings = (accompaniment: Accompaniment, position = 0) =>
-  ({ difficulty: 'Beginner', accompaniment, position }) as const;
+  ({ difficulty: 'Beginner', accompaniment, position, countIn: false }) as const;
 const measure = () => screen.getByTestId('measure').textContent;
 let audio: ReturnType<typeof fakeAudio>;
 beforeEach(() => {
@@ -194,4 +195,46 @@ test('keeps playing when the score opens on the full screen and closes', async (
   expect(screen.getByRole('button', { name: /^Speed, / })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Full screen' })).toHaveFocus();
   expect(audio.sounding).toEqual([playing]);
+});
+
+test('counts one bar in the play button before the music starts, and the count can be stopped', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const { user } = renderInApp(<PracticePage />, {
+      open: sampleOpen({ settings: { difficulty: 'Beginner', accompaniment: 'none', position: 0 } }),
+      path: '/practice',
+    });
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+    // The song is at 120, in four: a click every half second.
+    const counting = screen.getByRole('button', { name: 'Stop the count, 1 of 4' });
+    expect(counting).toHaveTextContent('1');
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(1100));
+    expect(screen.getByRole('button', { name: 'Stop the count, 3 of 4' })).toHaveTextContent('3');
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(await screen.findByRole('button', { name: 'Pause' })).toBeInTheDocument();
+
+    // Pressed during the count, nothing plays.
+    await user.click(screen.getByRole('button', { name: 'Pause' }));
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+    await user.click(screen.getByRole('button', { name: /^Stop the count/ }));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('starts at once where the count is turned off, and the Sound settings turn it off', async () => {
+  const { user, store } = renderInApp(<PracticePage />, {
+    open: sampleOpen({ settings: settings('none') }),
+    path: '/practice',
+  });
+  await user.click(screen.getByRole('button', { name: 'Play' }));
+  expect(await screen.findByRole('button', { name: 'Pause' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /^Sound, / }));
+  const count = screen.getByRole('switch', { name: 'Count in' });
+  expect(count).not.toBeChecked();
+  await user.click(count);
+  expect(store.changeSettings).toHaveBeenLastCalledWith({ countIn: true });
 });

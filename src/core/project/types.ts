@@ -14,6 +14,8 @@ export interface PracticeSettings {
   followScore?: boolean;
   /** How fast it plays: 1 is the speed of the song, and the default. */
   speed?: number;
+  /** Whether one bar is counted, with clicks, each time play is pressed. It is, unless this is false. */
+  countIn?: boolean;
   /** Whether the beat being played is marked in the score. It is, unless this is false. */
   beatMarker?: boolean;
   /** Whether finger numbers are on the music: on every note unless this is false, or only where the string isn't the

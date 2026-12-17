@@ -21,6 +21,7 @@ export function SoundControls({ voice = false, canRecord = false }: { voice?: bo
     volumes,
     tone = 0,
     followScore = false,
+    countIn = true,
     voice: isHeard = true,
     voiceLine = true,
     hearOther = false,
@@ -88,6 +89,13 @@ export function SoundControls({ voice = false, canRecord = false }: { voice?: bo
           labelledBy={`${id}-metronome`}
           onChange={(on) => changeSettings({ accompaniment: accompanimentFor(recording, on) })}
         />
+      </div>
+      <div>
+        <div className={styles.switch}>
+          <span id={`${id}-count`}>{t('sound.countIn')}</span>
+          <Switch on={countIn} labelledBy={`${id}-count`} onChange={(on) => changeSettings({ countIn: on })} />
+        </div>
+        <p className={styles.hint}>{t('sound.countInHint')}</p>
       </div>
       {canRecord && violins.areTwo && (
         <div>
