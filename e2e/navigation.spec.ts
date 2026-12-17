@@ -138,3 +138,32 @@ test('shows notes filling in turn while a song opens, on the background of the a
   expect(background).not.toBe('rgba(0, 0, 0, 0)');
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 20_000 });
 });
+
+test.describe('in Light', () => {
+  test.use({ colorScheme: 'light' });
+
+  test('keeps the top and bottom bars in the Dark colours, and a dialog opened from one in the colours of the page', async ({
+    page,
+  }) => {
+    await openApp(page);
+    const background = (name: 'banner' | 'contentinfo' | 'main' | 'dialog') =>
+      page
+        .getByRole(name)
+        .first()
+        .evaluate((element) => getComputedStyle(element).getPropertyValue('--surface-panel'));
+    const dark = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--palette-velvet-700'),
+    );
+    const light = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--palette-paper'),
+    );
+    expect(await background('banner')).toBe(dark);
+    expect(await background('contentinfo')).toBe(dark);
+    expect(await background('main')).toBe(light);
+    const all = page.getByRole('button', { name: 'All shortcuts' });
+    if (await all.isVisible()) {
+      await all.click();
+      expect(await background('dialog')).toBe(light);
+    }
+  });
+});

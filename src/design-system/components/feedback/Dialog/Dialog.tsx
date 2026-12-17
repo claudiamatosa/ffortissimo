@@ -45,6 +45,7 @@ export function Dialog({
     <dialog
       ref={dialog}
       className={cx(styles.dialog, close && styles.wide)}
+      data-colours="page"
       aria-labelledby={`${id}-title`}
       aria-describedby={children ? `${id}-text` : undefined}
       onCancel={onCancel}

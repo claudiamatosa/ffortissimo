@@ -12,7 +12,7 @@ function skipToContent(event: { preventDefault: () => void }) {
 export function TopBar({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   const t = useT();
   return (
-    <header className={styles.topBar}>
+    <header className={styles.topBar} data-colours="dark">
       {/* biome-ignore lint/a11y/useValidAnchor: it goes to a place on this page, but the router owns the address. */}
       <a className={styles.skipLink} href="#content" onClick={skipToContent}>
         {t('app.skip')}

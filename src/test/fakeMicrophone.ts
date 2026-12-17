@@ -20,7 +20,15 @@ export function fakeMicrophone(audio: ReturnType<typeof fakeAudio>, { problem }:
     ];
     return { getTracks: () => tracks, getAudioTracks: () => tracks };
   });
-  vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { mediaDevices: { getUserMedia: ask } }));
+  // What the copy can't read from the real navigator is given here, for code that asks which device this is.
+  vi.stubGlobal(
+    'navigator',
+    Object.create(navigator, {
+      mediaDevices: { value: { getUserMedia: ask } },
+      userAgent: { value: navigator.userAgent },
+      maxTouchPoints: { value: 0 },
+    }),
+  );
   vi.stubGlobal(
     'MediaStreamAudioSourceNode',
     class {

@@ -16,7 +16,7 @@ export function ShortcutsBar({ shortcuts, children }: { shortcuts: Shortcut[]; c
   const [on] = useShortcutSetting();
   const [showing, setShowing] = useState(false);
   return (
-    <footer className={styles.bar}>
+    <footer className={styles.bar} data-colours="dark">
       {on && (
         <dl className={styles.shortcuts} aria-label={t('shortcuts.title')}>
           {shortcuts.map(({ keys, does }) => (

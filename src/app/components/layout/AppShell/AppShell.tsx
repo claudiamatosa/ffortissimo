@@ -40,7 +40,7 @@ export function AppShell({ title, songTitle, panel, bar, children, hidesSheetOnP
         {panel}
       </main>
       {bar}
-      <footer className={styles.private}>
+      <footer className={styles.private} data-colours="dark">
         <p>{t('app.private')}</p>
         <Settings />
       </footer>

@@ -18,6 +18,8 @@ const lines = [
   ),
 ];
 const light = Object.entries(semanticLight).map(([name, alias]) => `--${slug(name)}: var(--palette-${alias});`);
+// The values Light replaces, as they are in Dark: for the bars at the top and bottom, which keep them in Light.
+const dark = Object.keys(semanticLight).map((name) => `--${slug(name)}: var(--palette-${semantic[name]});`);
 const block = (selector, rules, indent = '') =>
   `${indent}${selector} {\n${rules.map((l) => `${indent}  ${l}`).join('\n')}\n${indent}}\n`;
 writeFileSync(
@@ -28,5 +30,9 @@ writeFileSync(
     block(':root', lines),
     block(":root[data-theme='light']", light),
     `@media (prefers-color-scheme: light) {\n${block(":root:not([data-theme='dark'])", light, '  ')}}\n`,
+    // The bars at the top and bottom are the same in Light and Dark. A dialog opened from one follows the page again.
+    block("[data-colours='dark']", dark),
+    block(":root[data-theme='light'] [data-colours='page']", light),
+    `@media (prefers-color-scheme: light) {\n${block(":root:not([data-theme='dark']) [data-colours='page']", light, '  ')}}\n`,
   ].join('\n'),
 );

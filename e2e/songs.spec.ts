@@ -535,7 +535,9 @@ test('edits a song in its row, with nothing else moving', async ({ page, isMobil
 });
 
 test('follows the device for colours, until someone chooses, and keeps the choice', async ({ page }) => {
-  const background = () => page.evaluate(() => getComputedStyle(document.querySelector('header')!).backgroundColor);
+  // The colour around the music: the bars at the top and bottom are the same in Light and Dark.
+  const background = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--background-app'));
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   await page.getByRole('heading', { level: 1 }).waitFor();
