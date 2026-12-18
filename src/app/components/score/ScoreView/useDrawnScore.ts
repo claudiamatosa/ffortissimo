@@ -2,7 +2,7 @@ import type { GraphicalNote, OpenSheetMusicDisplay } from 'opensheetmusicdisplay
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WHOLE } from '@/core/score/ticks';
 import type { Violin } from '@/core/score/types';
-import { drawable } from './drawable';
+import { drawable, SPACER } from './drawable';
 
 export interface DrawnItem {
   /** Written position in ticks. */
@@ -31,6 +31,13 @@ export interface DrawnMeasure {
 export interface DrawnScore {
   items: DrawnItem[];
   measures: DrawnMeasure[];
+}
+
+/** The title of a movement, where the library drew it: the top of the words, in pixels from the top left. */
+export interface DrawnHeading {
+  title: string;
+  top: number;
+  left: number;
 }
 
 interface DrawOptions {
@@ -67,6 +74,7 @@ export function useDrawnScore(
 ) {
   const host = useRef<HTMLDivElement>(null);
   const [staves, setStaves] = useState<DrawnScore[]>([EMPTY]);
+  const [headings, setHeadings] = useState<DrawnHeading[]>([]);
   const [width, setWidth] = useState(0);
   const [failure, setFailure] = useState<{ error: unknown }>();
   // Shows the crash page, which starts the app again. A tab left open since an older version needs that.
@@ -93,6 +101,8 @@ export function useDrawnScore(
         drawPartNames: false,
         defaultColorMusic: ink || undefined,
         autoBeam: true,
+        // Each movement starts on a new line, as the score says.
+        newSystemFromXML: true,
         // Inside a line they could be taken for finger numbers.
         drawMeasureNumbersOnlyAtSystemStart: true,
         autoGenerateMultipleRestMeasuresFromRestMeasures: !everyBar,
@@ -110,6 +120,7 @@ export function useDrawnScore(
       target.style.height = '';
       const drawn = readDrawing(osmd);
       setStaves(centred ? centre(drawn, sheet, width) : drawn);
+      setHeadings(readHeadings(musicXml, sheet, target));
     })().catch((error) => {
       if (!stale) setFailure({ error });
     });
@@ -129,7 +140,31 @@ export function useDrawnScore(
     beside,
     /** The measures of both staves together, for what covers them. */
     both,
+    /** The titles of movements, which the page shows as headings in place of the drawn words. */
+    headings,
   };
+}
+
+const UNESCAPED: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" };
+
+/**
+ * Finds the words the library drew for each movement title, which toMusicXml marks with an id, and hides them: the
+ * page puts a heading in their place, which screen readers can find and which looks like the rest of the page.
+ */
+function readHeadings(musicXml: string, sheet: HTMLElement, host: HTMLElement): DrawnHeading[] {
+  const pattern = /<direction[^>]*id="movement-\d+"[^>]*><direction-type><words[^>]*>([^<]*)<\/words>/g;
+  const titles = [...musicXml.matchAll(pattern)].map(([, text]) => text.replace(/&\w+;/g, (e) => UNESCAPED[e] ?? e));
+  const texts = [...sheet.querySelectorAll<SVGElement>('svg text')];
+  for (const text of texts) if (text.textContent?.startsWith(SPACER)) text.style.visibility = 'hidden';
+  const origin = host.getBoundingClientRect();
+  return titles.flatMap((title) => {
+    const i = texts.findIndex((text) => text.textContent === title);
+    if (i < 0) return [];
+    const [text] = texts.splice(i, 1);
+    text.style.visibility = 'hidden';
+    const { top, left } = text.getBoundingClientRect();
+    return [{ title, top: top - origin.top, left: left - origin.left }];
+  });
 }
 
 /** Moves the sheet, and the recorded places with it, so that the space on both sides is the same. */

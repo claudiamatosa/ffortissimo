@@ -2,6 +2,7 @@ import { type MouseEvent, useEffect, useEffectEvent, useMemo, useRef } from 'rea
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
 import { SectionPegs } from '@/app/components/playback/SectionPegs/SectionPegs';
+import { MovementHeading } from '@/app/components/score/MovementHeading/MovementHeading';
 import { PencilLayer } from '@/app/components/score/PencilLayer/PencilLayer';
 import scoreStyles from '@/app/components/score/score.module.css';
 import { ViolinNames } from '@/app/components/score/ViolinNames/ViolinNames';
@@ -14,7 +15,7 @@ import { anchorAt, anchorsOfBoth, isOnOther, measureAt, measureOf } from './geom
 import { highlight, keepInView } from './highlight';
 import styles from './ScoreView.module.css';
 import { useAnchors } from './useAnchors';
-import { useDrawnScore } from './useDrawnScore';
+import { type DrawnHeading, type DrawnMeasure, useDrawnScore } from './useDrawnScore';
 
 interface ScoreViewProps {
   musicXml: string;
@@ -59,7 +60,7 @@ export function ScoreView({
   violins,
 }: ScoreViewProps) {
   const open = violins?.open ?? 1;
-  const { host, drawn, beside, both } = useDrawnScore(musicXml, { zoom, centred, violin: open });
+  const { host, drawn, beside, both, headings } = useDrawnScore(musicXml, { zoom, centred, violin: open });
   const canvas = useRef<HTMLDivElement>(null);
   const anchors = useAnchors(drawn, canvas);
   const besideAnchors = useAnchors(beside, canvas);
@@ -101,7 +102,7 @@ export function ScoreView({
     if (note) onChoose?.(note.start);
   };
 
-  const music = (
+  const canvasDrawn = (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the area around it, which has focus, handles the arrow keys.
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: as above.
     <div
@@ -119,6 +120,20 @@ export function ScoreView({
       {marked && onSection && <SectionPegs {...marked} measures={both} onChange={onSection} />}
     </div>
   );
+  // The headings are outside the picture of the music, so that screen readers find them.
+  const music = (
+    <div className={styles.area}>
+      {canvasDrawn}
+      {headings.map((heading) => (
+        <MovementHeading
+          key={heading.title + heading.top}
+          title={heading.title}
+          className={styles.heading}
+          style={{ top: `${heading.top}px`, left: `${lineStart(drawn.measures, heading)}px` }}
+        />
+      ))}
+    </div>
+  );
   if (!pencil) return music;
   const own = { measures: drawn.measures, anchors };
   const other = { measures: beside.measures, anchors: besideAnchors };
@@ -134,4 +149,12 @@ export function ScoreView({
       {violins && <ViolinNames violins={violins} measures={both} />}
     </div>
   );
+}
+
+/** Where the line under a heading starts, so that the heading lines up with the clef, as printed. */
+function lineStart(measures: DrawnMeasure[], { top: from, left }: DrawnHeading) {
+  const below = measures.filter((m) => m.top > from);
+  if (!below.length) return left;
+  const top = Math.min(...below.map((m) => m.top));
+  return Math.min(...below.filter((m) => m.top === top).map((m) => m.left));
 }

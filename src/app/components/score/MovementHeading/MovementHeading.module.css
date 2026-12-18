@@ -1,0 +1,13 @@
+/* As drawn in Figma: the panel heading size, in the colour of the music. */
+.heading {
+  margin: 0;
+  font: var(--type-heading-panel);
+  color: var(--score-ink);
+}
+
+/* Where the music is drawn smaller, at under 420 pixels, as in useDrawnScore. */
+@media (max-width: 419px) {
+  .heading {
+    font: var(--type-heading-item);
+  }
+}

@@ -29,6 +29,8 @@ export async function scorePdf(musicXml: string, marks: PencilMark[] = []): Prom
     const osmd = new OpenSheetMusicDisplay(sheet, {
       autoResize: false,
       autoBeam: true,
+      // Each movement starts on a new line, under its title, as the score says.
+      newSystemFromXML: true,
       drawMeasureNumbersOnlyAtSystemStart: true,
       backend: 'svg',
       drawPartNames: false,

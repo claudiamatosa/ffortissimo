@@ -145,13 +145,23 @@ function measuresXml(score: Score, { fingers = true, strings = true, letters = f
     .map((notes, i) => {
       const { before, after } = signsXml(score, i, i === bars.length - 1, isTop);
       const meter = i > 0 && score.meters.find((m) => m.measure === i);
-      const time = meter
-        ? `<attributes><time><beats>${meter.beats}</beats><beat-type>${meter.beatType}</beat-type></time></attributes>`
-        : '';
-      return `<measure number="${i + 1}">${before.barline}${i === 0 ? attributes : time}${before.signs}${notes.join('')}${after}</measure>`;
+      const movement = score.movements?.find((m) => m.measure === i);
+      const key = i > 0 && movement?.key ? `<key><fifths>${movement.key.fifths}</fifths></key>` : '';
+      const time = meter ? `<time><beats>${meter.beats}</beats><beat-type>${meter.beatType}</beat-type></time>` : '';
+      const changes = key || time ? `<attributes>${key}${time}</attributes>` : '';
+      return (
+        `<measure number="${i + 1}">${i > 0 && movement ? '<print new-system="yes"/>' : ''}${before.barline}` +
+        `${i === 0 ? attributes : changes}${movement?.title && isTop ? headingXml(movement.title, i) : ''}` +
+        `${before.signs}${notes.join('')}${after}</measure>`
+      );
     })
     .join('');
 }
+
+/** The title of a movement, above its first measure. The id tells it apart from other words. */
+const headingXml = (title: string, measure: number) =>
+  `<direction placement="above" id="movement-${measure}"><direction-type>` +
+  `<words font-size="14" font-weight="bold">${escapeXml(title)}</words></direction-type></direction>`;
 
 /** Slurs and hairpins, by the start of the note each end belongs to. Overlapping ones need different numbers. */
 function linesOf(notes: WrittenNote[]) {

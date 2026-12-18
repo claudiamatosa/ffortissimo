@@ -32,6 +32,49 @@ test('spells each note in the key of its movement', () => {
   expect(doc.querySelector('note accidental')).toBeNull();
 });
 
+describe('movements', () => {
+  const gMajor = { tonic: 7, minor: false, fifths: 1, scale: [7, 9, 11, 0, 2, 4, 6] };
+  const notes = [0, 1, 2, 3].map((bar) => ({ start: bar * 3840, length: 3840, midi: 69 }));
+  const piece = (movements?: Score['movements']) => score(notes, { measures: 4, movements });
+  const bars = (doc: Document) => [...doc.querySelectorAll('part > measure')];
+
+  test('starts each movement after the first on a new line, under its title', () => {
+    const doc = parse(
+      piece([
+        { measure: 0, title: 'I. Allegro' },
+        { measure: 2, title: 'II. Andante' },
+      ]),
+    );
+    expect(bars(doc).map((bar) => Boolean(bar.querySelector('print[new-system="yes"]')))).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ]);
+    expect(bars(doc).map((bar) => bar.querySelector('direction[id^="movement-"] words')?.textContent ?? null)).toEqual([
+      'I. Allegro',
+      null,
+      'II. Andante',
+      null,
+    ]);
+  });
+
+  test('writes the key where a movement changes it', () => {
+    const doc = parse(piece([{ measure: 0 }, { measure: 2, key: gMajor }]));
+    expect(bars(doc).map((bar) => bar.querySelector('attributes > key > fifths')?.textContent ?? null)).toEqual([
+      '0',
+      null,
+      '1',
+      null,
+    ]);
+  });
+
+  test('writes a piece without movements as before', () => {
+    expect(toMusicXml(piece([]), 'Song', 'Violin')).toBe(toMusicXml(piece(), 'Song', 'Violin'));
+    expect(toMusicXml(piece(), 'Song', 'Violin')).not.toContain('<print');
+  });
+});
+
 test('fills every bar exactly', () => {
   const doc = parse(
     score(

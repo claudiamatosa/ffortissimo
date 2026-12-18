@@ -42,6 +42,13 @@ vi.mock('opensheetmusicdisplay', () => ({
         return { sourceNote, getSVGGElement: () => element };
       };
       const notes = [note(0, 1 / 4), note(1 / 4, 1 / 4, true), note(1 / 2, 1 / 8, false, true), note(1 / 2, 1 / 2)];
+      // Words above the music, drawn as text where the library puts them.
+      for (const [i, words] of [...this.xml.matchAll(/<words[^>]*>([^<]*)<\/words>/g)].entries()) {
+        const text = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'text'));
+        text.textContent = words[1];
+        text.getBoundingClientRect = () =>
+          ({ top: 200 * i + 60, bottom: 200 * i + 80, left: 50, width: 80 }) as DOMRect;
+      }
       this.GraphicSheet.MeasureList = [
         [
           {
@@ -182,4 +189,19 @@ test('centres music that does not fill the width', async () => {
   // The measure is 360 pixels wide, at nine tenths of full size.
   const sheet = screen.getByTestId('score-view').firstElementChild as HTMLElement;
   expect(sheet.style.transform).toBe('translateX(320px)');
+});
+
+test('puts the title of each movement over its first line, as a heading, in place of the drawn words', async () => {
+  const words = (measure: number, title: string) =>
+    `<direction placement="above" id="movement-${measure}"><direction-type><words>${title}</words></direction-type></direction>`;
+  const xml = `<score-partwise><part><measure>${words(0, 'I. Allegro')}</measure><measure>${words(4, 'II. Andante')}</measure><measure><direction><direction-type><words>dolce</words></direction-type></direction></measure></part></score-partwise>`;
+  const { container } = render(<ScoreView musicXml={xml} label="Full score" />);
+  await resize(800);
+  const headings = screen.getAllByRole('heading', { level: 3 });
+  expect(headings.map((h) => h.textContent)).toEqual(['I. Allegro', 'II. Andante']);
+  // Each title has spacer words under it, drawn before it: the second title is the fourth words drawn.
+  expect(headings[1].style.top).toBe('660px');
+  // The drawn words of the headings, and the spacers under them, are hidden. Other words stay.
+  const hidden = [...container.querySelectorAll('svg text')].map((t) => (t as SVGElement).style.visibility);
+  expect(hidden).toEqual(['hidden', 'hidden', 'hidden', 'hidden', '']);
 });
