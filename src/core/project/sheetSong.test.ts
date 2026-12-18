@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { SAMPLE_RATE } from '@/core/audio/types';
 import { totalLength } from '@/core/score/bars';
@@ -112,4 +113,13 @@ test('keeps a change of speed along the way in the beats of the song', async () 
   const song = sheetSong(music, { title: 'x', fileName: 'x.musicxml' });
   expect(song.grid.beats.slice(0, 7)).toEqual([0, 0.5, 1, 1.5, 2, 3, 4]);
   expect(song.duration).toBeGreaterThan(10);
+});
+
+test('keeps the movements of a piece, which pass the same checks as a saved song', () => {
+  const file = new Uint8Array(readFileSync('e2e/fixtures/movements.musicxml')).buffer;
+  const song = sheetSong(readMusicXml(file, 'movements.musicxml'), {
+    title: 'Sonatina',
+    fileName: 'movements.musicxml',
+  });
+  expect(song.sheet!.movements!.map(({ title }) => title)).toEqual(['I. Allegro', 'II. Andante']);
 });

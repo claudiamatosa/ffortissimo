@@ -2,7 +2,9 @@ import { strFromU8, unzipSync } from 'fflate';
 import { MAX_SECONDS } from '@/core/audio/decode';
 import { EngineError } from '@/core/engine/types';
 import { barFinder, totalLength } from './bars';
+import { findMovements, isHeading, type MovementClues } from './findMovements';
 import { endOf } from './items';
+import { keyWith } from './keys';
 import { STRINGS } from './strings';
 import { TICKS_PER_QUARTER, WHOLE } from './ticks';
 import type {
@@ -174,8 +176,12 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
     document.querySelector('movement-title')?.textContent?.trim() ||
     undefined;
   const composer = document.querySelector('identification > creator[type=composer]')?.textContent?.trim() || undefined;
+  const movements = findMovements(readClues(violinPart.element, title));
+  const named = document.querySelector('movement-title')?.textContent?.trim();
+  // A movement title names the first movement, when the work has a title of its own and there are others.
+  if (movements.length && !movements[0].title && named && named !== title) movements[0].title = named;
   return {
-    score: violin.score,
+    score: { ...violin.score, ...(movements.length && { movements }) },
     piano,
     title,
     ...(composer && { composer }),
@@ -184,6 +190,66 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
 }
 
 const numberIn = (element: Element | null) => Math.round(Number(element?.textContent) || 0);
+
+/** The size of the words in most music, in points, for telling a heading from a direction. */
+const WORDS_SIZE = 10;
+
+/**
+ * What a part shows about where movements start: lines of music, the bar lines before them, changes of key, time and
+ * tempo, bar numbers that start again, and words above the first bar of a line. A file without lines of music has one
+ * after every final or double bar line and at every heading, as printed music would.
+ */
+export function readClues(part: Element, title?: string): MovementClues {
+  const measures = [...part.querySelectorAll(':scope > measure')];
+  const clues: MovementClues = {
+    measures: measures.length,
+    lineStarts: [],
+    endings: {},
+    keyChanges: [],
+    timeChanges: [],
+    tempoChanges: [],
+    numberRestarts: [],
+    ...(title && { title }),
+  };
+  const headings = new Map<number, { heading: string; headingSize?: number }>();
+  const printed = new Set<number>([0]);
+  let minor = false;
+  measures.forEach((measure, i) => {
+    if (measure.querySelector('print[new-system="yes"], print[new-page="yes"]')) printed.add(i);
+    const style = measure.querySelector('barline[location="right"] > bar-style')?.textContent;
+    if (style === 'light-heavy') clues.endings[i] = 'final';
+    else if (style === 'light-light' || style === 'heavy-heavy') clues.endings[i] = 'double';
+    const key = measure.querySelector('attributes > key');
+    if (key) {
+      minor = key.querySelector('mode')?.textContent === 'minor' || (key.querySelector('mode') ? false : minor);
+      const fifths = Math.max(-7, Math.min(7, numberIn(key.querySelector('fifths'))));
+      clues.keyChanges.push({ measure: i, key: keyWith(fifths, minor) });
+    }
+    if (i > 0 && measure.querySelector('attributes > time')) clues.timeChanges.push(i);
+    if (i > 0 && measure.querySelector('sound[tempo]')) clues.tempoChanges.push(i);
+    if (i > 0 && measure.getAttribute('number') === '1') clues.numberRestarts.push(i);
+    const words = [...measure.querySelectorAll('direction words, direction rehearsal')].find((w) =>
+      isHeading(w.textContent ?? ''),
+    );
+    if (words) {
+      const size = Number(words.getAttribute('font-size'));
+      headings.set(i, {
+        heading: (words.textContent ?? '').trim(),
+        ...(size > 0 && { headingSize: size / WORDS_SIZE }),
+      });
+    }
+  });
+  const starts = new Set(printed);
+  if (printed.size === 1) {
+    for (const at of Object.keys(clues.endings)) starts.add(Number(at) + 1);
+    for (const at of [...clues.numberRestarts, ...headings.keys()]) starts.add(at);
+  }
+  clues.lineStarts = [...starts]
+    .filter((at) => at < measures.length)
+    .sort((a, b) => a - b)
+    .map((measure) => ({ measure, ...headings.get(measure) }));
+  return clues;
+}
 const tonicOf = (fifths: number) => (((fifths * 7) % 12) + 12) % 12;
 
 interface KeyAt {
@@ -312,7 +378,7 @@ function readPart(part: Element) {
           }
           const key = child.querySelector('key');
           if (key) keys.push({ at: barStart, fifths: numberIn(key.querySelector('fifths')) });
-          // The first key is the key of the score: a later change would be shown from the start.
+          // The first key is the key of the score. Later ones belong to movements, which readClues finds.
           if (key && !keySeen) {
             keySeen = true;
             fifths = Math.max(-7, Math.min(7, Math.round(Number(key.querySelector('fifths')?.textContent) || 0)));

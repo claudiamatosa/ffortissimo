@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { zipSync } from 'fflate';
 import { describe, expect, test } from 'vitest';
 import { EngineError } from '@/core/engine/types';
@@ -711,5 +712,49 @@ describe('marks', () => {
       { diminuendo: notes[3].start },
       undefined,
     ]);
+  });
+});
+
+describe('movements', () => {
+  const movements = (text: string) => readMusicXml(bytes(text), 'piece.musicxml').score.movements;
+  const words = (text: string, size = 14) =>
+    `<direction placement="above"><direction-type><words font-size="${size}">${text}</words></direction-type></direction>`;
+  const bar = note('A4', 4);
+  const final = '<barline location="right"><bar-style>light-heavy</bar-style></barline>';
+  const double = '<barline location="right"><bar-style>light-light</bar-style></barline>';
+  const key = (fifths: number) => `<attributes><key><fifths>${fifths}</fifths></key></attributes>`;
+  const piece = (measures: string[], title = 'Sonatina') => musicXml({ title, parts: [{ name: 'Violin', measures }] });
+
+  test('reads headings in words and a new key at the start of the second movement', () => {
+    const found = readMusicXml(new Uint8Array(readFileSync('e2e/fixtures/movements.musicxml')).buffer, 'm.musicxml');
+    expect(found.score.movements).toEqual([
+      { measure: 0, title: 'I. Allegro' },
+      { measure: 4, title: 'II. Andante', key: expect.objectContaining({ fifths: 1, minor: false }) },
+    ]);
+    expect(found.score.key.fifths).toBe(-1);
+  });
+
+  test('finds movements from final bars and new keys, without names', () => {
+    const found = movements(piece([bar, bar + final, key(2) + bar, bar + final, key(-1) + bar, bar]));
+    expect(found?.map(({ measure, title, key }) => [measure, title, key?.fifths])).toEqual([
+      [0, undefined, undefined],
+      [2, undefined, 2],
+      [4, undefined, -1],
+    ]);
+  });
+
+  test('finds none in a piece with a double bar and a key change', () => {
+    expect(movements(piece([bar, bar + double, key(-1) + bar, bar]))).toBeUndefined();
+  });
+
+  test('names the first movement from the movement title only when there is a second', () => {
+    const titled = (measures: string[]) =>
+      piece(measures).replace('<part-list>', '<movement-title>Allegro</movement-title><part-list>');
+    expect(movements(titled([bar, bar + final, words('Adagio') + bar, bar]))?.[0].title).toBe('Allegro');
+    expect(movements(titled([bar, bar]))).toBeUndefined();
+  });
+
+  test('takes a heading in small words for a direction, not a movement', () => {
+    expect(movements(piece([bar, bar, words('Allegro', 9) + bar, bar]))).toBeUndefined();
   });
 });
