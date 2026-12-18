@@ -83,3 +83,18 @@ test('leaves room for every note, also where a short one comes before a long one
   expect(second).toBeGreaterThan(CLEAR);
   expect(first).toBeGreaterThan(second);
 });
+
+test('joins quavers and semiquavers within a beat, and gives semiquavers a second flag', () => {
+  const quarter = 960;
+  const notes = [0, 0.5, 1, 1.25, 1.5, 1.75].map((beat, i) => ({
+    ...score.notes[0],
+    start: beat * quarter,
+    length: (i < 2 ? 0.5 : 0.25) * quarter,
+  }));
+  const [line] = layOut({ ...score, notes, measures: 1 }, 1);
+  expect(line.beams).toEqual([
+    [0, 1],
+    [2, 5],
+  ]);
+  expect(line.notes.map(({ extraFlags }) => extraFlags ?? 0)).toEqual([0, 0, 1, 1, 1, 1]);
+});

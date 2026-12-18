@@ -1,3 +1,4 @@
+import { beamsOf, beatOf, type Timing } from '@/app/components/score/ScoreExcerpt/beams';
 import type { DrawnLine } from '@/app/components/score/ScoreExcerpt/layOut';
 import { startOf, WIDTH } from '@/app/components/score/ScoreExcerpt/staff';
 
@@ -66,11 +67,12 @@ const BAR_START = 0.4;
 type Note = Omit<DrawnLine['notes'][number], 'x'>;
 
 /** The notes of each bar, and the slurs, from one note to another, counted through the whole tune. */
-function readBars(written: string, beats: number) {
+function readBars(written: string, beats: number, beatLength: number) {
   const slurs: [number, number][] = [];
+  const timings: Timing[] = [];
   let count = 0;
   let from: number | undefined;
-  const bars = written.split('|').map((text) => {
+  const bars = written.split('|').map((text, index) => {
     const bar = text.trim().split(/\s+/);
     let beat = 0;
     const notes = bar.map((note): Note => {
@@ -84,6 +86,7 @@ function readBars(written: string, beats: number) {
         from = undefined;
       }
       count += 1;
+      timings.push({ bar: index, at: beat, end: beat + length.beats, beat: beatLength });
       beat += length.beats;
       const { hollow, stem, flags, dotted } = length;
       return {
@@ -99,7 +102,7 @@ function readBars(written: string, beats: number) {
     if (beat !== beats) throw new Error(`A bar of ${beat} beats: ${bar.join(' ')}`);
     return notes;
   });
-  return { bars, slurs };
+  return { bars, slurs, timings };
 }
 
 /**
@@ -110,11 +113,18 @@ function readBars(written: string, beats: number) {
  * start of Frère Jacques. `beats` is how many crotchets a bar holds: 4 in 4/4, 3 in 3/4 and in 6/8, 2 in 2/4.
  *
  * Every note is the same distance from the next, so lines are never stretched: each line holds as many notes as fit,
- * and a bar that doesn't fit carries on at the start of the next. `starts` says where the notes begin on the first line and on the others, after the clef, the key
- * and the time signature, and `width` how wide a line is. A slur that would cross from one line to the next is left out.
+ * and a bar that doesn't fit carries on at the start of the next. `starts` says where the notes begin on the first line
+ * and on the others, after the clef, the key and the time signature, `width` how wide a line is, and `beat` how long a
+ * beat is in crotchets, for joining quavers and shorter notes with beams. A slur that would cross from one line to the next is left out.
  */
-export function readTune(written: string, beats = 4, starts: [number, number] = [30, 30], width = WIDTH): TuneLine[] {
-  const { bars, slurs } = readBars(written, beats);
+export function readTune(
+  written: string,
+  beats = 4,
+  starts: [number, number] = [30, 30],
+  width = WIDTH,
+  beat = 1,
+): TuneLine[] {
+  const { bars, slurs, timings } = readBars(written, beats, beat);
   const lines: { notes: DrawnLine['notes']; bars: number[]; room: number; at: number }[] = [];
   const newLine = () => {
     const line = {
@@ -143,7 +153,12 @@ export function readTune(written: string, beats = 4, starts: [number, number] = 
   return lines.map(({ notes, bars: ends }) => {
     const last = first + notes.length - 1;
     const own = slurs.filter(([from, to]) => from >= first && to <= last);
-    const drawn = { notes, bars: ends, slurs: own.map(([from, to]): [number, number] => [from - first, to - first]) };
+    const drawn = {
+      notes,
+      bars: ends,
+      beams: beamsOf(notes, timings.slice(first, last + 1)),
+      slurs: own.map(([from, to]): [number, number] => [from - first, to - first]),
+    };
     first = last + 1;
     return drawn;
   });
@@ -159,31 +174,55 @@ interface Written {
 }
 
 /**
- * Music that is in the public domain, from first tunes to concertos and sonatas: four bars of each, with the time
- * signature as a score would have it. About three in ten are for beginners, three in ten intermediate and the rest
+ * Music that is in the public domain, from first tunes to concertos and sonatas: the start of each, or a
+ * passage, with the time signature as a score would have it. About three in ten are for beginners, three in ten intermediate and the rest
  * advanced. Five of them are on the sheets under the bar of the first page, without their names, so that more music
  * shows. The names are here to tell them apart. The bars from sonatas and concertos are copied from the Mutopia
  * editions; the scales and arpeggios are exercises.
  */
 const WRITTEN: Record<string, Written> = {
-  'Mary Had a Little Lamb': { level: 'beginner', bars: 'E D C D | E E E- | D D D- | E G G-' },
-  'Frère Jacques': { level: 'beginner', bars: 'C D E C | C D E C | E F G- | E F G-' },
-  'Twinkle, Twinkle, Little Star': { level: 'beginner', bars: 'C C G G | A A G- | F F E E | D D C-' },
-  'Hot Cross Buns': { level: 'beginner', bars: 'E D C- | E D C- | C C D D | E D C-' },
-  'Lightly Row': { level: 'beginner', bars: 'G E E- | F D D- | C D E F | G G G-' },
-  'Ode to Joy': { level: 'beginner', bars: 'E E F G | G F E D | C C D E | E D D-' },
+  'Mary Had a Little Lamb': {
+    level: 'beginner',
+    bars: 'E D C D | E E E- | D D D- | E G G- | E D C D | E E E E | D D E D | C--',
+  },
+  'Frère Jacques': {
+    level: 'beginner',
+    bars: 'C D E C | C D E C | E F G- | E F G- | G/ A/ G/ F/ E C | G/ A/ G/ F/ E C | C G3 C- | C G3 C-',
+  },
+  'Twinkle, Twinkle, Little Star': {
+    level: 'beginner',
+    bars: 'C C G G | A A G- | F F E E | D D C- | G G F F | E E D- | G G F F | E E D-',
+  },
+  'Hot Cross Buns': { level: 'beginner', bars: 'E D C- | E D C- | C/ C/ C/ C/ D/ D/ D/ D/ | E D C-' },
+  'Lightly Row': {
+    level: 'beginner',
+    bars: 'G E E- | F D D- | C D E F | G G G- | G E E- | F D D- | C E G G | C--',
+  },
+  'Ode to Joy': {
+    level: 'beginner',
+    bars: 'E E F G | G F E D | C C D E | E. D/ D- | E E F G | G F E D | C C D E | D. C/ C-',
+  },
   'London Bridge': { level: 'beginner', bars: 'G A G F | E F G- | D E F- | E F G-' },
   'Au clair de la lune': { level: 'beginner', bars: 'C C C D | E- D- | C E D D | C- C-' },
-  'Old MacDonald': { level: 'beginner', bars: 'G G G D | E E D- | B B A A | G- G-' },
+  'Old MacDonald': {
+    level: 'beginner',
+    bars: 'G G G D | E E D- | B B A A | G-. D | G G G D | E E D- | B B A A | G--',
+  },
   'Surprise Symphony': { level: 'beginner', bars: 'C C E E | G G E- | F F D D | B3 B3 G3-' },
 
   'Minuet in G': {
     level: 'intermediate',
-    bars: 'd (G/ A/ B/ c/) | d G G | e (c/ d/ e/ f/) | g G G',
+    bars:
+      'd (G/ A/ B/ c/) | d G G | e (c/ d/ e/ f/) | g G G | ' +
+      'c (d/ c/ B/ A/) | B (c/ B/ A/ G/) | F (G/ A/ B/ G/) | A-.',
     fifths: 1,
     time: [3, 4],
   },
-  'Canon in D': { level: 'intermediate', bars: 'f- e- | d- c- | B- A- | B- c-', fifths: 2 },
+  'Canon in D': {
+    level: 'intermediate',
+    bars: 'f- e- | d- c- | B- A- | B- c- | f/ e/ d/ c/ B/ A/ B/ c/ | d/ c/ B/ A/ G/ F/ G/ E/',
+    fifths: 2,
+  },
   'Amazing Grace': { level: 'intermediate', bars: 'G- (B/ G/) | B- A | G- E | D- D', fifths: 1, time: [3, 4] },
   'Spring, from The Four Seasons': {
     level: 'intermediate',
@@ -307,15 +346,16 @@ const WRITTEN: Record<string, Written> = {
   },
 };
 
+/** Lines a sheet shows: a tune with fewer bars than fill them is played again, as with a repeat. */
+const SHOWN = 2;
+
 export const TUNES = Object.entries(WRITTEN).map(
   ([name, { level, bars, fifths = 0, time = [4, 4] as [number, number] }]) => {
     const beats = (time[0] * 4) / time[1];
-    return {
-      name,
-      level,
-      fifths,
-      time,
-      lines: readTune(bars, beats, [startOf(fifths, true), startOf(fifths)], SHEET_WIDTH),
-    };
+    const read = (written: string) =>
+      readTune(written, beats, [startOf(fifths, true), startOf(fifths)], SHEET_WIDTH, beatOf(...time));
+    let written = bars;
+    while (read(written).length <= SHOWN) written = `${written} | ${bars}`;
+    return { name, level, fifths, time, lines: read(written).slice(0, SHOWN) };
   },
 );

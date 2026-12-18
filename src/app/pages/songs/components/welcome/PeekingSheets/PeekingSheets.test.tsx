@@ -8,7 +8,7 @@ const steady = (...values: number[]) => {
   return () => values[i++ % values.length];
 };
 
-test('shows the start of five beginner tunes, hidden from screen readers', () => {
+test('shows the start of five tunes, hidden from screen readers', () => {
   const { container } = render(<PeekingSheets random={steady(0)} />);
   const sheets = container.firstElementChild!;
   expect(sheets).toHaveAttribute('aria-hidden', 'true');

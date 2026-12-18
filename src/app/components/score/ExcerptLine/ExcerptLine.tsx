@@ -1,5 +1,6 @@
 import { ExcerptNote } from '@/app/components/score/ExcerptNote/ExcerptNote';
 import { ExcerptSign } from '@/app/components/score/ExcerptSign/ExcerptSign';
+import { beamShapes } from '@/app/components/score/ScoreExcerpt/beams';
 import type { DrawnLine } from '@/app/components/score/ScoreExcerpt/layOut';
 import { SIGN_WIDTH, startOf, TIME_WIDTH, WIDTH, yOf } from '@/app/components/score/ScoreExcerpt/staff';
 import styles from './ExcerptLine.module.css';
@@ -28,6 +29,11 @@ export function ExcerptLine({ line, fifths, top, width = WIDTH, time }: ExcerptL
   const xOf = (x: number) => start + x * (width - start);
   const staff = STAFF.map((step) => `M0 ${yOf(step)}h${width}`);
   const bars = line.bars.map((x) => `M${Math.min(width - 0.5, xOf(x))} ${yOf(8)}V${yOf(0)}`);
+  const beams = line.beams ?? [];
+  const joined = new Set(
+    beams.flatMap(([first, last]) => Array.from({ length: last - first + 1 }, (_, i) => first + i)),
+  );
+  const { stems, beams: shapes } = beamShapes(line.notes, beams, xOf);
   return (
     <g transform={`translate(0 ${top})`}>
       <path d={[...staff, ...bars].join('')} className={styles.staff} />
@@ -45,9 +51,12 @@ export function ExcerptLine({ line, fifths, top, width = WIDTH, time }: ExcerptL
           </text>
         </>
       )}
-      {line.notes.map((note) => (
-        <ExcerptNote key={note.x} note={note} x={xOf(note.x)} />
+      {line.notes.map((note, i) => (
+        // Notes joined by a beam have their stems drawn with it, so their own stems and flags are left out.
+        <ExcerptNote key={note.x} note={joined.has(i) ? { ...note, stem: false, flag: false } : note} x={xOf(note.x)} />
       ))}
+      {stems && <path d={stems} className={styles.stem} />}
+      {shapes && <path d={shapes} className={styles.beam} />}
     </g>
   );
 }

@@ -79,11 +79,27 @@ test('keeps the notes of every tune the same distance apart', () => {
   for (const gap of gaps) expect(gap).toBeCloseTo(gaps[0]);
 });
 
-test('has four bars of every tune, in 4/4, 3/4, 2/4 or 6/8', () => {
-  for (const { lines, time } of TUNES) {
-    expect(lines.flatMap(({ bars }) => bars)).toHaveLength(4);
+test('fills two lines of every sheet, in 4/4, 3/4, 2/4 or 6/8', () => {
+  for (const { name, lines, time } of TUNES) {
+    expect(lines, name).toHaveLength(2);
+    // The last note is less than a gap from the end of the line.
+    expect(lines[1].notes.at(-1)?.x, name).toBeGreaterThan(0.85);
     expect(['4/4', '3/4', '2/4', '6/8']).toContain(time.join('/'));
   }
+});
+
+test('joins quavers and shorter notes in the same beat with beams, but not across beats or bar lines', () => {
+  const [line] = readTune('C/ D/ E/ F/ G// A// B// c// d', 4);
+  expect(line.beams).toEqual([
+    [0, 1],
+    [2, 3],
+    [4, 7],
+  ]);
+  const [compound] = readTune('C/ D/ E/ F/ G/ A/', 3, [30, 30], 360, 1.5);
+  expect(compound.beams).toEqual([
+    [0, 2],
+    [3, 5],
+  ]);
 });
 
 test('has about three tunes in ten for beginners, three in ten intermediate and the rest advanced', () => {
