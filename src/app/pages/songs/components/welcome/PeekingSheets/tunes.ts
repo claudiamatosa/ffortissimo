@@ -53,12 +53,15 @@ export interface TuneLine extends DrawnLine {
 }
 
 /**
- * Between one note and the next, whatever their lengths, in the units of the picture of a line. A tune with a bar too
- * full for one line has its notes closer, all by the same amount.
+ * Between one note and the next, whatever their lengths, in the units of the picture of a line, as near as can be. Each
+ * tune has its own gap, the one nearest this that fills the first line to the end, since that line is the one that
+ * shows.
  */
 const GAP = 37;
 /** After each bar line, before the first note, as a share of that gap. */
 const BAR_START = 0.4;
+/** How far a sum may be out from rounding, and still count as fitting exactly. */
+const EVEN = 1e-9;
 
 type Note = Omit<DrawnLine['notes'][number], 'x'>;
 
@@ -113,14 +116,24 @@ function readBars(written: string, beats: number) {
 export function readTune(written: string, beats = 4, starts: [number, number] = [30, 30]): TuneLine[] {
   const { bars, slurs } = readBars(written, beats);
   const roomOf = (bar: Note[]) => BAR_START + bar.length;
-  const fullest = Math.max(...bars.map(roomOf));
-  const gap = Math.min(GAP, (WIDTH - Math.max(...starts)) / fullest);
+  // The widest gap at which every bar fits on a line of its own.
+  const widest = (WIDTH - Math.max(...starts)) / Math.max(...bars.map(roomOf));
+  // The gaps that end the first line on a bar line, with one bar on it, two, and so on.
+  const filling: number[] = [];
+  let filled = 0;
+  for (const bar of bars) {
+    filled += roomOf(bar);
+    const gap = (WIDTH - starts[0]) / filled;
+    if (gap <= widest * (1 + EVEN)) filling.push(gap);
+  }
+  const nearest = (a: number, b: number) => (Math.abs(Math.log(a / GAP)) <= Math.abs(Math.log(b / GAP)) ? a : b);
+  const gap = filling.length > 0 ? filling.reduce(nearest) : Math.min(GAP, widest);
   const roomOn = (line: number) => (WIDTH - starts[line ? 1 : 0]) / gap;
   const lines: Note[][][] = [];
   for (const bar of bars) {
     const line = lines.at(-1);
     const used = line?.reduce((sum, each) => sum + roomOf(each), 0) ?? 0;
-    if (line && used + roomOf(bar) <= roomOn(lines.length - 1)) line.push(bar);
+    if (line && used + roomOf(bar) <= roomOn(lines.length - 1) * (1 + EVEN)) line.push(bar);
     else lines.push([bar]);
   }
   let first = 0;
