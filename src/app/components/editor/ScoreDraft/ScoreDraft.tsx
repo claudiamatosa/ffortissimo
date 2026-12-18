@@ -6,6 +6,7 @@ import { type Anchor, heightOf, xOf } from '@/app/components/score/ScoreView/geo
 import type { DrawnMeasure } from '@/app/components/score/ScoreView/useDrawnScore';
 import scoreStyles from '@/app/components/score/score.module.css';
 import { useOpenProject } from '@/core/project/projectStore';
+import { keyAtTick } from '@/core/score/movements';
 import { SIXTEENTH } from '@/core/score/ticks';
 import { MIDDLE_LINE } from '@/core/score/write';
 import shared from '@/design-system/shared.module.css';
@@ -25,12 +26,12 @@ interface ScoreDraftProps {
 export function ScoreDraft({ draft, measures, anchors }: ScoreDraftProps) {
   const t = useT();
   const text = useItemText();
-  const { fifths } = useOpenProject().score.key;
+  const { score } = useOpenProject();
   const measure = measures.find((m) => m.start <= draft.start && draft.start < m.end);
   if (!measure) return null;
 
   const isRest = draft.kind === 'rest';
-  const { midi, alter } = draftPitch(draft, fifths);
+  const { midi, alter } = draftPitch(draft, keyAtTick(score, draft.start).fifths);
   const left = xOf(measure, anchors, draft.start);
   const top = heightOf(measure, isRest ? MIDDLE_LINE : draft.place);
   return (

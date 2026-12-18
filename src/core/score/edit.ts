@@ -1,5 +1,6 @@
 import { barLength, barStart, measureAt, meterAt, totalLength } from './bars';
 import { EDIT_VALUES, endOf, isNote } from './items';
+import { keyAtTick } from './movements';
 import { canFinger, canPlayOn } from './strings';
 import type {
   Alter,
@@ -235,7 +236,8 @@ export function toggleMark(score: Score, item: ScoreItem, mark: Mark): Edit {
 /** Without a finger, it is worked out again. A string that the finger can't play the note on goes. */
 export function setFinger(score: Score, note: WrittenNote, finger: Finger | undefined) {
   const { string } = note;
-  const keeps = string && (finger === undefined || canFinger(string, note, score.key.fifths, finger));
+  const keeps =
+    string && (finger === undefined || canFinger(string, note, keyAtTick(score, note.start).fifths, finger));
   return change(score, note, { finger, string: keeps ? string : undefined });
 }
 

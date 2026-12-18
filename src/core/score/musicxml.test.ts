@@ -16,6 +16,22 @@ const parse = (s: Score, title = 'Song') => new DOMParser().parseFromString(toMu
 const durations = (bar: Element) =>
   [...bar.querySelectorAll('duration')].reduce((sum, d) => sum + Number(d.textContent), 0);
 
+test('spells each note in the key of its movement', () => {
+  const gMajor = { tonic: 7, minor: false, fifths: 1, scale: [7, 9, 11, 0, 2, 4, 6] };
+  const gMinor = { tonic: 7, minor: true, fifths: -2, scale: [7, 9, 10, 0, 2, 3, 5] };
+  const doc = parse(
+    score([{ start: 3840, length: 3840, midi: 70 }], {
+      key: gMajor,
+      measures: 2,
+      movements: [{ measure: 0 }, { measure: 1, key: gMinor }],
+    }),
+  );
+  const pitch = doc.querySelector('note pitch')!;
+  expect(pitch.querySelector('step')!.textContent).toBe('B');
+  expect(pitch.querySelector('alter')!.textContent).toBe('-1');
+  expect(doc.querySelector('note accidental')).toBeNull();
+});
+
 test('fills every bar exactly', () => {
   const doc = parse(
     score(

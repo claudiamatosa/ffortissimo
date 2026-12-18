@@ -31,6 +31,7 @@ import { useOpenProject } from '@/core/project/projectStore';
 import type { VoicePoint } from '@/core/recording/voice';
 import { beatAt } from '@/core/score/bars';
 import { endOf } from '@/core/score/items';
+import { keyAtTick } from '@/core/score/movements';
 import type { Section } from '@/core/score/section';
 import { shiftPitch, staffPlace } from '@/core/score/spelling';
 import { STRINGS } from '@/core/score/strings';
@@ -305,7 +306,7 @@ export function EditableScore({
   const isBelow = (from: number, to: number) =>
     score.notes
       .filter((n) => n.start >= from && n.start <= to)
-      .every((n) => staffPlace(n.midi, score.key.fifths, n.alter) < MIDDLE_LINE);
+      .every((n) => staffPlace(n.midi, keyAtTick(score, n.start).fifths, n.alter) < MIDDLE_LINE);
 
   const spanHeight = (span: Span, { top, bottom }: { top: number; bottom: number }) =>
     span === 'slur' && !isBelow(note!.start, note!.spans![span]!) ? top - 8 : bottom + 10;
@@ -324,7 +325,8 @@ export function EditableScore({
   const other = { measures: beside.measures, anchors: besideAnchors };
   const selected = anchors.find((a) => a.start === selectedStart);
   const spans = Object.entries(note?.spans ?? {}) as [Span, number][];
-  const dragged = note && drag && (drag.steps ? shiftPitch(note, drag.steps, score.key.fifths) : note);
+  const dragged =
+    note && drag && (drag.steps ? shiftPitch(note, drag.steps, keyAtTick(score, note.start).fifths) : note);
 
   return (
     <div className={cx(styles.paper, score.other && scoreStyles.duet)}>

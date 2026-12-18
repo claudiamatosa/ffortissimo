@@ -2,6 +2,7 @@ import { useItemText } from '@/app/components/editor/useItemText';
 import type { ScoreEditor } from '@/app/components/editor/useScoreEditor';
 import { Fingerboard } from '@/app/components/score/Fingerboard/Fingerboard';
 import { useOpenProject } from '@/core/project/projectStore';
+import { keyAtTick } from '@/core/score/movements';
 import { type Place, placesFor } from '@/core/score/strings';
 import type { WrittenNote } from '@/core/score/types';
 import { Choice } from '@/design-system/components/forms/Choice/Choice';
@@ -21,7 +22,9 @@ export function StringChoice({ editor, note, played }: StringChoiceProps) {
   const t = useT();
   const { letter } = useItemText();
   const { score } = useOpenProject();
-  const places = placesFor(note, score.key.fifths).map((place) => (place.string === played.string ? played : place));
+  const places = placesFor(note, keyAtTick(score, note.start).fifths).map((place) =>
+    place.string === played.string ? played : place,
+  );
   const how = ({ finger, position }: Place) => {
     if (finger === 0) return t('string.open');
     return t(position > 1 ? 'string.high' : 'string.finger', { finger });

@@ -1,5 +1,6 @@
 import { measureAt } from './bars';
 import { endOf, isNote, itemsOf, split, VALUES } from './items';
+import { keyAtTick } from './movements';
 import { spell } from './spelling';
 import { fingerings, type Place, STRINGS, usualString } from './strings';
 import { TICKS_PER_QUARTER } from './ticks';
@@ -104,7 +105,8 @@ function measuresXml(score: Score, { fingers = true, strings = true, letters = f
       const isFirst = i === 0;
       const isLast = i === pieces.length - 1;
       const bar = bars[measureAt(score, piece.start)];
-      if (isFirst && note) bar.push(directionsBefore(note), line?.before ?? '', gracesXml(note, score.key.fifths));
+      if (isFirst && note)
+        bar.push(directionsBefore(note), line?.before ?? '', gracesXml(note, keyAtTick(score, item.start).fifths));
       const ties = [(!isFirst || tiedFrom) && 'stop', (!isLast || note?.tied) && 'start'].filter(Boolean) as string[];
       const notations =
         (note ? ties.map((type) => `<tied type="${type}"/>`).join('') : '') +
@@ -122,7 +124,9 @@ function measuresXml(score: Score, { fingers = true, strings = true, letters = f
               ...(strings && place ? [[VERSES.string, place.string]] : []),
             ]
           : [];
-      bar.push(noteXml(piece.length, note, note ? ties : [], notations, score.key.fifths, tuplet, below));
+      bar.push(
+        noteXml(piece.length, note, note ? ties : [], notations, keyAtTick(score, item.start).fifths, tuplet, below),
+      );
       if (isLast && line) bar.push(line.after);
     });
     tiedFrom = Boolean(note?.tied);

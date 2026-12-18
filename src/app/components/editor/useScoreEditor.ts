@@ -32,6 +32,7 @@ import {
   tupletAt,
 } from '@/core/score/edit';
 import { endOf, isNote, itemAt, itemsOf } from '@/core/score/items';
+import { keyAtTick } from '@/core/score/movements';
 import { leavesRecording } from '@/core/score/performance';
 import { isPlayable, pitchAt, shiftPitch, spell, staffPlace } from '@/core/score/spelling';
 import { canPlayOn, isOpenNote } from '@/core/score/strings';
@@ -96,7 +97,8 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
   const { project, score, written } = useOpenProject();
   const play = useNoteSound();
   const follows = Boolean(project.settings.followScore);
-  const { fifths } = score.key;
+  /** The key signature where a note is, which changes from one movement to the next. */
+  const fifthsAt = (at: number) => keyAtTick(score, at).fifths;
   const [position, setPosition] = useState<number>();
   /** Counts choices, so that choosing the same note again can be told apart from not choosing. */
   const [choices, setChoices] = useState(0);
@@ -146,7 +148,7 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
   /** Writes a note, or a rest without a line of the staff, and goes to where the next one starts. */
   const write = (from: Draft, line?: number, moveOn = true) => {
     const { start, length } = from;
-    const pitch = line === undefined ? undefined : draftPitch({ ...from, place: line }, fifths);
+    const pitch = line === undefined ? undefined : draftPitch({ ...from, place: line }, fifthsAt(start));
     const end = start + length;
     const edit = place(grow(score, end), { start, length, ...pitch });
     // One more measure, so that there is a place for the next note.
@@ -171,7 +173,7 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
   const changeLast = (pitch: { midi: number; alter: Alter }) => {
     if (!draft || !last || !isPlayable(pitch.midi) || pitch.midi === last.midi) return;
     apply(setPitch(score, last, pitch));
-    setDraft({ ...draft, place: staffPlace(pitch.midi, fifths, pitch.alter) });
+    setDraft({ ...draft, place: staffPlace(pitch.midi, fifthsAt(draft.start), pitch.alter) });
     hear(pitch.midi);
   };
   /** The measure that the buttons for measures are about. */
@@ -229,7 +231,7 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
     /** Moves the selected item by lines and spaces, and to another place in time. */
     move: (steps: number, start: number) => {
       if (!item) return;
-      const pitch = note && steps ? shiftPitch(note, steps, fifths) : undefined;
+      const pitch = note && steps ? shiftPitch(note, steps, fifthsAt(note.start)) : undefined;
       if (note && pitch && pitch.midi !== note.midi) hear(pitch.midi);
       const moved: ScoreItem = note && pitch ? atPitch(note, pitch) : item;
       if (start !== item.start) apply(moveTo(score, moved, start));
@@ -264,7 +266,7 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
     setAccidental: (alter: Alter) => {
       if (draft) return setDraft({ ...draft, alter: draft.alter === alter ? undefined : alter });
       if (!note) return;
-      const now = spell(note.midi, fifths, note.alter);
+      const now = spell(note.midi, fifthsAt(note.start), note.alter);
       const midi = note.midi - now.alter + alter;
       if (now.alter === alter || !isPlayable(midi)) return;
       apply(setPitch(score, note, { midi, alter }));
@@ -334,14 +336,14 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
         kind,
         start: at ?? draft?.start ?? item?.start ?? score.notes[0]?.start ?? 0,
         length: draft?.length ?? (item && dotted(item.length) ? item.length : 4 * SIXTEENTH),
-        place: line ?? draft?.place ?? (note ? staffPlace(note.midi, fifths, note.alter) : MIDDLE_LINE),
+        place: line ?? draft?.place ?? (note ? staffPlace(note.midi, fifthsAt(note.start), note.alter) : MIDDLE_LINE),
       });
     },
     moveDraft: (to: Partial<Pick<Draft, 'start' | 'place'>>) => {
       if (!draft) return;
       const next = { ...draft, ...to };
       const total = totalLength(score);
-      if (next.start < 0 || next.start >= total || !isPlayable(draftPitch(next, fifths).midi)) return;
+      if (next.start < 0 || next.start >= total || !isPlayable(draftPitch(next, fifthsAt(next.start)).midi)) return;
       if (next.start !== draft.start || next.place !== draft.place) setDraft({ ...next, last: undefined });
     },
     /** Writes the draft into the score and stays ready for another, which can start where this one ends. */
@@ -354,8 +356,8 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
       // Pressing the staff stays at the note it wrote, so a letter goes after that one.
       const from = last?.start === draft.start ? { ...draft, start: endOf(last) } : draft;
       const before = score.notes.findLast((n) => n.start < from.start);
-      const near = before ? staffPlace(before.midi, fifths, before.alter) : MIDDLE_LINE;
-      write(from, letter === undefined ? undefined : placeNear(letter, near, fifths));
+      const near = before ? staffPlace(before.midi, fifthsAt(before.start), before.alter) : MIDDLE_LINE;
+      write(from, letter === undefined ? undefined : placeNear(letter, near, fifthsAt(from.start)));
       // A sharp or flat is for one letter. Pressing the staff shows it on the next note, so there it stays on.
       setDraft((now) => now && { ...now, alter: undefined });
     },
@@ -365,15 +367,17 @@ export function useScoreEditor({ playing = false, writing = false }: EditorOptio
     moveLast: (steps: 1 | -1, byOctave = false) => {
       if (!last) return;
       // An octave away, the same note keeps its sharp or flat.
-      const { alter } = spell(last.midi, fifths, last.alter);
-      changeLast(byOctave ? { midi: last.midi + steps * OCTAVE, alter } : shiftPitch(last, steps, fifths));
+      const { alter } = spell(last.midi, fifthsAt(last.start), last.alter);
+      changeLast(
+        byOctave ? { midi: last.midi + steps * OCTAVE, alter } : shiftPitch(last, steps, fifthsAt(last.start)),
+      );
     },
     /** By a half step. */
     bendLast: (by: 1 | -1) => {
       if (!last) return;
       const midi = last.midi + by;
       // The same letter where that is possible, such as F to F sharp.
-      const same = spell(last.midi, fifths, last.alter).alter + by;
+      const same = spell(last.midi, fifthsAt(last.start), last.alter).alter + by;
       changeLast({ midi, alter: Math.abs(same) <= 1 ? (same as Alter) : spell(midi, by).alter });
     },
     /** Takes away what is before the place for the next note, and goes back to it. */

@@ -1,5 +1,6 @@
 import { barLength, barStart, clickLength, measureAt, meterAt, totalLength } from './bars';
 import { endOf, itemsOf, soundingNotes } from './items';
+import { keyAtTick } from './movements';
 import { playOrder } from './playOrder';
 import { secondsAt, tickAt } from './rhythm';
 import { SIXTEENTH, TICKS_PER_QUARTER } from './ticks';
@@ -93,8 +94,8 @@ export function perform(score: Score, grid: BeatGrid, duration: number, followSc
   }
 
   return {
-    notes: play(score.notes, parts, pauses, grid, score.key.scale),
-    ...(score.other && { other: play(score.other.notes, parts, pauses, grid, score.key.scale) }),
+    notes: play(score.notes, parts, pauses, grid, (at) => keyAtTick(score, at).scale),
+    ...(score.other && { other: play(score.other.notes, parts, pauses, grid, (at) => keyAtTick(score, at).scale) }),
     clicks,
     cuts: parts.map(({ from, to, at }) => ({ from, to, at })),
     duration: length,
@@ -112,9 +113,15 @@ export function perform(score: Score, grid: BeatGrid, duration: number, followSc
 }
 
 /** One line of notes as it sounds. */
-function play(written: WrittenNote[], parts: Part[], pauses: Pause[], grid: BeatGrid, scale: number[]) {
+function play(
+  written: WrittenNote[],
+  parts: Part[],
+  pauses: Pause[],
+  grid: BeatGrid,
+  scaleAt: (position: number) => number[],
+) {
   const notes: TimedNote[] = [];
-  const sounding = withMarks(withGraces(soundingNotes(written)), scale);
+  const sounding = withMarks(withGraces(soundingNotes(written)), scaleAt);
   /** How a sound is played, where that isn't the plain way. */
   const manner = ({ level = 1, levelEnd = level, accent, plucked }: Sound) => ({
     ...((level !== 1 || levelEnd !== 1) && { level, levelEnd }),
@@ -330,12 +337,13 @@ function mannerOf(notes: WrittenNote[]): Map<number, Manner> {
 const MOST_TURNS = 256;
 
 /** Makes the sounds short, leaves a breath, and turns trills and other ornaments into their notes. */
-function withMarks(sounds: Sound[], scale: number[]): Sound[] {
-  // The next note of the key above or below.
-  const up = (midi: number) => midi + (scale.includes((midi + 1) % 12) ? 1 : 2);
-  const down = (midi: number) => midi - (scale.includes((((midi - 1) % 12) + 12) % 12) ? 1 : 2);
-  const stepped = (midi: number, steps: number) => (steps > 0 ? up(midi) : steps < 0 ? down(midi) : midi);
+function withMarks(sounds: Sound[], scaleAt: (position: number) => number[]): Sound[] {
   return sounds.flatMap((sound) => {
+    // The next note of the key above or below, in the key of the movement the note is in.
+    const scale = scaleAt(sound.start);
+    const up = (midi: number) => midi + (scale.includes((midi + 1) % 12) ? 1 : 2);
+    const down = (midi: number) => midi - (scale.includes((((midi - 1) % 12) + 12) % 12) ? 1 : 2);
+    const stepped = (midi: number, steps: number) => (steps > 0 ? up(midi) : steps < 0 ? down(midi) : midi);
     const { short, breath, trill, figure, tremolo, ...plain } = sound;
     if (short) plain.length = Math.max(GRACE / 2, plain.length / 2);
     else if (breath) plain.length -= Math.min(SIXTEENTH, plain.length / 4);

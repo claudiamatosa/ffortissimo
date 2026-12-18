@@ -39,7 +39,7 @@ export function useItemText() {
   const describe = (item: ScoreItem) => {
     const details = { length: length(item), place: place(item.start) };
     return isNote(item)
-      ? t('announce.note', { pitch: pitch(item.midi, item.alter), ...details })
+      ? t('announce.note', { pitch: pitch(item.midi, item.alter, item.start), ...details })
       : t('announce.rest', details);
   };
   /** The measures from one position to another. */

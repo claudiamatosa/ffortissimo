@@ -46,7 +46,9 @@ export function PlayingHelp({ position, follow, onFollow }: PlayingHelpProps) {
       {note && place && (
         <div className={styles.note}>
           <p>
-            <strong>{t('help.played', { note: letter(note.midi, note.alter), finger: String(place.finger) })}</strong>
+            <strong>
+              {t('help.played', { note: letter(note.midi, note.alter, note.start), finger: String(place.finger) })}
+            </strong>
             <span>{t('help.onString', { string: place.string })}</span>
           </p>
           <button

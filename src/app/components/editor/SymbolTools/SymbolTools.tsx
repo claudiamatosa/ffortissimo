@@ -1,6 +1,7 @@
 import type { ScoreEditor } from '@/app/components/editor/useScoreEditor';
 import { useOpenProject } from '@/core/project/projectStore';
 import { REST_MARKS } from '@/core/score/edit';
+import { keyAtTick } from '@/core/score/movements';
 import { spell } from '@/core/score/spelling';
 import type { Alter, Loudness, Mark, Span } from '@/core/score/types';
 import { EditorTool } from '@/design-system/components/editor/EditorTool/EditorTool';
@@ -50,7 +51,9 @@ export function SymbolTools({ editor }: { editor: ScoreEditor }) {
   const { item, note, draft } = editor;
   const isLast = note && note.start === score.notes.at(-1)?.start;
   const canAlter = note || draft?.kind === 'note';
-  const alter: Alter | undefined = note ? spell(note.midi, score.key.fifths, note.alter).alter : draft?.alter;
+  const alter: Alter | undefined = note
+    ? spell(note.midi, keyAtTick(score, note.start).fifths, note.alter).alter
+    : draft?.alter;
 
   const stateOf = (symbol: Symbol) => {
     if ('mark' in symbol) {

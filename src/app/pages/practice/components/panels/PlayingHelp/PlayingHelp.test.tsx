@@ -32,6 +32,26 @@ test('says which note is played, and what to show', async () => {
   vi.unstubAllGlobals();
 });
 
+test('names the played note in the key of its movement', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  const open = sampleOpen();
+  const sharp = { tonic: 2, minor: false, fifths: 2, scale: [2, 4, 6, 7, 9, 11, 1] };
+  const flat = { tonic: 5, minor: false, fifths: -1, scale: [5, 7, 9, 10, 0, 2, 4] };
+  const notes = open.score.notes.map((note) => (note.start === 960 ? { ...note, midi: 70, alter: undefined } : note));
+  const help = <PlayingHelp position={960} follow onFollow={vi.fn()} />;
+  const named = (movements?: { measure: number; key?: typeof flat }[]) => {
+    const { unmount } = renderInApp(help, {
+      open: { ...open, score: { ...open.score, key: sharp, notes, movements } },
+    });
+    const text = screen.getByRole('complementary', { name: 'Playing help' }).textContent;
+    unmount();
+    return text;
+  };
+  expect(named()).toContain('A♯');
+  expect(named([{ measure: 0, key: flat }])).toContain('B♭');
+  vi.unstubAllGlobals();
+});
+
 test('chooses which of two violins are on the page', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   const help = <PlayingHelp position={0} follow onFollow={vi.fn()} />;

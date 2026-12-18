@@ -27,6 +27,7 @@ import {
   tupletAt,
 } from './edit';
 import { itemAt, itemsOf } from './items';
+import { keyWith } from './keys';
 import { SIXTEENTH as S } from './ticks';
 import type { Score, WrittenNote } from './types';
 
@@ -112,6 +113,23 @@ test('adds and removes marks, swapping the ones that contradict each other', () 
   expect(marks(down)).toEqual(['accent', 'down-bow']);
   const none = toggleMark(up, at(up, 4 * S), 'up-bow').score;
   expect(at(none, 4 * S)).toEqual(at(score, 4 * S));
+});
+
+test('keeps a string and finger that only fit the key of the movement the note is in', () => {
+  // D flat is three steps above the open A, so a third finger can play it higher up. Written C sharp, it is two.
+  const eMajor = keyWith(4, false);
+  const aFlat = keyWith(-4, false);
+  const twoBars: Score = {
+    ...score,
+    key: eMajor,
+    measures: 2,
+    notes: [{ start: 3840, length: 3840, midi: 73, string: 'A' }],
+    movements: [{ measure: 0 }, { measure: 1, key: aFlat }],
+  };
+  const fingered = setFinger(twoBars, twoBars.notes[0], 3).score;
+  expect(fingered.notes[0]).toMatchObject({ string: 'A', finger: 3 });
+  const allInE = { ...twoBars, movements: undefined };
+  expect(setFinger(allInE, allInE.notes[0], 3).score.notes[0].string).toBeUndefined();
 });
 
 test('can put a hold on a rest nobody placed', () => {

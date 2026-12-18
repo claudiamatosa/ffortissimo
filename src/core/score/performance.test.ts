@@ -331,6 +331,20 @@ describe('marks that are heard', () => {
     ]);
   });
 
+  test('trills to the next note up in the key of the movement the note is in', () => {
+    const notes = [{ start: 3840, length: 3840, midi: 64, marks: ['trill' as const] }];
+    const gMajor = { tonic: 7, minor: false, fifths: 1, scale: [7, 9, 11, 0, 2, 4, 6] };
+    const s = mixedMeters({
+      notes,
+      meters: [{ measure: 0, beats: 4, beatType: 4 }],
+      measures: 2,
+      movements: [{ measure: 0 }, { measure: 1, key: gMajor }],
+    });
+    const trill = perform(s, even(s), 2, true).notes;
+    // In C major, above E is F. In G major, it is F sharp.
+    expect([...new Set(trill.map((n) => n.midi))]).toEqual([64, 66]);
+  });
+
   test('plays a trill between the note and the next one up in the key, ending on the note', () => {
     // In C major, above E is F, a semitone, and above D is E, a tone.
     const trill = played([quarter(0, 64, { marks: ['trill'] }), quarter(1, 62, { marks: ['trill'] }), quarter(2, 60)]);
