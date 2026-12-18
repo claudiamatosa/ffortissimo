@@ -10,7 +10,7 @@ When the original marks its movements, in any way (Roman numerals, Arabic numera
 
 - Find where movements start in MusicXML, in typeset PDFs and, in a second stage, in pictures and scanned PDFs.
 - Show each movement from a new line, under a heading with its name or number when known.
-- Let each movement start in its own key, with its key signature drawn where it starts. Notes, fingering and the three levels use the key of their movement.
+- Let each movement start in its own key, with its key signature drawn where it starts. Notes and fingering use the key of their movement.
 - Songs from earlier versions, and files without movements, open and behave as now.
 
 ## Non-goals
@@ -64,7 +64,7 @@ interface Score {
 }
 ```
 
-A helper in `src/core/score` gives the key at any measure (`keyAt(score, measure)`), and every reader of `score.key` that deals with a particular note or measure uses it. Readers that mean the key of the whole song, such as the song list, keep `score.key`. The levels are made per movement, each in its own key.
+A helper in `src/core/score` gives the key at any measure (`keyAt(score, measure)`), and every reader of `score.key` that deals with a particular note or measure uses it. Readers that mean the key of the whole song, such as the song list, keep `score.key`. Songs from sheet music have one score for every level, so the levels need nothing new.
 
 Repeats and jumps stay inside their movement: "D.C." and "D.S." in a movement go back to the start of that movement or to its sign, and `playOrder.ts` treats each movement start as a beginning. Loops in Practice can still cross from one movement into the next.
 
