@@ -758,3 +758,63 @@ describe('movements', () => {
     expect(movements(piece([bar, bar, words('Allegro', 9) + bar, bar]))).toBeUndefined();
   });
 });
+
+test('finds movements from the headings on the pages of a PDF, through its layout', () => {
+  const bar = note('A4', 4);
+  const xml = musicXml({
+    title: 'Concerto',
+    parts: [
+      {
+        name: 'Violin',
+        measures: [
+          bar,
+          bar,
+          bar,
+          `${bar}<barline location="right"><bar-style>light-heavy</bar-style></barline>`,
+          `<print new-system="yes"/>${bar}`,
+          bar,
+        ],
+      },
+    ],
+  });
+  const line = (measure: number, top: number) => ({ measure, top, bottom: top + 0.04, left: 0.1, right: 0.9 });
+  const words = (text: string, top: number, height = 0.016) => ({ text, left: 0.1, top, width: 0.1, height });
+  const layout = [
+    {
+      file: 1,
+      page: 1,
+      lines: [line(0, 0.2), line(4, 0.5)],
+      text: [
+        words('I.', 0.15),
+        words('II.', 0.44),
+        words('mf', 0.3, 0.01),
+        words('p', 0.35, 0.01),
+        words('3', 0.6, 0.01),
+      ],
+    },
+  ];
+  const found = readMusicXml(bytes(xml), 'read.musicxml', layout).score.movements;
+  expect(found?.map(({ measure, title }) => [measure, title])).toEqual([
+    [0, 'I.'],
+    [4, 'II.'],
+  ]);
+});
+
+test('takes the title and composer from the first page of a PDF when the music has none', () => {
+  const xml = musicXml({ title: '', parts: [{ name: 'Violin', measures: [note('A4', 4)] }] });
+  const layout = [
+    {
+      file: 1,
+      page: 1,
+      lines: [{ measure: 0, top: 0.2, bottom: 0.24, left: 0.1, right: 0.9 }],
+      text: [
+        { text: 'Sonatina in G', left: 0.4, top: 0.05, width: 0.2, height: 0.03 },
+        { text: 'Anton Diabelli', left: 0.75, top: 0.1, width: 0.15, height: 0.012 },
+      ],
+    },
+  ];
+  const read = readMusicXml(bytes(xml), 'read.musicxml', layout);
+  expect([read.title, read.composer]).toEqual(['Sonatina in G', 'Anton Diabelli']);
+  const named = musicXml({ title: 'From the file', parts: [{ name: 'Violin', measures: [note('A4', 4)] }] });
+  expect(readMusicXml(bytes(named), 'read.musicxml', layout).title).toBe('From the file');
+});

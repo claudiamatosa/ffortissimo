@@ -1,6 +1,9 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { MAX_SECONDS } from '@/core/audio/decode';
 import { EngineError } from '@/core/engine/types';
+import { headingsFromLayout } from '@/core/sheet/headingsFromLayout';
+import { titleFromLayout } from '@/core/sheet/titleFromLayout';
+import type { PageLayout } from '@/core/sheet/types';
 import { barFinder, totalLength } from './bars';
 import { findMovements, isHeading, type MovementClues } from './findMovements';
 import { endOf } from './items';
@@ -130,7 +133,8 @@ function amount(element: Element | null | undefined) {
  * Reads a MusicXML file, plain or compressed. The file may come from anyone: it is refused when it is too big, defines
  * entities, or holds more than the app could use.
  */
-export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
+/** `layout` is where the music and the words were on the pages of a PDF or a picture, for finding movements. */
+export function readMusicXml(file: ArrayBuffer, fileName: string, layout?: PageLayout[]): SheetMusic {
   if (file.byteLength > LARGEST_FILE) throw unreadable('too big');
   const text = /\.mxl$/i.test(fileName) ? unpack(new Uint8Array(file)) : new TextDecoder().decode(file);
   if (/<!ENTITY/i.test(text)) throw unreadable('entities');
@@ -171,12 +175,17 @@ export function readMusicXml(file: ArrayBuffer, fileName: string): SheetMusic {
   // The backing is rendered for the whole song, so it is limited like a recording.
   if ((totalLength(violin.score) * 60) / (violin.score.bpm * TICKS_PER_QUARTER) > MAX_SECONDS)
     throw new EngineError('too-long');
+  // Music read from a PDF or a picture has neither: the first page may show them.
+  const printed = layout ? titleFromLayout(layout) : {};
   const title =
     document.querySelector('work > work-title')?.textContent?.trim() ||
     document.querySelector('movement-title')?.textContent?.trim() ||
+    printed.title ||
     undefined;
-  const composer = document.querySelector('identification > creator[type=composer]')?.textContent?.trim() || undefined;
-  const movements = findMovements(readClues(violinPart.element, title));
+  const composer =
+    document.querySelector('identification > creator[type=composer]')?.textContent?.trim() || printed.composer;
+  const clues = readClues(violinPart.element, title);
+  const movements = findMovements(layout ? headingsFromLayout(layout, clues) : clues);
   const named = document.querySelector('movement-title')?.textContent?.trim();
   // A movement title names the first movement, when the work has a title of its own and there are others.
   if (movements.length && !movements[0].title && named && named !== title) movements[0].title = named;

@@ -24,7 +24,7 @@ export function ProcessingPage() {
   const isPhone = useMediaQuery(SMALL_SCREEN);
   if (!job) return <Navigate to={PATHS.import} replace />;
 
-  const { source, progress, seconds, log, sheet, details: typed, ready } = job;
+  const { source, progress, seconds, log, sheet, details: typed, ready, filledIn } = job;
   const { step, fraction, pages } = progress;
   const percent = ready ? 100 : overallProgress(progress);
   const isGettingTools = step === 'tools' || step === 'readingTools';
@@ -36,7 +36,9 @@ export function ProcessingPage() {
         : source.fileName;
   const wait = sheet ? 'processing.readWait' : source.allowSlow ? 'processing.slow' : 'processing.wait';
   // In one place at a time: on the sheet, or after the steps on phones, where the sheet has no room.
-  const form = (className?: string) => <SongDetails details={typed} onChange={describeSong} className={className} />;
+  const form = (className?: string) => (
+    <SongDetails details={typed} filledIn={filledIn} onChange={describeSong} className={className} />
+  );
   return (
     <AppShell
       title={typed.title || source.title}

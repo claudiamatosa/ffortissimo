@@ -208,7 +208,32 @@ export function ProjectProvider({
    */
   const ready = (song: Project) => {
     made.current = song;
-    setJob((job) => job && { ...job, ready: true });
+    const before = typed.current;
+    const details = prefilled(song);
+    const count = (job: Job, box: 'title' | 'composer') =>
+      details && details[box] !== before?.[box] ? { [box]: (job.filledIn?.[box] ?? 0) + 1 } : {};
+    setJob(
+      (job) =>
+        job && {
+          ...job,
+          ready: true,
+          ...(details && { details, filledIn: { ...job.filledIn, ...count(job, 'title'), ...count(job, 'composer') } }),
+        },
+    );
+  };
+  /**
+   * The name and the composer the music gives, such as those printed on a PDF, in the boxes that are as they were:
+   * nothing typed in them is replaced. Nothing when neither changes.
+   */
+  const prefilled = (song: Project): SongDetails | undefined => {
+    const now = typed.current;
+    if (!now) return undefined;
+    const title = now.title === fileTitle.current && song.title !== fileTitle.current ? song.title : undefined;
+    const composer = !('composer' in now) && song.composer ? song.composer : undefined;
+    if (!title && !composer) return undefined;
+    if (title) fileTitle.current = title;
+    typed.current = { ...now, ...(title && { title }), ...(composer && { composer }) };
+    return typed.current;
   };
 
   /** Sheet music is read at once: there is nothing to separate or listen for. */
@@ -262,11 +287,11 @@ export function ProjectProvider({
       });
     };
     try {
-      const { musicXml, hardToRead } = await reader.read(source.files ?? [], onUpdate, signal);
+      const { musicXml, hardToRead, layout } = await reader.read(source.files ?? [], onUpdate, signal);
       signal.throwIfAborted();
       reached = 'reading';
       const xml = new TextEncoder().encode(musicXml);
-      const song = sheetSong(readMusicXml(xml.buffer as ArrayBuffer, 'read.musicxml'), source);
+      const song = sheetSong(readMusicXml(xml.buffer as ArrayBuffer, 'read.musicxml', layout), source);
       if (hardToRead) {
         setJob(undefined);
         setHardToRead({ fileName: source.fileName, song: withTyped(song) });

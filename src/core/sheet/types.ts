@@ -7,10 +7,40 @@ export interface SheetUpdate {
   total: number;
 }
 
+/** Where a line of music is on its page, as shares of the page from its top left, with the first measure on it. */
+export interface LineLayout {
+  /** Counted from 0 through the whole piece, as in the MusicXML. */
+  measure: number;
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+}
+
+/** A piece of a PDF's text, with its place as shares of the page from its top left. */
+export interface TextItem {
+  text: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Where the music and the words are on one page. A copy of homr-web's type, so that core stays apart from it. */
+export interface PageLayout {
+  file: number;
+  page: number;
+  lines: LineLayout[];
+  /** The words of a PDF page; empty for pictures and scans. */
+  text: TextItem[];
+}
+
 export interface SheetReading {
   musicXml: string;
   /** A page had staff lines so close together that some notes may come out wrong. */
   hardToRead: boolean;
+  /** Where the music and the words are on each page that was read. */
+  layout?: PageLayout[];
 }
 
 export interface SheetReader {

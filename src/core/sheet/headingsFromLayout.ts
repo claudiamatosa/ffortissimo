@@ -1,0 +1,76 @@
+import { isHeading, type LineStart, type MovementClues } from '@/core/score/findMovements';
+import type { LineLayout, PageLayout, TextItem } from './types';
+
+/** How far a heading may start from the left of its line, or its middle from the middle of the line, in page widths. */
+const NEAR_START = 0.12;
+const NEAR_MIDDLE = 0.1;
+/** Words whose tops are this close, in page heights, are on one row. */
+const SAME_ROW = 0.008;
+
+const middle = (values: number[]) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+};
+const tidy = (text: string) => text.replace(/^[\s\-–—([]+|[\s\-–—)\]]+$/g, '').trim();
+const isNumeral = (text: string) => /^([ivxl]+|\d{1,2})\.?$/i.test(text);
+
+/** Words grouped into rows, from the top of the page down, each row from left to right. */
+function rowsOf(items: TextItem[]): TextItem[][] {
+  const rows: TextItem[][] = [];
+  for (const item of [...items].sort((a, b) => a.top - b.top || a.left - b.left)) {
+    const row = rows.at(-1);
+    if (row && Math.abs(row[0].top - item.top) <= SAME_ROW) row.push(item);
+    else rows.push([item]);
+  }
+  return rows.map((row) => row.sort((a, b) => a.left - b.left));
+}
+
+/** The words above a line that read as its heading: at the start of the line or over its middle, nowhere else. */
+function headingOf(line: LineLayout, above: TextItem[]) {
+  const lineMiddle = (line.left + line.right) / 2;
+  const placed = (item: TextItem) =>
+    Math.abs(item.left - line.left) <= NEAR_START || Math.abs(item.left + item.width / 2 - lineMiddle) <= NEAR_MIDDLE;
+  const parts = rowsOf(above).flatMap((row) => {
+    const whole = row.map((item) => item.text).join(' ');
+    if (row.every(placed) && isHeading(whole))
+      return [{ text: tidy(whole), height: Math.max(...row.map((i) => i.height)) }];
+    return row
+      .filter((item) => placed(item) && isHeading(item.text))
+      .map((item) => ({ text: tidy(item.text), height: item.height }));
+  });
+  if (!parts.length) return undefined;
+  // A number above a tempo, as in "— I —" over "Allegro", reads "I. Allegro".
+  const text = parts
+    .map(({ text }, i) => (i < parts.length - 1 && isNumeral(text) && !text.endsWith('.') ? `${text}.` : text))
+    .join(' ');
+  return { text, height: Math.max(...parts.map(({ height }) => height)) };
+}
+
+/**
+ * Adds what a page shows to the clues from the MusicXML: the words above each line that read as a heading, how large
+ * they are next to the usual words on the page, and how much more space than usual there is above the line, in stave
+ * heights. Lines the MusicXML didn't mark are added; what it said about a line is kept.
+ */
+export function headingsFromLayout(layout: PageLayout[], clues: MovementClues): MovementClues {
+  const starts = new Map<number, LineStart>(clues.lineStarts.map((line) => [line.measure, line]));
+  for (const { lines, text } of layout) {
+    const usual = middle(text.map(({ height }) => height));
+    const gaps = lines.slice(1).map((line, i) => line.top - lines[i].bottom);
+    const usualGap = middle(gaps);
+    lines.forEach((line, i) => {
+      const from = i === 0 ? 0 : lines[i - 1].bottom;
+      const above = text.filter((item) => item.top >= from && item.top + item.height <= line.top);
+      const heading = headingOf(line, above);
+      const known = starts.get(line.measure) ?? { measure: line.measure };
+      const staff = line.bottom - line.top;
+      const extra = i > 0 && gaps.length > 1 ? (line.top - lines[i - 1].bottom - usualGap) / staff : undefined;
+      starts.set(line.measure, {
+        ...known,
+        ...(!known.heading &&
+          heading && { heading: heading.text, ...(usual > 0 && { headingSize: heading.height / usual }) }),
+        ...(known.gapAbove === undefined && extra !== undefined && extra > 0 && { gapAbove: extra }),
+      });
+    });
+  }
+  return { ...clues, lineStarts: [...starts.values()].sort((a, b) => a.measure - b.measure) };
+}

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import type { SongDetails as Details } from '@/core/project/types';
@@ -46,4 +46,22 @@ test('says when the link isn’t a web address, once typing has finished, and le
   expect(onChange).toHaveBeenLastCalledWith({ title: 'hunter' });
   await user.clear(link);
   expect(screen.queryByText('This doesn’t look like a web address.')).not.toBeInTheDocument();
+});
+
+test('shows a name and composer filled in from the music, but keeps what was typed', async () => {
+  let show!: (details: Details) => void;
+  function Filled() {
+    const [details, setDetails] = useState<Details>({ title: 'scan' });
+    const [filledIn, setFilledIn] = useState({});
+    show = (next) => {
+      setDetails(next);
+      setFilledIn({ composer: 1 });
+    };
+    return <SongDetails details={details} filledIn={filledIn} onChange={setDetails} />;
+  }
+  const { user } = renderInApp(<Filled />);
+  await user.type(screen.getByLabelText('Song name'), ' of mine');
+  act(() => show({ title: 'Sonatina in G', composer: 'Anton Diabelli' }));
+  expect(screen.getByLabelText('Song name')).toHaveValue('scan of mine');
+  expect(screen.getByLabelText('By')).toHaveValue('Anton Diabelli');
 });

@@ -31,6 +31,11 @@ export interface Job {
   details: SongDetails;
   /** The score is made, and waits for the person to open it with `practise`, so that they can finish typing. */
   ready?: boolean;
+  /**
+   * Which boxes the music filled in, such as from the words printed on a PDF, counted each time, so that those boxes
+   * show the new words. Only boxes nothing was typed in are filled.
+   */
+  filledIn?: Partial<Record<'title' | 'composer', number>>;
 }
 
 export interface Problem {

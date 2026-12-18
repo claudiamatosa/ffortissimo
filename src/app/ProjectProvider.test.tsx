@@ -186,6 +186,45 @@ test('keeps some name, and who wrote the sheet music, when those are left empty'
   expect(store().open!.project).toMatchObject({ title: 'Ode to Joy', link: 'https://example.org/ode' });
 });
 
+const printed = [
+  {
+    file: 1,
+    page: 1,
+    lines: [{ measure: 0, top: 0.2, bottom: 0.24, left: 0.1, right: 0.9 }],
+    text: [
+      { text: 'Sonatina in G', left: 0.4, top: 0.05, width: 0.2, height: 0.03 },
+      { text: 'Anton Diabelli', left: 0.75, top: 0.1, width: 0.15, height: 0.012 },
+    ],
+  },
+];
+const untitled = () =>
+  odeXml()
+    .replace(/<work-title>[^<]*<\/work-title>/, '<work-title></work-title>')
+    .replace(/<movement-title>[^<]*<\/movement-title>/, '');
+
+test('fills in the name and composer printed on a PDF, where nothing was typed', async () => {
+  const { store, reading } = setUp();
+  await act(async () => void store().process(pdf()));
+  await act(async () => reading.finish({ musicXml: untitled(), hardToRead: false, layout: printed }));
+  expect(store().job!.details).toEqual({ title: 'Sonatina in G', composer: 'Anton Diabelli' });
+  expect(store().job!.filledIn).toEqual({ title: 1, composer: 1 });
+  await act(async () => store().practise());
+  expect(store().open!.project).toMatchObject({ title: 'Sonatina in G', composer: 'Anton Diabelli' });
+});
+
+test('keeps what was typed for the name, and fills in only the composer', async () => {
+  const { store, reading } = setUp();
+  await act(async () => void store().process(pdf()));
+  act(() => store().describeSong({ title: 'My piece' }));
+  await act(async () => reading.finish({ musicXml: untitled(), hardToRead: false, layout: printed }));
+  expect(store().job!.details).toEqual({ title: 'My piece', composer: 'Anton Diabelli' });
+  expect(store().job!.filledIn).toEqual({ composer: 1 });
+  act(() => store().describeSong({ title: 'My piece', composer: undefined }));
+  await act(async () => store().practise());
+  expect(store().open!.project.title).toBe('My piece');
+  expect(store().open!.project.composer).toBeUndefined();
+});
+
 test.each([
   [new EngineError('download'), 'download', true],
   [new EngineError('no-melody'), 'no-melody', false],

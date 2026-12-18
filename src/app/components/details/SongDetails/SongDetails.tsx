@@ -9,14 +9,16 @@ import styles from './SongDetails.module.css';
 interface SongDetailsProps {
   details: Details;
   onChange: (details: Details) => void;
+  /** Goes up for a box each time the music fills it in, so that it shows the new words. */
+  filledIn?: Partial<Record<'title' | 'composer', number>>;
   className?: string;
 }
 
 /**
  * The name of the song being made, who it is by and a link to the original. Each change is kept at once, so whatever is
- * typed goes with the song when it is ready. A link that isn't a web page is left out, and says so.
+ * typed goes with the song when it is ready. A box nobody typed in shows the words the music fills in. A link that isn't a web page is left out, and says so.
  */
-export function SongDetails({ details, onChange, className }: SongDetailsProps) {
+export function SongDetails({ details, onChange, filledIn = {}, className }: SongDetailsProps) {
   const t = useT();
   const hint = useId();
   const [link, setLink] = useState(details.link ?? '');
@@ -28,6 +30,8 @@ export function SongDetails({ details, onChange, className }: SongDetailsProps) 
       <p className={styles.optional}>{t('details.optional')}</p>
       <TextField
         {...field}
+        // Drawn again only when the music fills it in, which it does only where nothing was typed.
+        key={`title-${filledIn.title ?? 0}`}
         label={t('details.title')}
         name="title"
         defaultValue={details.title}
@@ -35,6 +39,7 @@ export function SongDetails({ details, onChange, className }: SongDetailsProps) 
       />
       <TextField
         {...field}
+        key={`composer-${filledIn.composer ?? 0}`}
         label={t('details.composer')}
         name="composer"
         defaultValue={details.composer}

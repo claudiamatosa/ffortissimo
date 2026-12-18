@@ -4,7 +4,8 @@ import { makeSheetReader } from './browserSheetReader';
 import type { SheetUpdate } from './types';
 
 const files = [new File(['%PDF-'], 'tune.pdf')];
-const result = (warnings: unknown[] = []) => ({ musicXml: '<score-partwise/>', pages: [], warnings });
+const LAYOUT = [{ file: 1, page: 1, lines: [{ measure: 0, top: 0.2, bottom: 0.25, left: 0.1, right: 0.9 }], text: [] }];
+const result = (warnings: unknown[] = []) => ({ musicXml: '<score-partwise/>', pages: [], warnings, layout: LAYOUT });
 
 /** A homr-web whose reader does what the test says, and remembers being closed. */
 function fake(
@@ -60,6 +61,7 @@ test('says a piece is hard to read when a page is low-resolution', async () => {
   expect(await low.reader.read(files, () => {}, new AbortController().signal)).toEqual({
     musicXml: '<score-partwise/>',
     hardToRead: true,
+    layout: LAYOUT,
   });
   const fine = fake(async () => result([{ kind: 'empty-page', file: 1, page: 2 }]));
   expect((await fine.reader.read(files, () => {}, new AbortController().signal)).hardToRead).toBe(false);

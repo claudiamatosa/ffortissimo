@@ -1,0 +1,59 @@
+import { expect, test } from 'vitest';
+import { titleFromLayout } from './titleFromLayout';
+import type { PageLayout, TextItem } from './types';
+
+const words = (text: string, left: number, top: number, height: number): TextItem => ({
+  text,
+  left,
+  top,
+  width: text.length * height * 0.5,
+  height,
+});
+const page = (text: TextItem[], first = 0.2): PageLayout[] => [
+  { file: 1, page: 1, lines: [{ measure: 0, top: first, bottom: first + 0.04, left: 0.1, right: 0.9 }], text },
+];
+
+test('reads Bach’s concerto: the largest words for the title, the name at the right for the composer', () => {
+  const found = titleFromLayout(
+    page([
+      words('Violin Solo', 0.45, 0.03, 0.014),
+      words('Violin Concerto Nº 1 in A minor', 0.3, 0.05, 0.02),
+      words('— I —', 0.47, 0.08, 0.016),
+      words('Allegro', 0.14, 0.13, 0.014),
+      words('Johann Sebastian Bach', 0.7, 0.11, 0.013),
+      words('BWV 1041', 0.8, 0.13, 0.013),
+    ]),
+  );
+  expect(found).toEqual({ title: 'Violin Concerto Nº 1 in A minor', composer: 'Johann Sebastian Bach' });
+});
+
+test('reads Eccles’s sonata, leaving out the years and the arranger', () => {
+  const found = titleFromLayout(
+    page([
+      words('Sonata', 0.45, 0.03, 0.025),
+      words('arranged for violin and piano', 0.35, 0.06, 0.014),
+      words('Violin', 0.47, 0.08, 0.014),
+      words('Henri Eccles (1670-1742)', 0.72, 0.07, 0.012),
+      words('Salmon/Crowell', 0.8, 0.09, 0.012),
+      words('Grave', 0.05, 0.12, 0.012),
+    ]),
+  );
+  expect(found).toEqual({ title: 'Sonata', composer: 'Henri Eccles' });
+});
+
+test('reads Rieding’s concerto, without the opus number', () => {
+  const found = titleFromLayout(
+    page([
+      words('Concert in H moll', 0.38, 0.03, 0.022),
+      words('Oskar Rieding', 0.8, 0.06, 0.012),
+      words('Opus 35', 0.84, 0.075, 0.012),
+      words('Allegro moderato', 0.18, 0.1, 0.013),
+    ]),
+  );
+  expect(found).toEqual({ title: 'Concert in H moll', composer: 'Oskar Rieding' });
+});
+
+test('finds nothing on a page without words, such as a scan', () => {
+  expect(titleFromLayout(page([]))).toEqual({});
+  expect(titleFromLayout([])).toEqual({});
+});

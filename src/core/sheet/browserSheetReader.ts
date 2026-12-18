@@ -57,8 +57,8 @@ export function makeSheetReader({ createReader, loadModel, models, isHandheld }:
         signal.throwIfAborted();
         // Says that reading has started: homr-web reports a page only once it is read.
         onUpdate({ step: 'pages', done: 0, total: 0 });
-        const { musicXml, warnings } = await reader.read(files, { signal });
-        return { musicXml, hardToRead: warnings.some((w) => w.kind === 'low-resolution') };
+        const { musicXml, warnings, layout } = await reader.read(files, { signal });
+        return { musicXml, hardToRead: warnings.some((w) => w.kind === 'low-resolution'), ...(layout && { layout }) };
       } catch (error) {
         if (error instanceof ReadError) throw new EngineError(REASONS[error.kind], error.message);
         throw error;
