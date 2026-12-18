@@ -4,7 +4,7 @@ import { WalkthroughContext } from '@/app/hooks/useWalkthrough';
 import { renderInApp } from '@/test/renderInApp';
 import { Welcome } from './Welcome';
 
-const sentence = 'Arranging and composing can be done on computers and tablets.';
+const sentence = 'Arranging and composing are available on computers and tablets.';
 
 test('offers to add music, compose and open saved music where there is room to write', async () => {
   const onCompose = vi.fn();
