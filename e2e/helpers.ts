@@ -16,7 +16,7 @@ export const openApp = (page: Page, scenario: Scenario = 'ok') => openAt(page, `
 export const openWithoutGpu = (page: Page, scenario: Scenario = 'ok') => openAt(page, `?engine=${scenario}&gpu=none`);
 
 /** How the stand-in for homr-web should behave. See src/core/sheet/e2eSheetReader.ts. */
-export type SheetScenario = 'ok' | 'slow' | 'hard' | 'no-music' | 'unreadable' | 'too-large' | 'download';
+export type SheetScenario = 'ok' | 'slow' | 'hard' | 'no-music' | 'unreadable' | 'too-large' | 'download' | 'movements';
 export const openForSheet = (page: Page, scenario: SheetScenario = 'ok') => openAt(page, `?sheet=${scenario}`);
 
 export const chooseFile = (page: Page, name = 'northbound.mp3') =>

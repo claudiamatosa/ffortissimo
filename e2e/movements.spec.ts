@@ -1,0 +1,42 @@
+import { chooseFile, openApp, openForSheet, practise } from './helpers';
+import { expect, test } from './test';
+
+const heading = (page: import('@playwright/test').Page, name: string) =>
+  page.getByRole('heading', { level: 3, name, exact: true });
+
+test('shows each movement of a MusicXML file under its heading, the second on a new line', async ({ page }) => {
+  await openApp(page);
+  await chooseFile(page, 'movements.musicxml');
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice Sonatina' })).toBeVisible();
+  await expect(heading(page, 'I. Allegro')).toBeVisible();
+  await expect(heading(page, 'II. Andante')).toBeVisible();
+  const first = (await heading(page, 'I. Allegro').boundingBox())!.y;
+  const second = (await heading(page, 'II. Andante').boundingBox())!.y;
+  expect(second).toBeGreaterThan(first + 40);
+});
+
+test.describe('from a PDF', () => {
+  test.use({ practisesWhenReady: false });
+
+  test('reads the movements, and fills in the name and composer printed above the music', async ({ page }) => {
+    await openForSheet(page, 'movements');
+    await chooseFile(page, 'two-pages.pdf');
+    await expect(page.getByLabel('Song name')).toHaveValue('Sonatina');
+    await expect(page.getByLabel('By')).toHaveValue('Anon.');
+    await practise(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Practice Sonatina' })).toBeVisible();
+    await expect(heading(page, 'I. Allegro')).toBeVisible();
+    await expect(heading(page, 'II. Andante')).toBeVisible();
+  });
+
+  test('keeps a name typed while the PDF is read', async ({ page }) => {
+    await openForSheet(page, 'movements');
+    await chooseFile(page, 'two-pages.pdf');
+    const name = page.getByLabel('Song name');
+    await name.fill('My sonatina');
+    await expect(page.getByLabel('By')).toHaveValue('Anon.');
+    await expect(name).toHaveValue('My sonatina');
+    await practise(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Practice My sonatina' })).toBeVisible();
+  });
+});
