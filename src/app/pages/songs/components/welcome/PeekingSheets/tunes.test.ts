@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { startOf, WIDTH } from '@/app/components/score/ScoreExcerpt/staff';
-import { readTune, TUNES } from './tunes';
+import { startOf } from '@/app/components/score/ScoreExcerpt/staff';
+import { readTune, SHEET_WIDTH, TUNES } from './tunes';
 
 test('keeps every note the same distance from the next, whatever its length', () => {
   const [line] = readTune('C C/ C/ C- | C-. C');
@@ -74,7 +74,7 @@ test('reads sharps, flats and naturals, and the octave above the small letters',
 
 test('keeps the notes of every tune the same distance apart', () => {
   const gaps = TUNES.map(
-    ({ fifths, lines: [{ notes }] }) => (notes[1].x - notes[0].x) * (WIDTH - startOf(fifths, true)),
+    ({ fifths, lines: [{ notes }] }) => (notes[1].x - notes[0].x) * (SHEET_WIDTH - startOf(fifths, true)),
   );
   for (const gap of gaps) expect(gap).toBeCloseTo(gaps[0]);
 });

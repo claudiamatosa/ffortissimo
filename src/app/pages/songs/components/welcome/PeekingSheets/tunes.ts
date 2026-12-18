@@ -52,8 +52,14 @@ export interface TuneLine extends DrawnLine {
   slurs: [number, number][];
 }
 
+/**
+ * How wide a line of music is on a sheet, in the units of the picture of a line. Wider than a line elsewhere, so that the
+ * music is drawn smaller on the same sheet.
+ */
+export const SHEET_WIDTH = 430;
+
 /** Between one note and the next, whatever their lengths, in the units of the picture of a line. */
-const GAP = 37;
+const GAP = 34;
 /** After each bar line, before the first note, as a share of that gap. */
 const BAR_START = 0.4;
 
@@ -105,16 +111,16 @@ function readBars(written: string, beats: number) {
  *
  * Every note is the same distance from the next, so lines are never stretched: each line holds as many notes as fit,
  * and a bar that doesn't fit carries on at the start of the next. `starts` says where the notes begin on the first line and on the others, after the clef, the key
- * and the time signature. A slur that would cross from one line to the next is left out.
+ * and the time signature, and `width` how wide a line is. A slur that would cross from one line to the next is left out.
  */
-export function readTune(written: string, beats = 4, starts: [number, number] = [30, 30]): TuneLine[] {
+export function readTune(written: string, beats = 4, starts: [number, number] = [30, 30], width = WIDTH): TuneLine[] {
   const { bars, slurs } = readBars(written, beats);
   const lines: { notes: DrawnLine['notes']; bars: number[]; room: number; at: number }[] = [];
   const newLine = () => {
     const line = {
       notes: [] as DrawnLine['notes'],
       bars: [] as number[],
-      room: (WIDTH - starts[lines.length ? 1 : 0]) / GAP,
+      room: (width - starts[lines.length ? 1 : 0]) / GAP,
       at: BAR_START,
     };
     lines.push(line);
@@ -304,6 +310,12 @@ const WRITTEN: Record<string, Written> = {
 export const TUNES = Object.entries(WRITTEN).map(
   ([name, { level, bars, fifths = 0, time = [4, 4] as [number, number] }]) => {
     const beats = (time[0] * 4) / time[1];
-    return { name, level, fifths, time, lines: readTune(bars, beats, [startOf(fifths, true), startOf(fifths)]) };
+    return {
+      name,
+      level,
+      fifths,
+      time,
+      lines: readTune(bars, beats, [startOf(fifths, true), startOf(fifths)], SHEET_WIDTH),
+    };
   },
 );

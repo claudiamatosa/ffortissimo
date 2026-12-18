@@ -2,7 +2,7 @@ import { type CSSProperties, useState } from 'react';
 import { ExcerptLine } from '@/app/components/score/ExcerptLine/ExcerptLine';
 import { LINE, startOf, WIDTH, yOf } from '@/app/components/score/ScoreExcerpt/staff';
 import styles from './PeekingSheets.module.css';
-import { TUNES, type TuneLine } from './tunes';
+import { SHEET_WIDTH, TUNES, type TuneLine } from './tunes';
 
 /**
  * How far each sheet leans, from left to right, as the least and the most, in degrees. Each keeps the way it leans in
@@ -17,7 +17,8 @@ const TILTS: [number, number][] = [
 ];
 
 /** Two lines of music, without the room above the first that a score has, so that more shows. */
-const VIEW = `0 16 ${WIDTH} ${LINE + 68}`;
+// As tall for its width as before the music was made smaller, so that the sheets keep their shape.
+const VIEW = `0 16 ${SHEET_WIDTH} ${((LINE + 68) * SHEET_WIDTH) / WIDTH}`;
 
 /**
  * The curves of a line's slurs, under the notes, where the stems point up, and over them where they point down, as
@@ -25,7 +26,7 @@ const VIEW = `0 16 ${WIDTH} ${LINE + 68}`;
  */
 function slurPaths({ notes, slurs }: TuneLine, fifths: number, hasTime: boolean) {
   const start = startOf(fifths, hasTime);
-  const xOf = (x: number) => start + x * (WIDTH - start);
+  const xOf = (x: number) => start + x * (SHEET_WIDTH - start);
   return slurs.map(([from, to]) => {
     const [first, last] = [notes[from], notes[to]];
     const isBelow = first.step < 4;
@@ -62,7 +63,13 @@ export function PeekingSheets({ random }: { random?: () => number }) {
             {lines.map((line, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: lines never change places.
               <g key={i}>
-                <ExcerptLine line={line} fifths={fifths} top={i * LINE} time={i ? undefined : time} />
+                <ExcerptLine
+                  line={line}
+                  fifths={fifths}
+                  top={i * LINE}
+                  width={SHEET_WIDTH}
+                  time={i ? undefined : time}
+                />
                 {slurPaths(line, fifths, !i).map((d) => (
                   <path key={d} d={d} transform={`translate(0 ${i * LINE})`} />
                 ))}
