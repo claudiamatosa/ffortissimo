@@ -78,7 +78,7 @@ test('shows the space that songs take, and switches the shortcuts off', async ()
   await user.click(screen.getByRole('switch', { name: 'Shortcuts with one key' }));
   await user.keyboard('a');
   expect(path()).toBe('/');
-  expect(screen.queryByText('add music')).not.toBeInTheDocument();
+  expect(screen.queryByText('add a piece')).not.toBeInTheDocument();
 });
 
 test('chooses the colours, or leaves them to the device', async () => {
@@ -99,7 +99,7 @@ test('welcomes people who have no songs yet', async () => {
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(file);
   await user.click(screen.getByRole('button', { name: 'Compose a song' }));
   expect(store.startSong).toHaveBeenCalledOnce();
-  await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Add music' }));
+  await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Add a piece' }));
   expect(path()).toBe('/add');
 });
 

@@ -139,9 +139,9 @@ test('opens again from a file, with the measures it has', async ({ page }) => {
   await page.keyboard.type('1cdefg');
   const file = await exported(page, 'Save a copy .ffortissimo');
   await page.goto('/?engine=ok');
-  await page.getByRole('banner').getByRole('link', { name: 'Add music' }).click();
-  // Your music has a button of the same name, so the Add music page has to be there first.
-  await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+  await page.getByRole('banner').getByRole('link', { name: 'Add a piece' }).click();
+  // Your music has a button of the same name, so the Add a piece page has to be there first.
+  await expect(page.getByRole('heading', { level: 1, name: 'Add a piece' })).toBeVisible();
   await page
     .getByLabel('Open saved music')
     .first()
@@ -151,15 +151,15 @@ test('opens again from a file, with the measures it has', async ({ page }) => {
   expect(await measures(page)).toBe(6);
 });
 
-test('starts from the first visit and from Add music, except on phones', async ({ page }) => {
+test('starts from the first visit and from Add a piece, except on phones', async ({ page }) => {
   await page.goto('/?engine=ok');
   await page.getByRole('heading', { level: 1 }).waitFor();
   const button = page.getByRole('button', { name: 'Compose a song' });
   if (isPhone()) {
     await expect(button).toHaveCount(0);
     // Opening saved music is the second button, and a sentence says where music can be written.
-    await expect(page.getByText('Arranging and composing are available on computers and tablets.')).toBeVisible();
-    const add = await page.getByRole('main').getByRole('link', { name: 'Add music' }).boundingBox();
+    await expect(page.getByText('Arranging and composing are available on wider screens.')).toBeVisible();
+    const add = await page.getByRole('main').getByRole('link', { name: 'Add a piece' }).boundingBox();
     const open = await page.locator('label', { hasText: 'Open saved music' }).boundingBox();
     expect(open!.height).toBe(add!.height);
     expect(open!.x).toBeGreaterThan(add!.x);
@@ -167,6 +167,11 @@ test('starts from the first visit and from Add music, except on phones', async (
     await expect(page.getByRole('button', { name: 'Compose a song' })).toBeHidden();
     return;
   }
+  // On computers and tablets, opening saved music is a third button in the same row.
+  const add = await page.getByRole('main').getByRole('link', { name: 'Add a piece' }).boundingBox();
+  const open = await page.locator('label', { hasText: 'Open saved music' }).boundingBox();
+  expect(open!.height).toBe(add!.height);
+  expect(open!.y).toBeCloseTo(add!.y, 0);
   await button.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Compose New song' })).toBeVisible();
   await page.goto('/?engine=ok#/add');

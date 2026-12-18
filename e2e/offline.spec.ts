@@ -25,7 +25,7 @@ test('opens without a connection once it has been opened, and makes a score', as
   await openOnce(page);
   await context.setOffline(true);
   await openApp(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Add a piece' })).toBeVisible();
   await chooseFile(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
   await expect(page.locator('.vf-note').first()).toBeVisible();

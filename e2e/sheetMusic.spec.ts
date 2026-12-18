@@ -171,7 +171,7 @@ test('explains a page that was closed while reading, once', async ({ page }) => 
   await openForSheet(page, 'slow');
   await expect(page.getByRole('alert')).toContainText('The page closed before your score was ready');
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Add a piece' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
@@ -180,10 +180,10 @@ test('stops reading when cancelled', async ({ page }) => {
   await chooseFile(page, 'two-pages.pdf');
   await expect(page.getByRole('heading', { name: 'Reading your sheet music' })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Add a piece' })).toBeVisible();
   // The stand-in would have finished by now, and opened the song.
   await page.waitForTimeout(3000);
-  await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Add a piece' })).toBeVisible();
 });
 
 test('reads a PDF without WebGPU, with no warning', async ({ page }) => {
@@ -212,13 +212,13 @@ test.describe('waiting for Let’s practise!', () => {
       );
     // Back goes to where music is added, not to the details again.
     await page.goBack();
-    await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Add a piece' })).toBeVisible();
   });
 
   test('goes back to adding music from the details of MusicXML', async ({ page }) => {
     await openApp(page);
     await chooseFile(page, 'ode-to-joy.musicxml');
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Add a piece' })).toBeVisible();
   });
 });

@@ -12,8 +12,8 @@ import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
 import styles from './Welcome.module.css';
 
-/** The first visit, and whenever there are no songs. On tablets, "Open saved music" is a third button after "Compose a
- * song", and on computers a link under them. `onCompose` is left out where there isn't room to write music:
+/** The first visit, and whenever there are no songs. On computers and tablets, "Open saved music" is a third button
+ * after "Compose a song". `onCompose` is left out where there isn't room to write music:
  * then "Open saved music" is the second button, in its place, and a sentence says where music can be written. */
 export function Welcome({ onCompose }: { onCompose?: () => void }) {
   const t = useT();
@@ -50,8 +50,7 @@ export function Welcome({ onCompose }: { onCompose?: () => void }) {
               <Button appearance="quiet" className={styles.action} onClick={onCompose}>
                 {t('welcome.compose')}
               </Button>
-              {/* A link on its own line on computers, and a third button on tablets. */}
-              {open(cx(styles.action, styles.openFile), t('file.open'))}
+              {open(styles.action, t('file.open'))}
             </div>
           ) : (
             <>

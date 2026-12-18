@@ -107,7 +107,7 @@ export async function exported(page: Page, name: string) {
 /** From a song to adding another one. */
 export async function addAnother(page: Page) {
   await page.getByRole('banner').getByRole('link', { name: 'Your music' }).click();
-  await page.getByRole('banner').getByRole('link', { name: 'Add music' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Add a piece' }).click();
 }
 
 /** A score that is ready, or sheet music in MusicXML, waits for this before it opens in practice. */

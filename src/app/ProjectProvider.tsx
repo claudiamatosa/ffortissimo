@@ -136,7 +136,7 @@ export function ProjectProvider({
   const [leaving, setLeaving] = useState<{ answer: (leave: boolean) => void }>();
 
   // Sheet music waiting for its details is let go once its page is left, by any route. Not before, or the page would
-  // send the person back to Add music on its way to Practice.
+  // send the person back to Add a piece on its way to Practice.
   useEffect(() => {
     if (pathname !== PATHS.details) setNaming(undefined);
   }, [pathname]);
@@ -490,7 +490,7 @@ export function ProjectProvider({
       made.current = undefined;
       const song = withTyped(waiting);
       setProject(song);
-      // In place of this page, as processing is, so that Back goes to Add music.
+      // In place of this page, as processing is, so that Back goes to Add a piece.
       void navigate(songPath(song.id, 'practice'), { replace: true });
     },
     leaveNaming: () => void navigate(PATHS.import, { replace: true }),

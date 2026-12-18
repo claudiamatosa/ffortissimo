@@ -18,7 +18,7 @@ test('shows the details read from the sheet music, to change before practice', a
   expect(store.leaveNaming).toHaveBeenCalledOnce();
 });
 
-test('goes to Add music when there is nothing waiting', () => {
+test('goes to Add a piece when there is nothing waiting', () => {
   const { path } = renderInApp(<DetailsPage />, { path: '/details' });
   expect(path()).toBe('/add');
 });

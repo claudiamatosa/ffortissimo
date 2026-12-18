@@ -79,7 +79,7 @@ test('the question mark on any page opens the walkthroughs, each starting with w
   await sheet.getByRole('button', { name: /For teachers/ }).click();
   await expect(card(page, 'For teachers')).toBeVisible();
   await press(page, 'Start');
-  await expect(card(page, 'Adding new music')).toContainText('Add music · 1 of 5');
+  await expect(card(page, 'Adding new music')).toContainText('Add a piece · 1 of 5');
   await press(page, 'Back');
   await expect(card(page, 'For teachers')).toBeVisible();
   await press(page, 'Not now');

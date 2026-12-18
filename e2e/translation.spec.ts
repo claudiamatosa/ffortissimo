@@ -109,7 +109,7 @@ test('tells the browser which language the page is in', async ({ page }) => {
 test('falls back to English for a language we do not have', async ({ browser }) => {
   const page = await (await browser.newContext({ locale: 'is-IS' })).newPage();
   await page.goto('http://127.0.0.1:4179/?engine=ok#/add');
-  await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Add a piece' })).toBeVisible();
   await chooseFile(page);
   // A page of its own, without the setup that presses this.
   await practise(page);

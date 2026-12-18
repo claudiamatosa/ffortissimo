@@ -8,7 +8,7 @@ export const Default: StoryObj = {
     <ShortcutsBar
       shortcuts={[
         { keys: '/', does: 'find a song' },
-        { keys: 'A', does: 'add music' },
+        { keys: 'A', does: 'add a piece' },
       ]}
     >
       Only in this browser

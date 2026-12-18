@@ -7,7 +7,7 @@ export default { title: 'App/Layout/TopBar', parameters: { width: 900 } } satisf
 
 export const Default: StoryObj = {
   render: () => (
-    <TopBar actions={<Button appearance="on-dark">Add music</Button>}>
+    <TopBar actions={<Button appearance="on-dark">Add a piece</Button>}>
       <Logo />
     </TopBar>
   ),

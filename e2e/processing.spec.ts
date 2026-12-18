@@ -13,7 +13,7 @@ test('shows progress and can be cancelled', async ({ page }) => {
     : 'Please keep this tab open until the score is ready.';
   await expect(page.getByText(reminder)).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Add a piece' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
   // A cancelled song must not finish later and take over the page.
   await page.waitForTimeout(1500);
@@ -124,7 +124,7 @@ test.describe('waiting for Let’s practise!', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
     // Back goes to where music is added, not to the score that was being made.
     await page.goBack();
-    await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Add a piece' })).toBeVisible();
   });
 
   test('keeps the name, who it is by and the link typed while the score is made', async ({ page }) => {

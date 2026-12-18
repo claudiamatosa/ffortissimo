@@ -177,7 +177,7 @@ test('keeps the step markers small while a file is read, in every browser', asyn
     expect([Math.round(box.width), Math.round(box.height)]).toEqual([30, 30]);
   }
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Add a piece' })).toBeVisible();
 });
 
 test.describe('on an iPhone', () => {

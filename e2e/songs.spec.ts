@@ -22,7 +22,7 @@ import {
 } from './helpers';
 import { expect, type Page, test } from './test';
 
-const importTitle = 'Add music';
+const importTitle = 'Add a piece';
 const welcomeTitle = 'Shall we practise?';
 
 test('opens the same song after a refresh', async ({ page }) => {

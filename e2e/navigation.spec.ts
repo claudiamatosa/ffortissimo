@@ -1,7 +1,7 @@
 import { chooseFile, openApp, reachPractice, songRows, toSongs } from './helpers';
 import { expect, test } from './test';
 
-const importTitle = 'Add music';
+const importTitle = 'Add a piece';
 
 test('gives every page its own address', async ({ page }) => {
   await openApp(page);

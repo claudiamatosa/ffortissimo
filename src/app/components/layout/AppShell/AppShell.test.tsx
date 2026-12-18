@@ -7,7 +7,7 @@ const parts = { panel: <aside>Panel</aside>, bar: <p>Bar</p> };
 
 test('frames a page with its title, and names the window', () => {
   renderInApp(
-    <AppShell title="Add music" {...parts}>
+    <AppShell title="Add a piece" {...parts}>
       Content
     </AppShell>,
   );
@@ -15,8 +15,8 @@ test('frames a page with its title, and names the window', () => {
   expect(screen.getByText('Bar')).toBeInTheDocument();
   expect(screen.getByRole('contentinfo')).toHaveTextContent('never uploaded');
   expect(within(screen.getByRole('contentinfo')).getByRole('button', { name: 'Settings' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { level: 1, name: 'Add music' })).not.toHaveAttribute('translate');
-  expect(document.title).toBe('Add music · ffortissimo');
+  expect(screen.getByRole('heading', { level: 1, name: 'Add a piece' })).not.toHaveAttribute('translate');
+  expect(document.title).toBe('Add a piece · ffortissimo');
 });
 
 test('leads back to the songs, and never translates the name of one', async () => {
