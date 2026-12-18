@@ -4,7 +4,7 @@ import { GAP, yOf } from '@/app/components/score/ScoreExcerpt/staff';
 
 /** One note in a small picture of a score. */
 export function ExcerptNote({ note, x }: { note: DrawnNote; x: number }) {
-  const { step, sign, hollow, stem, flag, dotted } = note;
+  const { step, sign, hollow, stem, flag, extraFlags = 0, dotted } = note;
   const y = yOf(step);
   const up = step < 4;
   const side = x + (up ? 4.5 : -4.5);
@@ -17,6 +17,11 @@ export function ExcerptNote({ note, x }: { note: DrawnNote; x: number }) {
     ...extra.map((line) => `M${x - 8} ${yOf(line)}h16`),
     ...(stem ? [`M${side} ${y}V${end}`] : []),
     ...(flag ? [`M${side} ${end}q1 6 6 ${up ? 11 : -11}`] : []),
+    // Each further flag a little along the stem, towards the note.
+    ...Array.from({ length: flag ? extraFlags : 0 }, (_, i) => {
+      const at = end + (up ? 6 : -6) * (i + 1);
+      return `M${side} ${at}q1 6 6 ${up ? 11 : -11}`;
+    }),
   ].join('');
   return (
     <g>

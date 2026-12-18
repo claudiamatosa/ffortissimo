@@ -45,9 +45,49 @@ test('reads slurs, and leaves out one that would cross to the next line', () => 
   expect(second.slurs).toEqual([[0, 2]]);
 });
 
-test('has four bars of every tune, in 4/4 or 3/4', () => {
+test('reads semiquavers, demisemiquavers, dotted quavers and semibreves', () => {
+  const [line] = readTune('C// C// C/ C/. C// C/// C/// C/ C C//');
+  expect(
+    line.notes.map(({ flag, extraFlags = 0, dotted }) => (flag ? 1 + extraFlags : 0) + (dotted ? 0.5 : 0)),
+  ).toEqual([2, 2, 1, 1.5, 2, 3, 3, 1, 0, 2]);
+  const [whole] = readTune('C--');
+  expect(whole.notes[0]).toMatchObject({ hollow: true, stem: false, flag: false });
+});
+
+test('reads sharps, flats and naturals, and the octave above the small letters', () => {
+  const notes = readTune("^F _B =E c' | e' a' C D").flatMap((line) => line.notes);
+  expect(notes.map(({ sign }) => sign)).toEqual([
+    'sharp',
+    'flat',
+    'natural',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  expect(notes.map(({ step }) => step)).toEqual([1, 4, 0, 12, 14, 17, -2, -1]);
+});
+
+test('brings the notes of a tune closer, all by the same amount, when a bar is too full for a line', () => {
+  const [roomy] = readTune('C D E F');
+  const [full] = readTune('C// D// E// F// C// D// E// F// C// D// E// F// C// D// E// F//');
+  const gapOf = ({ notes }: { notes: { x: number }[] }) => notes[1].x - notes[0].x;
+  expect(gapOf(full)).toBeLessThan(gapOf(roomy));
+  expect(full.bars[0]).toBeLessThanOrEqual(1);
+  expect(full.notes[15].x - full.notes[14].x).toBeCloseTo(gapOf(full));
+});
+
+test('has four bars of every tune, in 4/4, 3/4, 2/4 or 6/8', () => {
   for (const { lines, time } of TUNES) {
     expect(lines.flatMap(({ bars }) => bars)).toHaveLength(4);
-    expect([3, 4]).toContain(time[0]);
+    expect(['4/4', '3/4', '2/4', '6/8']).toContain(time.join('/'));
   }
+});
+
+test('has about three tunes in ten for beginners, three in ten intermediate and the rest advanced', () => {
+  const share = (level: string) => TUNES.filter((tune) => tune.level === level).length / TUNES.length;
+  expect(share('beginner')).toBeCloseTo(0.3, 1);
+  expect(share('intermediate')).toBeCloseTo(0.3, 1);
+  expect(share('advanced')).toBeCloseTo(0.4, 1);
 });

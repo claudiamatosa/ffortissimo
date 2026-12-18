@@ -23,6 +23,8 @@ export interface DrawnNote {
   hollow: boolean;
   stem: boolean;
   flag: boolean;
+  /** Flags after the first: 1 for a semiquaver, 2 for a demisemiquaver. */
+  extraFlags?: number;
   dotted: boolean;
 }
 
