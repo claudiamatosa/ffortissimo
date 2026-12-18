@@ -52,16 +52,10 @@ export interface TuneLine extends DrawnLine {
   slurs: [number, number][];
 }
 
-/**
- * Between one note and the next, whatever their lengths, in the units of the picture of a line, as near as can be. Each
- * tune has its own gap, the one nearest this that fills the first line to the end, since that line is the one that
- * shows.
- */
+/** Between one note and the next, whatever their lengths, in the units of the picture of a line. */
 const GAP = 37;
 /** After each bar line, before the first note, as a share of that gap. */
 const BAR_START = 0.4;
-/** How far a sum may be out from rounding, and still count as fitting exactly. */
-const EVEN = 1e-9;
 
 type Note = Omit<DrawnLine['notes'][number], 'x'>;
 
@@ -109,47 +103,38 @@ function readBars(written: string, beats: number) {
  * and flats come from the key. "(" before a note starts a slur and ")" after one ends it. "C D E C | E F G-" is the
  * start of Frère Jacques. `beats` is how many crotchets a bar holds: 4 in 4/4, 3 in 3/4 and in 6/8, 2 in 2/4.
  *
- * Every note is the same distance from the next, so lines are never stretched: the bars that fit go on a line, and the
- * rest on the next. `starts` says where the notes begin on the first line and on the others, after the clef, the key
+ * Every note is the same distance from the next, so lines are never stretched: each line holds as many notes as fit,
+ * and a bar that doesn't fit carries on at the start of the next. `starts` says where the notes begin on the first line and on the others, after the clef, the key
  * and the time signature. A slur that would cross from one line to the next is left out.
  */
 export function readTune(written: string, beats = 4, starts: [number, number] = [30, 30]): TuneLine[] {
   const { bars, slurs } = readBars(written, beats);
-  const roomOf = (bar: Note[]) => BAR_START + bar.length;
-  // The widest gap at which every bar fits on a line of its own.
-  const widest = (WIDTH - Math.max(...starts)) / Math.max(...bars.map(roomOf));
-  // The gaps that end the first line on a bar line, with one bar on it, two, and so on.
-  const filling: number[] = [];
-  let filled = 0;
+  const lines: { notes: DrawnLine['notes']; bars: number[]; room: number; at: number }[] = [];
+  const newLine = () => {
+    const line = {
+      notes: [] as DrawnLine['notes'],
+      bars: [] as number[],
+      room: (WIDTH - starts[lines.length ? 1 : 0]) / GAP,
+      at: BAR_START,
+    };
+    lines.push(line);
+    return line;
+  };
+  let line = newLine();
   for (const bar of bars) {
-    filled += roomOf(bar);
-    const gap = (WIDTH - starts[0]) / filled;
-    if (gap <= widest * (1 + EVEN)) filling.push(gap);
-  }
-  const nearest = (a: number, b: number) => (Math.abs(Math.log(a / GAP)) <= Math.abs(Math.log(b / GAP)) ? a : b);
-  const gap = filling.length > 0 ? filling.reduce(nearest) : Math.min(GAP, widest);
-  const roomOn = (line: number) => (WIDTH - starts[line ? 1 : 0]) / gap;
-  const lines: Note[][][] = [];
-  for (const bar of bars) {
-    const line = lines.at(-1);
-    const used = line?.reduce((sum, each) => sum + roomOf(each), 0) ?? 0;
-    if (line && used + roomOf(bar) <= roomOn(lines.length - 1) * (1 + EVEN)) line.push(bar);
-    else lines.push([bar]);
+    if (line.notes.length > 0) {
+      line.at += BAR_START;
+      if (line.at + 1 > line.room) line = newLine();
+    }
+    for (const note of bar) {
+      if (line.at + 1 > line.room) line = newLine();
+      line.notes.push({ ...note, x: (line.at + 0.5) / line.room });
+      line.at += 1;
+    }
+    line.bars.push(line.at / line.room);
   }
   let first = 0;
-  return lines.map((line, i) => {
-    const room = roomOn(i);
-    let at = 0;
-    const notes: DrawnLine['notes'] = [];
-    const ends: number[] = [];
-    for (const bar of line) {
-      at += BAR_START;
-      for (const note of bar) {
-        notes.push({ ...note, x: (at + 0.5) / room });
-        at += 1;
-      }
-      ends.push(at / room);
-    }
+  return lines.map(({ notes, bars: ends }) => {
     const last = first + notes.length - 1;
     const own = slurs.filter(([from, to]) => from >= first && to <= last);
     const drawn = { notes, bars: ends, slurs: own.map(([from, to]): [number, number] => [from - first, to - first]) };

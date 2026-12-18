@@ -12,11 +12,14 @@ test('keeps every note the same distance from the next, whatever its length', ()
   expect(gaps[3]).toBeGreaterThan(gaps[0]);
 });
 
-test('puts on a line the bars that fit, and the rest on the next, without stretching', () => {
+test('fills each line with as many notes as fit, and carries the rest of a bar to the next', () => {
   const crotchets = readTune('C D E F | G A B c | C D E F | G A B c');
-  const quavers = readTune('C/ D/ E/ F/ G/ A/ | C/ D/ E/ F/ G/ A/', 3);
   expect(crotchets.map(({ bars }) => bars.length)).toEqual([2, 2]);
+  const quavers = readTune('C/ D/ E/ F/ G/ A/ | C/ D/ E/ F/ G/ A/', 3);
+  expect(quavers.map(({ notes }) => notes.length)).toEqual([8, 4]);
+  // The second bar starts on the first line and ends on the second.
   expect(quavers.map(({ bars }) => bars.length)).toEqual([1, 1]);
+  for (const { notes } of [...crotchets, ...quavers]) expect(notes.at(-1)?.x).toBeLessThan(1);
   // The same gap on every line, where the notes start in the same place.
   expect(crotchets[1].notes[1].x - crotchets[1].notes[0].x).toBeCloseTo(
     crotchets[0].notes[1].x - crotchets[0].notes[0].x,
@@ -46,10 +49,10 @@ test('reads slurs, and leaves out one that would cross to the next line', () => 
 });
 
 test('reads semiquavers, demisemiquavers, dotted quavers and semibreves', () => {
-  const [line] = readTune('C// C// C/ C/. C// C/// C/// C/ C C//');
-  expect(
-    line.notes.map(({ flag, extraFlags = 0, dotted }) => (flag ? 1 + extraFlags : 0) + (dotted ? 0.5 : 0)),
-  ).toEqual([2, 2, 1, 1.5, 2, 3, 3, 1, 0, 2]);
+  const notes = readTune('C// C// C/ C/. C// C/// C/// C/ C C//').flatMap((line) => line.notes);
+  expect(notes.map(({ flag, extraFlags = 0, dotted }) => (flag ? 1 + extraFlags : 0) + (dotted ? 0.5 : 0))).toEqual([
+    2, 2, 1, 1.5, 2, 3, 3, 1, 0, 2,
+  ]);
   const [whole] = readTune('C--');
   expect(whole.notes[0]).toMatchObject({ hollow: true, stem: false, flag: false });
 });
@@ -69,27 +72,11 @@ test('reads sharps, flats and naturals, and the octave above the small letters',
   expect(notes.map(({ step }) => step)).toEqual([1, 4, 0, 12, 14, 17, -2, -1]);
 });
 
-test('brings the notes of a tune closer, all by the same amount, when a bar is too full for a line', () => {
-  const [roomy] = readTune('C D E F');
-  const [full] = readTune('C// D// E// F// C// D// E// F// C// D// E// F// C// D// E// F//');
-  const gapOf = ({ notes }: { notes: { x: number }[] }) => notes[1].x - notes[0].x;
-  expect(gapOf(full)).toBeLessThan(gapOf(roomy));
-  expect(full.bars[0]).toBeLessThanOrEqual(1);
-  expect(full.notes[15].x - full.notes[14].x).toBeCloseTo(gapOf(full));
-});
-
-test('ends the first line of every tune on a bar line, so that the line is full to the end', () => {
-  for (const { name, lines } of TUNES) expect(lines[0].bars.at(-1), name).toBeCloseTo(1);
-});
-
-test('keeps the notes of every tune for beginners near the usual distance apart', () => {
-  for (const { name, level, fifths, lines } of TUNES) {
-    if (level !== 'beginner') continue;
-    const [first, second] = lines[0].notes;
-    const gap = (second.x - first.x) * (WIDTH - startOf(fifths, true));
-    expect(gap, name).toBeGreaterThan(25);
-    expect(gap, name).toBeLessThan(50);
-  }
+test('keeps the notes of every tune the same distance apart', () => {
+  const gaps = TUNES.map(
+    ({ fifths, lines: [{ notes }] }) => (notes[1].x - notes[0].x) * (WIDTH - startOf(fifths, true)),
+  );
+  for (const gap of gaps) expect(gap).toBeCloseTo(gaps[0]);
 });
 
 test('has four bars of every tune, in 4/4, 3/4, 2/4 or 6/8', () => {
