@@ -38,7 +38,7 @@ test('accepts a dropped song', () => {
 test('turns down other files, then accepts a good one', async () => {
   const { user, onFiles } = setUp();
   await user.upload(screen.getByLabelText('Choose a file'), notes);
-  expect(screen.getByRole('alert')).toHaveTextContent('We can’t use that kind of file');
+  expect(screen.getByRole('alert')).toHaveTextContent('I can’t use that kind of file');
   expect(onFiles).not.toHaveBeenCalled();
   await user.upload(screen.getByLabelText('Choose a file'), song);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();

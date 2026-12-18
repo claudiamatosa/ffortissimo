@@ -183,6 +183,7 @@ export function EditorWorkspace({ title, label, composing, start: menus }: Edito
       <ScoreSheet
         label={label}
         title={project.title}
+        link={project.link}
         start={
           menus ?? (
             <>

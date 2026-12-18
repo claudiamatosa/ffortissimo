@@ -16,6 +16,9 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
+    // The built app keeps its files with a service worker, which would answer before what tests fake. offline.spec.ts
+    // lets it.
+    serviceWorkers: 'block',
   },
   projects: [
     {

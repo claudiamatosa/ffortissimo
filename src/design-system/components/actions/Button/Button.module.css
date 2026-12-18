@@ -29,14 +29,21 @@
   background: var(--action-primary-hover);
 }
 
-/* An edge, so that it shows on the light top bar as well. */
+/* The main button on a dark surface: light on Dark, purple in Light, with an edge so that it always shows. */
 .onDark {
-  border-color: var(--border-on-dark-strong);
+  border-color: var(--border-main-on-dark);
+  background: var(--action-main-on-dark);
+  color: var(--text-main-on-dark);
 }
 
+.onDark:hover {
+  background: var(--action-main-on-dark-hover);
+}
+
+/* The other buttons on a dark surface: filled on Dark, outlined in Light. */
 .quiet {
-  border-color: transparent;
-  background: var(--surface-dark-control);
+  border-color: var(--border-secondary-on-dark);
+  background: var(--action-secondary-on-dark);
   color: var(--text-on-dark);
 }
 

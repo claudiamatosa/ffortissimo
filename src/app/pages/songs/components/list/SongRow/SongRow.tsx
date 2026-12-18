@@ -55,7 +55,7 @@ export function SongRow({ song }: { song: SavedSong }) {
   const t = useT();
   const text = useSongText();
   const form = useId();
-  const { id, title, composer } = song;
+  const { id, title, composer, link } = song;
 
   const play = (
     <span className={styles.play}>
@@ -69,7 +69,7 @@ export function SongRow({ song }: { song: SavedSong }) {
     // A song always keeps some name.
     const next = { title: read('title') || title, composer: read('composer') || undefined };
     setEditing(false);
-    if (next.title !== title || next.composer !== composer) void editSong(id, next);
+    if (next.title !== title || next.composer !== composer) void editSong(id, { ...next, link });
   };
   const field = {
     form,

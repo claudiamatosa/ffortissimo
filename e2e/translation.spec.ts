@@ -1,4 +1,4 @@
-import { chooseFile, fixture, type Scenario } from './helpers';
+import { chooseFile, fixture, practise, type Scenario } from './helpers';
 import { expect, type Page, test } from './test';
 
 // The pseudo language wraps every translated message in ⟦ ⟧, so anything without it was hard-coded.
@@ -59,6 +59,10 @@ test('translates file errors', async ({ page }) => {
 test('translates every page of a song', async ({ page, isMobile }) => {
   await openPseudo(page);
   await page.locator('input[type=file][accept*=mp3]').setInputFiles(fixture('northbound.mp3'));
+  // The score waits, with its details, until the person opens it.
+  await page.getByTestId('practise').waitFor();
+  expect(await untranslated(page)).toEqual([]);
+  await page.getByTestId('practise').click();
   await page.waitForURL(/practice/);
   await page.getByTestId('score-view').locator('svg').first().waitFor();
   expect(await untranslated(page)).toEqual([]);
@@ -107,5 +111,7 @@ test('falls back to English for a language we do not have', async ({ browser }) 
   await page.goto('http://127.0.0.1:4179/?engine=ok#/add');
   await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
   await chooseFile(page);
+  // A page of its own, without the setup that presses this.
+  await practise(page);
   await expect(page.getByRole('heading', { level: 1, name: /^Practice / })).toBeVisible();
 });

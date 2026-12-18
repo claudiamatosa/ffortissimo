@@ -110,6 +110,11 @@ export async function addAnother(page: Page) {
   await page.getByRole('banner').getByRole('link', { name: 'Add music' }).click();
 }
 
+/** A score that is ready, or sheet music in MusicXML, waits for this before it opens in practice. */
+export async function practise(page: Page) {
+  await page.getByRole('button', { name: 'Let’s practise!' }).click();
+}
+
 /** A new song read from sheet music, with its score drawn. */
 export async function reachSheet(page: Page, name = 'ode-to-joy.musicxml') {
   await openApp(page);

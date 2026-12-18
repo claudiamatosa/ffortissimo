@@ -18,6 +18,8 @@ export interface SavedSong {
   duration: number;
   changes: number;
   composer?: string;
+  /** The page the music came from. */
+  link?: string;
   fromSheet: boolean;
   /** Started here from an empty page. */
   written?: boolean;
@@ -267,10 +269,10 @@ export function browserLibrary(): Library {
         void navigator.storage?.persist?.().catch(() => {});
       }),
 
-    edit: (id, { title, composer }) =>
+    edit: (id, { title, composer, link }) =>
       transact('readwrite', async (details) => {
         const song = await result<Details | undefined>(details.get(id));
-        if (song) await result(details.put(outdated({ ...song, title, composer })));
+        if (song) await result(details.put(outdated({ ...song, title, composer, link })));
       }),
 
     copied: (id) =>
@@ -328,8 +330,22 @@ const addedAt = (song: Pick<Details, 'addedAt' | 'changedAt'>) => song.addedAt ?
 const current = (song: Saved) => (song.ticks ? song : inTicks(song)) as Saved;
 
 function describe(saved: Saved): SavedSong {
-  const { id, title, composer, duration, melody, grid, written, settings, edits, changedAt, openedAt, bytes, copy } =
-    saved;
+  const {
+    id,
+    title,
+    composer,
+    link,
+    duration,
+    melody,
+    grid,
+    written,
+    settings,
+    edits,
+    changedAt,
+    openedAt,
+    bytes,
+    copy,
+  } = saved;
   // A song written here can have changed its key and tempo since the empty page.
   const sheet = saved.sheet && (written ? applyHistory(saved.sheet, edits?.[settings.difficulty]) : saved.sheet);
   const { speed = 1, measure, finished } = settings;
@@ -339,6 +355,7 @@ function describe(saved: Saved): SavedSong {
     duration,
     changes: Object.values(edits ?? {}).reduce((sum, history) => sum + changeCount(history), 0),
     ...(composer && { composer }),
+    ...(link && { link }),
     fromSheet: Boolean(sheet),
     ...(written && { written }),
     ...(sheet?.other && { duet: true }),

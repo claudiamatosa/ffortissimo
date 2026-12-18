@@ -162,6 +162,7 @@ test('starts from the first visit and from Add music, except on phones', async (
     const add = await page.getByRole('main').getByRole('link', { name: 'Add music' }).boundingBox();
     const open = await page.locator('label', { hasText: 'Open saved music' }).boundingBox();
     expect(open!.height).toBe(add!.height);
+    expect(open!.x).toBeGreaterThan(add!.x);
     await page.goto('/?engine=ok#/add');
     await expect(page.getByRole('button', { name: 'Compose a song' })).toBeHidden();
     return;
@@ -177,7 +178,8 @@ test('starts from the first visit and from Add music, except on phones', async (
 async function composeImported(page: Page) {
   await page.goto('/?engine=ok#/add');
   await page.getByLabel('Choose a file').setInputFiles('e2e/fixtures/ode-to-joy.musicxml');
-  await page.waitForURL(/practice/);
+  // Waiting here lets the score that is ready open, as the test setup presses "Let’s practise!".
+  await expect(page).toHaveURL(/practice$/);
   await page.getByRole('link', { name: 'Compose' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Compose Ode to Joy' })).toBeVisible();
 }

@@ -54,3 +54,11 @@ test('is only the music when it is on the full screen', () => {
   expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   expect(screen.getByRole('img', { name: 'Full violin score for Winter Song' })).toBeInTheDocument();
 });
+
+test('opens the original from the top right, only when the song has a link', () => {
+  const { unmount } = renderInApp(<ScoreReader position={0} />, { open: sampleOpen() });
+  expect(screen.queryByRole('link', { name: 'View original' })).not.toBeInTheDocument();
+  unmount();
+  renderInApp(<ScoreReader position={0} />, { open: sampleOpen({ link: 'https://example.org/winter' }) });
+  expect(screen.getByRole('link', { name: 'View original' })).toHaveAttribute('href', 'https://example.org/winter');
+});

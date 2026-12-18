@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { ToolCredits } from '@/app/components/credits/ToolCredits/ToolCredits';
+import { AppUpdates } from '@/app/components/settings/AppUpdates/AppUpdates';
 import { AudioTools } from '@/app/components/settings/AudioTools/AudioTools';
 import { SongsStorage } from '@/app/components/settings/SongsStorage/SongsStorage';
 import { type Colours, useColours } from '@/app/hooks/useColours';
@@ -12,8 +13,8 @@ import { useT } from '@/i18n/useT';
 import styles from './Settings.module.css';
 
 /**
- * The gear on the bar at the bottom of every page: colours, shortcuts, the space that songs and tools take, and what
- * the app is made with.
+ * The gear on the bar at the bottom of every page: colours, shortcuts, the space that songs and tools take, updates and
+ * what the app is made with. On phones it opens in the middle of the screen.
  */
 export function Settings() {
   const t = useT();
@@ -24,6 +25,7 @@ export function Settings() {
     <Opener
       name={t('settings.title')}
       button={<Icon name="settings" />}
+      centred
       className={styles.settings}
       buttonClass={styles.button}
       sheetClass={styles.sheet}
@@ -50,6 +52,7 @@ export function Settings() {
           </section>
           <SongsStorage />
           <AudioTools />
+          <AppUpdates />
           <ToolCredits />
         </>
       )}

@@ -162,7 +162,8 @@ test('records into an imported song, and stops at its last measure', async ({ pa
   await singInto(page, TUNE);
   await page.goto('/?engine=ok#/add');
   await page.getByLabel('Choose a file').setInputFiles('e2e/fixtures/ode-to-joy.musicxml');
-  await page.waitForURL(/practice/);
+  // Waiting here lets the score that is ready open, as the test setup presses "Let’s practise!".
+  await expect(page).toHaveURL(/practice$/);
   await page.getByRole('link', { name: 'Compose' }).click();
   // The last note, chosen with the keyboard, which every browser can reach.
   await page.locator('[data-score-keys]').focus();

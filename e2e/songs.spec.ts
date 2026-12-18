@@ -62,7 +62,7 @@ test('keeps every backing track, in the browser and in saved files', async ({ pa
   // The list has a button of the same name, which goes away with the last song.
   await page.getByRole('heading', { name: 'Shall we practise?' }).waitFor();
   await page
-    .getByLabel('Open saved music')
+    .getByLabel(/^Open saved( music)?$/)
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
   await toPractice(page);
   expectSame(await tracks(page));

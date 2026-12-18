@@ -64,7 +64,7 @@ export interface Copy {
 }
 
 /** What can be changed about a song in the list. Without a composer, none is shown. */
-export type SongDetails = Pick<Project, 'title' | 'composer'>;
+export type SongDetails = Pick<Project, 'title' | 'composer' | 'link'>;
 
 export interface Project {
   /** Its place in this browser's library, and in page addresses. */
@@ -73,6 +73,8 @@ export interface Project {
   fileName: string;
   /** Who wrote it, from the sheet music or typed in the list of songs. */
   composer?: string;
+  /** The page the music came from, typed while its score was made. Always http or https, as `readLink` makes it. */
+  link?: string;
   duration: number;
   /** What was sung, for songs from recordings. Empty for songs from sheet music. */
   melody: SungNote[];

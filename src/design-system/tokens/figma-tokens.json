@@ -1,6 +1,7 @@
 {
   "primitives": {
     "velvet-100": "#edecee",
+    "velvet-150": "#c1b1c5",
     "velvet-200": "#97909f",
     "velvet-300": "#5d5367",
     "velvet-500": "#4a3f54",
@@ -20,6 +21,8 @@
     "grey-400": "#938c97",
     "grey-600": "#403a45",
     "ink": "#1c191e",
+    "paper-90": "#e1dee3",
+    "ink-90": "#2c282f",
     "pencil-red": "#9e1c13",
     "pencil-blue": "#2249a8",
     "red-100": "#f8f0f1",
@@ -89,7 +92,15 @@
     "fingerboard/fret": "fret",
     "fingerboard/string": "string",
     "fingerboard/nut": "nut",
-    "brand/logo": "gold-logo"
+    "brand/logo": "gold-logo",
+    "action/main-on-dark": "paper",
+    "action/main-on-dark-hover": "grey-100",
+    "text/main-on-dark": "ink",
+    "border/main-on-dark": "velvet-100",
+    "action/secondary-on-dark": "velvet-900",
+    "border/secondary-on-dark": "velvet-900",
+    "surface/footnote": "raspberry-500",
+    "text/footnote": "paper-90"
   },
   "semanticLight": {
     "brand/logo": "gold-logo-light",
@@ -109,7 +120,15 @@
     "border/on-dark-strong": "grey-400",
     "focus/ring-on-dark": "velvet-500",
     "progress/track-on-bar": "grey-200",
-    "progress/played": "velvet-500"
+    "progress/played": "velvet-500",
+    "action/main-on-dark": "velvet-500",
+    "action/main-on-dark-hover": "velvet-700",
+    "text/main-on-dark": "paper",
+    "border/main-on-dark": "velvet-500",
+    "action/secondary-on-dark": "paper",
+    "border/secondary-on-dark": "grey-400",
+    "surface/footnote": "velvet-150",
+    "text/footnote": "ink-90"
   },
   "layout": {
     "space/4": 4,

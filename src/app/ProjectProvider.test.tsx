@@ -147,6 +147,11 @@ test('follows a song from import to review', async () => {
   });
 
   await act(async () => engine.finish({ melody, grid, backing }));
+  // Ready, and waiting for the person, however quickly it was made.
+  expect(path()).toBe('/processing');
+  expect(store().job).toMatchObject({ ready: true });
+  expect(store().open).toBeUndefined();
+  await act(async () => store().practise());
   const { id } = store().open!.project;
   expect(path()).toBe(`/songs/${id}/practice`);
   expect(library.kept.get(id)).toMatchObject({ title: 'Winter Song' });
@@ -156,6 +161,29 @@ test('follows a song from import to review', async () => {
     project: { title: 'Winter Song', duration: 2, settings: { difficulty: 'Beginner' } },
   });
   expect(store().open!.musicXml).toContain('Winter Song');
+});
+
+test('opens the song with the details typed while it was made', async () => {
+  const { begin, engine, library, store } = setUp();
+  await begin();
+  expect(store().job!.details).toEqual({ title: 'Winter Song' });
+  const details = { title: 'Northbound', composer: 'Noor Haddad', link: 'https://example.org/northbound' };
+  act(() => store().describeSong(details));
+  expect(store().job!.details).toEqual(details);
+  await act(async () => engine.finish({ melody, grid, backing }));
+  await act(async () => store().practise());
+  expect(store().open!.project).toMatchObject(details);
+  expect(library.kept.get(store().open!.project.id)).toMatchObject(details);
+});
+
+test('keeps some name, and who wrote the sheet music, when those are left empty', async () => {
+  const { store, reading } = setUp();
+  await act(async () => void store().process(pdf()));
+  act(() => store().describeSong({ title: '', link: 'https://example.org/ode' }));
+  await act(async () => reading.finish({ musicXml: odeXml(), hardToRead: false }));
+  await act(async () => store().practise());
+  // The name in the sheet music, rather than the name of the file.
+  expect(store().open!.project).toMatchObject({ title: 'Ode to Joy', link: 'https://example.org/ode' });
 });
 
 test.each([
@@ -195,6 +223,16 @@ test('says when the song itself cannot be read', async () => {
     retry: undefined,
     song: { title: 'Winter Song', step: 'tools' },
   });
+});
+
+test('lets go of a score that is ready when the page is left without practising', async () => {
+  const { begin, engine, store, path } = setUp();
+  await begin();
+  await act(async () => engine.finish({ melody, grid, backing }));
+  await act(async () => store().leaveNaming());
+  expect(path()).toBe('/add');
+  expect(store().job).toBeUndefined();
+  expect(store().open).toBeUndefined();
 });
 
 test('cancels when the processing page is left, without calling it a problem', async () => {
@@ -420,11 +458,19 @@ const sheet = (fileName: string, file: () => ArrayBuffer): Source => ({
   load: async () => file(),
 });
 
-test('opens sheet music straight on review, without processing', async () => {
+test('asks for the details of sheet music, filled in from it, then opens it in practice without processing', async () => {
   const { store, path, library } = setUp();
   await act(() => store().process(sheet('ode-to-joy.musicxml', () => odeToJoy())));
   expect(store().problem).toBeUndefined();
+  expect(path()).toBe('/details');
+  expect(store().naming).toEqual({ fileName: 'ode-to-joy.musicxml', details: { title: 'Ode to Joy' } });
+  expect(store().open).toBeUndefined();
+  act(() => store().describeSong({ title: 'Ode to Joy', link: 'https://example.org/ode' }));
+  expect(store().naming!.details).toEqual({ title: 'Ode to Joy', link: 'https://example.org/ode' });
+  await act(async () => store().practise());
+  expect(store().naming).toBeUndefined();
   const open = store().open!;
+  expect(open.project.link).toBe('https://example.org/ode');
   expect(path()).toBe(`/songs/${open.project.id}/practice`);
   expect(store().job).toBeUndefined();
   expect(open).toMatchObject({ fromSheet: true, project: { title: 'Ode to Joy', fileName: 'ode-to-joy.musicxml' } });
@@ -435,9 +481,32 @@ test('opens sheet music straight on review, without processing', async () => {
   expect(library.kept.get(open.project.id)?.sheet?.notes).toHaveLength(62);
 });
 
+test('opens sheet music once, however often it is asked to while Practice loads', async () => {
+  const { store, library } = setUp();
+  await act(() => store().process(sheet('ode-to-joy.musicxml', () => odeToJoy())));
+  await act(async () => {
+    store().practise();
+    store().practise();
+  });
+  const { id } = store().open!.project;
+  await act(async () => store().practise());
+  expect(store().open!.project.id).toBe(id);
+  expect(library.save).toHaveBeenCalledTimes(1);
+});
+
+test('leaves sheet music that is waiting for its details, to add something else', async () => {
+  const { store, path } = setUp();
+  await act(() => store().process(sheet('ode-to-joy.musicxml', () => odeToJoy())));
+  await act(async () => store().leaveNaming());
+  expect(path()).toBe('/add');
+  expect(store().naming).toBeUndefined();
+  expect(store().open).toBeUndefined();
+});
+
 test('changes and undoes a song from sheet music like any other', async () => {
   const { store } = setUp();
   await act(() => store().process(sheet('ode-to-joy.musicxml', () => odeToJoy(true))));
+  await act(async () => store().practise());
   const first = store().open!.score;
   act(() => store().changeScore(remove(first, first.notes[0]).score));
   expect(store().open).toMatchObject({ changes: 1, canUndo: true });
@@ -491,6 +560,8 @@ test('reads a PDF on the reading screen, then opens it on review', async () => {
   expect(store().job!.progress).toEqual({ step: 'pages', fraction: 0.5, pages: 2 });
   expect(store().job!.log.map((l) => l.id)).toEqual(['log.readingTools', 'log.openedSheet']);
   await act(async () => reading.finish({ musicXml: odeXml(), hardToRead: false }));
+  expect(store().job).toMatchObject({ ready: true });
+  await act(async () => store().practise());
   expect(path()).toMatch(/^\/songs\/.+\/practice$/);
   expect(store().open).toMatchObject({ fromSheet: true, project: { fileName: 'ode.pdf' } });
   expect(store().job).toBeUndefined();
@@ -541,6 +612,7 @@ test('opens a violin part alone without a backing', async () => {
   await act(async () => void store().process(pdf()));
   const violin = new TextDecoder().decode(odeToJoy(true));
   await act(async () => reading.finish({ musicXml: violin, hardToRead: false }));
+  await act(async () => store().practise());
   expect(store().open).toMatchObject({ fromSheet: true });
   expect(store().open!.tracks.backing).toBeUndefined();
 });

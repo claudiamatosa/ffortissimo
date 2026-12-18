@@ -1,8 +1,10 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { chooseFiles } from './src/core/offline/files.ts';
 
 /**
  * What the page may load: only its own files. If something harmful ever got into the page, it could not run other
@@ -18,6 +20,8 @@ const POLICY = [
   "font-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
+  // The description that lets the app be installed.
+  "manifest-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
 ].join('; ');
@@ -69,10 +73,51 @@ const pdfjsAssets: Plugin = {
   },
 };
 
+/**
+ * Builds the service worker as sw.js, beside the page, with the names of every file of this build written into it. Its
+ * bytes change whenever a file does, which is how browsers find out that there is a new version.
+ */
+const WORKER = 'src/core/offline/serviceWorker.ts';
+const offlineApp: Plugin = {
+  name: 'offline-app',
+  apply: 'build',
+  // After the other plugins have added their files, such as those of PDF.js and the page itself.
+  enforce: 'post',
+  buildStart() {
+    this.emitFile({ type: 'chunk', id: WORKER, fileName: 'sw.js' });
+  },
+  generateBundle(_, bundle) {
+    const worker = bundle['sw.js'];
+    if (worker?.type !== 'chunk') return this.error('The service worker was not built');
+    const content = (file: (typeof bundle)[string]) => (file.type === 'chunk' ? file.code : file.source);
+    // Files in public are copied as they are, after this.
+    const publicFolder = new URL('./public', import.meta.url).pathname;
+    const publicFiles = existsSync(publicFolder)
+      ? filesIn(publicFolder).map((path) => ({
+          path: relative(publicFolder, path).split(sep).join('/'),
+          bytes: readFileSync(path),
+        }))
+      : [];
+    const built = Object.values(bundle)
+      .filter(({ fileName }) => fileName !== 'sw.js')
+      .map((file) => ({ path: file.fileName, bytes: content(file) }));
+    const all = [...built, ...publicFiles];
+    const hash = createHash('sha256');
+    for (const { path, bytes } of all.sort((a, b) => (a.path < b.path ? -1 : 1))) hash.update(path).update(bytes);
+    const files = {
+      version: hash.digest('hex').slice(0, 16),
+      ...chooseFiles(all.map(({ path, bytes }) => ({ path, bytes: Buffer.byteLength(bytes) }))),
+    };
+    const placeholder = /([`"'])__OFFLINE_FILES__\1/;
+    if (!placeholder.test(worker.code)) return this.error('The service worker has no place for the files');
+    worker.code = worker.code.replace(placeholder, JSON.stringify(JSON.stringify(files)));
+  },
+};
+
 export default defineConfig({
   // Relative paths let the same build run at any GitHub Pages address.
   base: './',
-  plugins: [react(), securityPolicy, pdfjsAssets],
+  plugins: [react(), securityPolicy, pdfjsAssets, offlineApp],
   // The licences of everything the app includes, published next to it.
   build: { license: { fileName: 'licenses.md' } },
   resolve: { alias: { '@': new URL('./src', import.meta.url).pathname } },

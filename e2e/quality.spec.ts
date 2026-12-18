@@ -65,6 +65,19 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await chooseFile(page);
     await page.getByRole('alert').waitFor();
   },
+  'details of sheet music': async (page) => {
+    // Waits here, rather than going on to Practice as the other screens do.
+    await page.removeLocatorHandler(page.getByRole('button', { name: 'Let’s practise!' }));
+    await openApp(page);
+    await chooseFile(page, 'ode-to-joy.musicxml');
+    await page.getByText('Ready when you are').waitFor();
+  },
+  'score ready to practise': async (page) => {
+    await page.removeLocatorHandler(page.getByRole('button', { name: 'Let’s practise!' }));
+    await openApp(page);
+    await chooseFile(page);
+    await page.getByText('Ready when you are').waitFor();
+  },
   'sheet music': (page) => reachSheet(page),
   'no piano part': (page) => reachSheet(page, 'violin-only.musicxml'),
   'metronome practice': async (page) => {

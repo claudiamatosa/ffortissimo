@@ -334,6 +334,14 @@ test('keeps the composer and the place someone stopped at, and checks both', () 
     expect(() => readDetails(roundTrip({ ...sheetDetails, ...bad }))).toThrow();
 });
 
+test('keeps the link to the original, only when it is a web page', () => {
+  const link = 'https://imslp.org/wiki/Minuet_in_G';
+  expect(readDetails(roundTrip({ ...sheetDetails, link }))).toMatchObject({ link });
+  expect(readDetails(roundTrip(sheetDetails))).not.toHaveProperty('link');
+  for (const bad of ['javascript:alert(1)', 'imslp.org/wiki', '', 7])
+    expect(() => readDetails(roundTrip({ ...sheetDetails, link: bad }))).toThrow();
+});
+
 test('refuses a written song that would take hours, in any version', () => {
   const hours = { ...page, measures: 3000, bpm: 1 };
   const history = (over: Record<string, unknown>) => ({

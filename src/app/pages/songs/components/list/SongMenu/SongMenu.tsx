@@ -4,6 +4,7 @@ import { MODES } from '@/app/modes';
 import { DeleteSongDialog } from '@/app/pages/songs/components/list/DeleteSongDialog/DeleteSongDialog';
 import { songPath } from '@/app/paths';
 import type { SavedSong } from '@/core/project/library';
+import { isLink } from '@/core/project/link';
 import { useProjectStore } from '@/core/project/projectStore';
 import { ButtonLink } from '@/design-system/components/actions/ButtonLink/ButtonLink';
 import { Icon } from '@/design-system/components/icons/Icon/Icon';
@@ -24,7 +25,7 @@ export function SongMenu({ song, onEdit, buttonRef }: SongMenuProps) {
   const copyText = useCopyText();
   const { deleteSong, saveCopy } = useProjectStore();
   const [deleting, setDeleting] = useState(false);
-  const { id, title, changes, bytes, copy } = song;
+  const { id, title, changes, bytes, copy, link } = song;
   return (
     <>
       <Opener
@@ -54,6 +55,11 @@ export function SongMenu({ song, onEdit, buttonRef }: SongMenuProps) {
             >
               {t('file.copy')}
             </button>
+            {isLink(link) && (
+              <a className={styles.item} href={link} target="_blank" rel="noopener noreferrer" onClick={close}>
+                {t('original.view')}
+              </a>
+            )}
             <hr />
             <button
               type="button"

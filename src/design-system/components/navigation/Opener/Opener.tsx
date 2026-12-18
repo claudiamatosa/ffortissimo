@@ -1,5 +1,6 @@
 import { type ReactNode, type Ref, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { cx } from '@/shared/cx';
+import { SMALL_SCREEN } from '@/shared/useMediaQuery';
 import styles from './Opener.module.css';
 
 interface OpenerProps {
@@ -12,6 +13,8 @@ interface OpenerProps {
   className?: string;
   /** Opens above its button, and as wide, as the settings on the playback bar do. */
   up?: boolean;
+  /** On phones, the sheet is in the middle of the window, where a button near the edge would leave it cut off. */
+  centred?: boolean;
   /** What opens. `close` is for choices that finish it. */
   children: (close: () => void) => ReactNode;
 }
@@ -31,12 +34,17 @@ export function Opener({
   sheetClass,
   className,
   up = false,
+  centred = false,
   children,
 }: OpenerProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [above, setAbove] = useState(up);
   const [room, setRoom] = useState<number>();
+  // How far from the left of the opener the sheet starts, when it is in the middle of the window.
+  const [left, setLeft] = useState<number>();
+  // That sheet ends where the button does, so the corner between them is square.
+  const [isFlush, setFlush] = useState(false);
   const whole = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLFieldSetElement>(null);
 
@@ -48,7 +56,16 @@ export function Opener({
     const isAbove = up || (height > below && top - EDGE > below);
     setAbove(isAbove);
     setRoom(isAbove ? top - EDGE : below);
-  }, [open, up]);
+    const isMiddle = centred && matchMedia(SMALL_SCREEN).matches;
+    const { left: start, right: end } = whole.current!.getBoundingClientRect();
+    const width = sheet.current!.offsetWidth;
+    // In the middle, then moved as little as it takes to cover the button, so the two still join.
+    let from = (document.documentElement.clientWidth - width) / 2;
+    from += Math.max(0, end - (from + width));
+    from = Math.min(from, start);
+    setLeft(isMiddle ? from - start : undefined);
+    setFlush(isMiddle && Math.abs(from + width - end) < 1);
+  }, [open, up, centred]);
 
   useEffect(() => {
     if (!open) return;
@@ -73,7 +90,15 @@ export function Opener({
   return (
     <div
       ref={whole}
-      className={cx(styles.opener, up && styles.up, open && styles.open, above && styles.above, className)}
+      className={cx(
+        styles.opener,
+        up && styles.up,
+        open && styles.open,
+        above && styles.above,
+        left !== undefined && styles.middle,
+        isFlush && styles.flush,
+        className,
+      )}
     >
       <button
         ref={buttonRef}
@@ -91,7 +116,7 @@ export function Opener({
           ref={sheet}
           id={id}
           className={cx(styles.sheet, sheetClass)}
-          style={{ maxHeight: room }}
+          style={{ maxHeight: room, left }}
           aria-label={name}
         >
           {children(() => setOpen(false))}

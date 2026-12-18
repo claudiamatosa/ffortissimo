@@ -29,7 +29,7 @@ export const BeforeTheFirstStop: StoryObj<typeof meta> = {
     counter: undefined,
     close: undefined,
     title: 'For students',
-    children: 'To help you get started, we’ll look at an example song, starting with Practice.',
+    children: 'To help you get started, I’ll show you an example song, starting with Practice.',
     actions: (
       <>
         <Button>Not now</Button>

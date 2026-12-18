@@ -30,7 +30,7 @@ test('offers the same song again when that could work', async () => {
 
 test('asks for another song when the same one would fail again', async () => {
   const { user, store } = renderInApp(<ImportPage />, { problem: { reason: 'no-melody' } });
-  expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t find a clear melody');
+  expect(screen.getByRole('alert')).toHaveTextContent('I couldn’t find a clear melody');
   expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   await user.upload(screen.getByLabelText('Choose another file'), file);
   expect(store.process).toHaveBeenCalledOnce();

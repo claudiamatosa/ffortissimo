@@ -17,6 +17,9 @@
 
 .menu > button,
 .menu .item {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
   justify-content: flex-start;
   min-height: 44px;
   padding: 0 var(--space-14);

@@ -8,6 +8,7 @@ import {
   openApp,
   openForSheet,
   openSetting,
+  practise,
   reachSheet,
   saved,
   songRows,
@@ -100,7 +101,7 @@ test('offers the metronome when the music has no piano part', async ({ page }) =
 test('says when a file has no music, and takes another', async ({ page }) => {
   await openApp(page);
   await chooseFile(page, 'no-notes.musicxml');
-  await expect(page.getByRole('alert')).toContainText('We couldn’t find any music');
+  await expect(page.getByRole('alert')).toContainText('I couldn’t find any music');
   await page.getByLabel('Choose another file').setInputFiles('e2e/fixtures/ode-to-joy.musicxml');
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' })).toBeVisible();
 });
@@ -137,7 +138,7 @@ test('warns when a page is hard to read, then reads it anyway', async ({ page })
 });
 
 for (const [scenario, title] of [
-  ['no-music', 'We couldn’t find any music'],
+  ['no-music', 'I couldn’t find any music'],
   ['too-large', 'That file is too large'],
   ['download', 'The reading tools didn’t download'],
 ] as const)
@@ -190,4 +191,34 @@ test('reads a PDF without WebGPU, with no warning', async ({ page }) => {
   await chooseFile(page, 'two-pages.pdf');
   await expect(page.getByRole('heading', { name: 'Reading your sheet music' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' })).toBeVisible();
+});
+
+test.describe('waiting for Let’s practise!', () => {
+  test.use({ practisesWhenReady: false });
+
+  test('asks for the details of MusicXML, filled in from it, before practice', async ({ page }) => {
+    await openApp(page);
+    await chooseFile(page, 'ode-to-joy.musicxml');
+    await expect(page.getByText('Ready when you are')).toBeVisible();
+    await expect(page.getByLabel('Song name')).toHaveValue('Ode to Joy');
+    await page.getByLabel('Song name').fill('Ode to Joy, slowly');
+    await page.getByLabel('Link to the original').fill('https://example.org/ode');
+    await practise(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy, slowly' })).toBeVisible();
+    if ((page.viewportSize()?.width ?? 0) > 700)
+      await expect(page.getByRole('link', { name: 'View original' })).toHaveAttribute(
+        'href',
+        'https://example.org/ode',
+      );
+    // Back goes to where music is added, not to the details again.
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+  });
+
+  test('goes back to adding music from the details of MusicXML', async ({ page }) => {
+    await openApp(page);
+    await chooseFile(page, 'ode-to-joy.musicxml');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+  });
 });

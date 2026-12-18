@@ -199,7 +199,7 @@ test('leaves out a piece that is unticked', async ({ page }) => {
   }
   await page.getByRole('heading', { name: 'Shall we practise?' }).waitFor();
   await page
-    .getByLabel('Open saved music')
+    .getByLabel(/^Open saved( music)?$/)
     .setInputFiles({ name: file.name, mimeType: 'application/octet-stream', buffer: file.bytes });
   const adding = page.getByRole('dialog', { name: 'Add music from this file' });
   await adding.getByRole('checkbox', { name: 'northbound New' }).uncheck();

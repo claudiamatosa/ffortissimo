@@ -29,6 +29,20 @@ test('opens Settings from the gear at the bottom of every page', async ({ page }
   await expect(sheet.getByRole('heading', { name: /^1 song uses/ })).toBeVisible();
 });
 
+test('opens the menus at the bottom in the middle of the screen on phones, where they fit', async ({ page }) => {
+  await openApp(page);
+  const width = page.viewportSize()!.width;
+  for (const name of ['Settings', 'Walkthrough']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    const box = (await page.getByRole('group', { name, exact: true }).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    // In the middle, give or take the few pixels it moves to join the gear.
+    if (width <= 700) expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThanOrEqual(8);
+    await page.keyboard.press('Escape');
+  }
+});
+
 test('moves between pages with the browser’s back and forward buttons', async ({ page }) => {
   await reachPractice(page);
   // Processing is finished, so Back skips it.

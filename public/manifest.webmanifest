@@ -1,0 +1,11 @@
+{
+  "name": "ffortissimo",
+  "short_name": "ffortissimo",
+  "description": "Violin practice at any speed, from a recording of a song or from sheet music.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#4a3f54",
+  "theme_color": "#26222b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

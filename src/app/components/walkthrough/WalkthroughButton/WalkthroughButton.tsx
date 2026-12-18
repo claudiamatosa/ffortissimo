@@ -13,6 +13,7 @@ export function WalkthroughButton() {
     <Opener
       name={t('walkthrough.title')}
       button={<Icon name="help" />}
+      centred
       className={styles.walkthrough}
       buttonClass={styles.button}
       sheetClass={styles.sheet}

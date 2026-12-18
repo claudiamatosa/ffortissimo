@@ -3,3 +3,12 @@
   stroke: var(--score-staff);
   stroke-width: 1;
 }
+
+/* Each number of a time signature fills half the stave, as engraved. */
+.time {
+  font:
+    700 17px 'Besley Variable',
+    serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+}

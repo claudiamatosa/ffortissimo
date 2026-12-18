@@ -1,5 +1,6 @@
 import { createHashRouter, Navigate } from 'react-router';
 import { ComposePage } from '@/app/pages/compose/ComposePage';
+import { DetailsPage } from '@/app/pages/details/DetailsPage';
 import { EditPage } from '@/app/pages/edit/EditPage';
 import { ImportPage } from '@/app/pages/import/ImportPage';
 import { PracticePage } from '@/app/pages/practice/PracticePage';
@@ -22,6 +23,7 @@ export const createRouter = (engine: Engine, library: Library, reader: SheetRead
       children: [
         { path: PATHS.import, element: <ImportPage /> },
         { path: PATHS.processing, element: <ProcessingPage /> },
+        { path: PATHS.details, element: <DetailsPage /> },
         { path: PATHS.songs, element: <SongsPage /> },
         {
           element: <RequireProject />,

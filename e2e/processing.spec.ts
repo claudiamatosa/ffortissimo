@@ -1,4 +1,4 @@
-import { chooseFile, openApp, recordText, type Scenario } from './helpers';
+import { chooseFile, openApp, practise, recordText, type Scenario } from './helpers';
 import { expect, test } from './test';
 
 test('shows progress and can be cancelled', async ({ page }) => {
@@ -23,8 +23,8 @@ test('shows progress and can be cancelled', async ({ page }) => {
 const failures: [Scenario, string][] = [
   ['unsupported', 'Scores can’t be made in this browser'],
   ['download', 'The audio tools didn’t download'],
-  ['no-melody', 'We couldn’t find a clear melody'],
-  ['no-beat', 'We couldn’t find a steady beat'],
+  ['no-melody', 'I couldn’t find a clear melody'],
+  ['no-beat', 'I couldn’t find a steady beat'],
   ['failed', 'Something went wrong'],
 ];
 
@@ -109,4 +109,49 @@ test('shows where the work stopped, and credits the tools on Your music', async 
     'href',
     'https://github.com/claudiamatosa/ffortissimo',
   );
+});
+
+test.describe('waiting for Let’s practise!', () => {
+  test.use({ practisesWhenReady: false });
+
+  test('waits for the person once the score is ready, however quickly it was made', async ({ page }) => {
+    await openApp(page);
+    await chooseFile(page);
+    await expect(page.getByRole('region', { name: 'Ready when you are' })).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('heading', { level: 1, name: 'northbound' })).toBeVisible();
+    await practise(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
+    // Back goes to where music is added, not to the score that was being made.
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1, name: 'Add music' })).toBeVisible();
+  });
+
+  test('keeps the name, who it is by and the link typed while the score is made', async ({ page }) => {
+    const isPhone = (page.viewportSize()?.width ?? 0) <= 700;
+    await openApp(page, 'slow');
+    await chooseFile(page);
+    const name = page.getByLabel('Song name');
+    await expect(name).toHaveValue('northbound');
+    await name.fill('Northbound, live');
+    await page.getByLabel('By').fill('Noor Haddad');
+    const link = page.getByLabel('Link to the original');
+    await link.fill('not a link');
+    await link.blur();
+    await expect(link).toHaveAccessibleDescription('This doesn’t look like a web address.');
+    await link.fill('example.org/northbound');
+    await practise(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Practice Northbound, live' })).toBeVisible();
+    // At the top right of the sheet, or under More where phones have no room for it.
+    if (isPhone) await page.getByRole('button', { name: 'More' }).click();
+    await expect(page.getByRole('link', { name: 'View original' })).toHaveAttribute(
+      'href',
+      'https://example.org/northbound',
+    );
+    if (isPhone) await page.keyboard.press('Escape');
+    await page.getByRole('banner').getByRole('link', { name: 'Your music' }).click();
+    await page.getByRole('button', { name: 'More for Northbound, live' }).click();
+    const menu = page.getByRole('group', { name: 'More for Northbound, live' });
+    await expect(menu.getByRole('link', { name: 'View original' })).toHaveAttribute('target', '_blank');
+  });
 });

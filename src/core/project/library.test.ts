@@ -97,8 +97,9 @@ test('renames and deletes songs', async () => {
   await library.save(sampleProject({ id: 'b' }));
   await library.edit('a', { title: 'Slow version', composer: 'Noor Haddad' });
   expect(await library.open('a')).toMatchObject({ title: 'Slow version', composer: 'Noor Haddad' });
-  await library.edit('a', { title: 'Slow version' });
+  await library.edit('a', { title: 'Slow version', link: 'https://example.org/song' });
   expect((await library.list())[0]).not.toHaveProperty('composer');
+  expect((await library.list())[0]).toMatchObject({ link: 'https://example.org/song' });
   await library.remove('b');
   expect(await library.open('b')).toBeUndefined();
   expect((await library.list()).map((s) => s.id)).toEqual(['a']);

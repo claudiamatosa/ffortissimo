@@ -1,4 +1,6 @@
 import logo from '@/app/components/navigation/Logo/logo.svg?raw';
+import { useWalkthrough } from '@/app/hooks/useWalkthrough';
+import { PeekingSheets } from '@/app/pages/songs/components/welcome/PeekingSheets/PeekingSheets';
 import { PATHS } from '@/app/paths';
 import { ACCEPTED_FILES } from '@/core/project/practiceFile';
 import { useProjectStore } from '@/core/project/projectStore';
@@ -10,16 +12,23 @@ import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
 import styles from './Welcome.module.css';
 
-/** The first visit, and whenever there are no songs. `onCompose` is left out where there isn't room to write music:
- * then opening saved music is the second button, and a sentence says where music can be written. */
+/** The first visit, and whenever there are no songs. On tablets, "Open saved music" is a third button after "Compose a
+ * song", and on computers a link under them. `onCompose` is left out where there isn't room to write music:
+ * then "Open saved music" is the second button, in its place, and a sentence says where music can be written. */
 export function Welcome({ onCompose }: { onCompose?: () => void }) {
   const t = useT();
   const { openFile } = useProjectStore();
+  const startWalkthrough = useWalkthrough();
   const drawn = { __html: logo };
-  const open = (className: string) => (
+  const open = (className: string | undefined, words: string) => (
     <FileButton appearance="quiet" className={className} accept={ACCEPTED_FILES} onFile={(file) => void openFile(file)}>
-      {t('file.open')}
+      {words}
     </FileButton>
+  );
+  const add = (
+    <ButtonLink appearance="on-dark" className={styles.action} to={PATHS.import}>
+      {t('songs.add')}
+    </ButtonLink>
   );
   return (
     <div className={styles.welcome}>
@@ -28,23 +37,37 @@ export function Welcome({ onCompose }: { onCompose?: () => void }) {
         <span className={styles.logo} aria-hidden="true" dangerouslySetInnerHTML={drawn} />
         <div className={styles.words}>
           <h1 tabIndex={-1}>{t('welcome.title')}</h1>
-          <p>{t('welcome.text')}</p>
-          <div className={cx(shared.actions, styles.actions)}>
-            <ButtonLink appearance="on-dark" className={styles.action} to={PATHS.import}>
-              {t('songs.add')}
-            </ButtonLink>
-            {onCompose ? (
+          <p>
+            {t('welcome.text')}{' '}
+            {/* A link to look at, but a button to press, as it starts the walkthrough on this page. */}
+            <button type="button" className={styles.showMe} onClick={() => startWalkthrough('student')}>
+              {t('welcome.showMe')}
+            </button>
+          </p>
+          {onCompose ? (
+            <div className={cx(shared.actions, styles.actions)}>
+              {add}
               <Button appearance="quiet" className={styles.action} onClick={onCompose}>
                 {t('welcome.compose')}
               </Button>
-            ) : (
-              open(styles.action)
-            )}
-          </div>
-          {onCompose ? open(styles.openFile) : <p className={styles.elsewhere}>{t('welcome.elsewhere')}</p>}
+              {/* A link on its own line on computers, and a third button on tablets. */}
+              {open(cx(styles.action, styles.openFile), t('file.open'))}
+            </div>
+          ) : (
+            <>
+              <div className={cx(shared.actions, styles.actions)}>
+                {add}
+                {open(styles.action, t('file.open'))}
+              </div>
+              <p className={styles.elsewhere}>{t('welcome.elsewhere')}</p>
+            </>
+          )}
         </div>
       </div>
-      <p className={styles.edge}>{t('songs.noneHint')}</p>
+      <div className={styles.end}>
+        <PeekingSheets />
+        <p className={styles.edge}>{t('songs.noneHint')}</p>
+      </div>
     </div>
   );
 }

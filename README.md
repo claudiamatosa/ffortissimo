@@ -4,6 +4,10 @@ Turns a sung song into a violin part and a backing track from a sound file. Ever
 
 Songs, changes and practice settings save by themselves in the browser, under the "Your music" page. In addition, they can be saved to the user's computer as an `.ffortissimo` file. A few seconds after a song is saved, the recordings are compressed as Opus, to about a tenth of the size of WAV. Songs stay WAV in Safari, where the encoder weakens the bass.
 
+Once opened, the app works without a connection: a service worker keeps its files, and the large ones (the audio runtime and the PDF reader) the first time they are used. A new version is fetched by itself whenever the app opens or the connection comes back, and is used the next time the app opens. "Check for updates" in Settings looks for one at once and opens it.
+
+While a score is made, and before sheet music in MusicXML opens, the person can give the piece a name, who it is by and a link to the original. The score waits for "Let’s practise!", however quickly it was made. The link is under "View original" at the top right of the sheet and in the menus.
+
 The question mark at the bottom of every page opens a walkthrough of the pages, on an example song that is never kept. Adding `?walkthrough=student`, `?walkthrough=teacher` or `?walkthrough=composer` to the address starts one, so a link to it can be shared.
 
 This is an experiment and the score transcription isn't perfect, but hopefully the manual edit mode should help a bit with that.
@@ -48,7 +52,7 @@ Committing runs Biome on the staged files. If it stops a commit, `npm run format
 
 - `pages/songs` lists saved songs, to open, edit the details of or delete.
 - `pages/import` opens an audio file.
-- `pages/processing` shows progress while the score is made.
+- `pages/processing` shows progress while the score is made, and `pages/details` the details of MusicXML before it opens.
 - `pages/edit` changes the notes and adds rests and symbols, on tablets and computers. `pages/compose` writes a song from an empty page. Both are made of `components/editor`.
 - `pages/practice` plays the written part and follows it, at any speed, from any note, or on repeat.
 
@@ -58,6 +62,7 @@ Committing runs Biome on the staged files. If it stops a commit, `npm run format
 - `score` turns notes into melody, rhythm and notation. `edit.ts` has every change the editor can make, and keeps measures full.
 - `audio` decodes, plays and renders sound.
 - `project` describes the open song and its undo history, saves songs in IndexedDB (`library.ts`), and reads and writes `.ffortissimo` files.
+- `offline` is the service worker (`serviceWorker.ts`, built as `sw.js` with the names of every file of the build), what it keeps, and checking for updates.
 
 `src/design-system`, `src/i18n` and `src/shared` hold the design kit, text and small helpers.
 

@@ -64,6 +64,21 @@
   border-radius: var(--radius-10) var(--radius-10) 0 0;
 }
 
+/* In the middle of the window, so every corner is round, except where it meets the button. */
+.middle > .sheet {
+  right: auto;
+  border-radius: var(--radius-10);
+}
+
+.middle.flush > .sheet {
+  border-top-right-radius: 0;
+}
+
+.middle.flush.above > .sheet {
+  border-top-right-radius: var(--radius-10);
+  border-bottom-right-radius: 0;
+}
+
 @media (forced-colors: active) {
   .sheet {
     border: 1px solid CanvasText;

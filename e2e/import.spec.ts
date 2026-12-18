@@ -58,7 +58,7 @@ test('accepts a song dropped onto the page', async ({ page }) => {
 test('explains when the file is not audio, then accepts a good one', async ({ page }) => {
   await openApp(page);
   await chooseFile(page, 'notes.txt');
-  await expect(page.getByRole('alert')).toContainText('We can’t use that kind of file');
+  await expect(page.getByRole('alert')).toContainText('I can’t use that kind of file');
   await chooseFile(page);
   await expect(page.getByRole('heading', { level: 1, name: /^Practice / })).toBeVisible();
 });
@@ -66,7 +66,7 @@ test('explains when the file is not audio, then accepts a good one', async ({ pa
 test('explains when a song cannot be read', { tag: '@chrome' }, async ({ page }) => {
   await openApp(page);
   await chooseFile(page, 'broken.mp3');
-  await expect(page.getByRole('alert')).toContainText('We couldn’t read that file');
+  await expect(page.getByRole('alert')).toContainText('I couldn’t read that file');
 });
 
 test('explains when a saved file cannot be opened', async ({ page }) => {
@@ -99,7 +99,7 @@ test('goes back to waiting when a dragged song leaves, and refuses other files',
   await zone.dispatchEvent('dragleave', { dataTransfer: transfer });
   await expect(zone).toContainText('Drag and drop a song');
   await zone.dispatchEvent('drop', { dataTransfer: transfer });
-  await expect(page.getByRole('alert')).toContainText('We can’t use that kind of file');
+  await expect(page.getByRole('alert')).toContainText('I can’t use that kind of file');
 });
 
 test('refuses a recording longer than ten minutes', { tag: '@chrome' }, async ({ page }) => {

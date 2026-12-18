@@ -5,6 +5,7 @@ import { ViolinChoice } from '@/app/components/score/ViolinChoice/ViolinChoice';
 import { useShownViolins } from '@/app/hooks/useShownViolins';
 import { MoreRow } from '@/app/pages/practice/components/panels/MoreRow/MoreRow';
 import { songPath } from '@/app/paths';
+import { isLink } from '@/core/project/link';
 import { useOpenProject, useProjectStore } from '@/core/project/projectStore';
 import { DIFFICULTIES } from '@/core/score/score';
 import { Choice } from '@/design-system/components/forms/Choice/Choice';
@@ -120,6 +121,7 @@ export function MorePanel({ follow, onFollow, onPencil }: MorePanelProps) {
                   to={songPath(project.id, 'compose')}
                   quiet
                 />
+                {isLink(project.link) && <MoreRow name={t('original.view')} href={project.link} quiet />}
                 {/* What opens something else comes first, and what is switched here after it. */}
                 {violins.areTwo && (
                   <ViolinChoice withBoth={violins.canShowBoth} value={violins.shown} onChange={violins.show} />

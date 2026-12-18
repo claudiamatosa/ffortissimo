@@ -27,6 +27,10 @@ export interface Job {
   seconds?: number;
   /** Read from a PDF or pictures. */
   sheet?: boolean;
+  /** The name, who it is by and the link to the original, as typed so far. They go with the song when it opens. */
+  details: SongDetails;
+  /** The score is made, and waits for the person to open it with `practise`, so that they can finish typing. */
+  ready?: boolean;
 }
 
 export interface Problem {
@@ -100,6 +104,14 @@ export interface ProjectStore {
   /** Saved songs, latest first, once they have been read. */
   songs?: SavedSong[];
   process: (source: Source) => Promise<void>;
+  /** Changes the details of the song that is being made, or of the sheet music waiting in `naming`. */
+  describeSong: (details: SongDetails) => void;
+  /** Sheet music in MusicXML, which is read at once, waiting for its details before it opens. */
+  naming?: { fileName: string; details: SongDetails };
+  /** Opens the score that is ready, or the sheet music in `naming`, in Practice, with the details as they are. */
+  practise: () => void;
+  /** Leaves that sheet music, to add something else. */
+  leaveNaming: () => void;
   /** The file read from pictures that may be hard to read, waiting for the person to decide. */
   hardToRead?: string;
   /** Opens the song read from pictures that may be hard to read. */

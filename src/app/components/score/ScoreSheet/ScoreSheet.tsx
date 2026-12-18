@@ -1,4 +1,5 @@
 import type { KeyboardEventHandler, ReactNode } from 'react';
+import { OriginalLink } from '@/app/components/score/OriginalLink/OriginalLink';
 import { cx } from '@/shared/cx';
 import styles from './ScoreSheet.module.css';
 
@@ -9,6 +10,8 @@ interface ScoreSheetProps {
   start?: ReactNode;
   /** After it, such as the size of the notes. */
   end?: ReactNode;
+  /** The page the music came from, opened from the top right. */
+  link?: string;
   /** Only the music, to fill the screen. */
   full?: boolean;
   /** The pencil is on, so its tools need the heading even where there is little room. */
@@ -27,6 +30,7 @@ export function ScoreSheet({
   title,
   start,
   end,
+  link,
   full,
   writing,
   footer,
@@ -40,7 +44,10 @@ export function ScoreSheet({
         <header>
           <div>{start}</div>
           <h2 translate="no">{title}</h2>
-          <div>{end}</div>
+          <div>
+            {link && <OriginalLink link={link} />}
+            {end}
+          </div>
         </header>
       )}
       {scroll ? (

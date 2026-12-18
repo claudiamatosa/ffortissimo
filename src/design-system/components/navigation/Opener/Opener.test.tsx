@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { Opener } from './Opener';
 
 const show = () =>
@@ -57,4 +57,66 @@ test('closes with Escape where pressing a button gives it no focus, as in Safari
   await userEvent.keyboard('{Escape}');
   expect(sheet()).not.toBeInTheDocument();
   expect(opener()).toHaveFocus();
+});
+
+test('opens in the middle of the window on phones, when asked to', async () => {
+  const media = vi
+    .spyOn(globalThis, 'matchMedia')
+    .mockImplementation(
+      (query) =>
+        ({ matches: query === '(max-width: 700px)', addEventListener() {}, removeEventListener() {} }) as never,
+    );
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(300);
+  vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(400);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    left: 150,
+    right: 194,
+    top: 700,
+    bottom: 744,
+  } as DOMRect);
+  render(
+    <Opener name="Settings" button="Settings" centred>
+      {() => <p>Inside</p>}
+    </Opener>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+  // From 50 px, which is 100 px to the left of the opener.
+  expect(screen.getByRole('group', { name: 'Settings' })).toHaveStyle({ left: '-100px' });
+  media.mockRestore();
+  vi.restoreAllMocks();
+});
+
+test('moves only as far as it takes to cover a button near the edge, and joins it there', async () => {
+  vi.spyOn(globalThis, 'matchMedia').mockImplementation(
+    () => ({ matches: true, addEventListener() {}, removeEventListener() {} }) as never,
+  );
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(358);
+  vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(390);
+  // The gear, at the right of a phone, a little past where a sheet in the middle would end.
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    left: 336,
+    right: 380,
+    top: 790,
+    bottom: 834,
+  } as DOMRect);
+  render(
+    <Opener name="Settings" button="Settings" centred>
+      {() => <p>Inside</p>}
+    </Opener>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+  // From 22 to 380: 6 px off the middle, ending with the button.
+  expect(screen.getByRole('group', { name: 'Settings' })).toHaveStyle({ left: '-314px' });
+  expect(screen.getByRole('button', { name: 'Settings' }).parentElement!.className).toMatch(/flush/);
+  vi.restoreAllMocks();
+});
+
+test('stays by its button where it isn’t asked to move', async () => {
+  render(
+    <Opener name="Settings" button="Settings">
+      {() => <p>Inside</p>}
+    </Opener>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+  expect(screen.getByRole('group', { name: 'Settings' }).style.left).toBe('');
 });

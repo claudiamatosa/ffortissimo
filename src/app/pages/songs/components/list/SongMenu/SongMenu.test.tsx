@@ -46,3 +46,17 @@ test('asks before deleting', async () => {
   await user.click(screen.getByRole('button', { name: 'Delete song' }));
   expect(store.deleteSong).toHaveBeenCalledExactlyOnceWith('ode');
 });
+
+test('opens the original of a song that has a link, in a new tab', async () => {
+  const { user } = renderInApp(<SongMenu song={savedSong({ link: 'https://example.org/ode' })} onEdit={vi.fn()} />);
+  await user.click(screen.getByRole('button', { name: 'More for Ode to Joy' }));
+  const link = screen.getByRole('link', { name: 'View original' });
+  expect(link).toHaveAttribute('href', 'https://example.org/ode');
+  expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+});
+
+test('has no original to open without a link', async () => {
+  const { user } = await open();
+  await user.click(screen.getByRole('button', { name: 'More for Ode to Joy' }));
+  expect(screen.queryByRole('link', { name: 'View original' })).not.toBeInTheDocument();
+});

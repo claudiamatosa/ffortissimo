@@ -33,6 +33,7 @@ import type { Endings } from './endings';
 import type { PencilHistory, ScoreHistory, Step } from './history';
 import type { Idea, KeptMusic } from './kept';
 import { MOST_ENDINGS, MOST_IDEAS } from './limits';
+import { isLink } from './link';
 import { isShortEnough } from './longest';
 import { isPianoShortEnough } from './piano';
 import type { Accompaniment, Project } from './types';
@@ -134,6 +135,7 @@ export function readDetails(value: unknown): Details {
     title: text(song.title),
     fileName: text(song.fileName),
     ...(song.composer !== undefined && { composer: text(song.composer) }),
+    ...(song.link !== undefined && { link: link(song.link) }),
     duration: number(song.duration, 0, LONGEST_SAVED),
     melody,
     grid,
@@ -581,6 +583,11 @@ function number(value: unknown, least: number, most: number) {
 function whole(value: unknown, least: number, most: number) {
   check(Number.isInteger(value), 'number');
   return number(value, least, most);
+}
+
+function link(value: unknown) {
+  check(isLink(value), 'link');
+  return value;
 }
 
 function text(value: unknown) {

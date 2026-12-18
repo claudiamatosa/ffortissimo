@@ -44,13 +44,13 @@ const inOrder = (value: unknown): unknown =>
       : value;
 
 /**
- * A fingerprint of what makes a piece differ from another copy of it: the name, the composer, the notes as they are
+ * A fingerprint of what makes a piece differ from another copy of it: the name, the composer, the link, the notes as they are
  * now at each level, and which recordings were sung into it. The speed, the place and other settings don't count, and
  * neither does what can be undone.
  */
-export async function markOf({ title, composer, written, takes, edits }: Project): Promise<string> {
+export async function markOf({ title, composer, link, written, takes, edits }: Project): Promise<string> {
   const notes = Object.fromEntries(Object.entries(edits ?? {}).map(([level, history]) => [level, history?.present]));
-  const text = JSON.stringify(inOrder({ title, composer, written, takes: takes?.map(({ id }) => id), notes }));
+  const text = JSON.stringify(inOrder({ title, composer, link, written, takes: takes?.map(({ id }) => id), notes }));
   const hash = await crypto.subtle.digest('SHA-256', strToU8(text) as Uint8Array<ArrayBuffer>);
   return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }

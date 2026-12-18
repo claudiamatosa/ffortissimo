@@ -1,7 +1,7 @@
 import { ExcerptNote } from '@/app/components/score/ExcerptNote/ExcerptNote';
 import { ExcerptSign } from '@/app/components/score/ExcerptSign/ExcerptSign';
 import type { DrawnLine } from '@/app/components/score/ScoreExcerpt/layOut';
-import { SIGN_WIDTH, startOf, WIDTH, yOf } from '@/app/components/score/ScoreExcerpt/staff';
+import { SIGN_WIDTH, startOf, TIME_WIDTH, WIDTH, yOf } from '@/app/components/score/ScoreExcerpt/staff';
 import styles from './ExcerptLine.module.css';
 
 const CLEF =
@@ -16,12 +16,15 @@ interface ExcerptLineProps {
   fifths: number;
   top: number;
   width?: number;
+  /** The time signature, such as [3, 4], on the first line of a score. */
+  time?: [number, number];
 }
 
 /** One line of music in a small picture of a score. */
-export function ExcerptLine({ line, fifths, top, width = WIDTH }: ExcerptLineProps) {
+export function ExcerptLine({ line, fifths, top, width = WIDTH, time }: ExcerptLineProps) {
   const signs = (fifths < 0 ? FLATS : SHARPS).slice(0, Math.abs(fifths));
-  const start = startOf(fifths);
+  const start = startOf(fifths, Boolean(time));
+  const timeAt = startOf(fifths) - 2 + TIME_WIDTH / 2;
   const xOf = (x: number) => start + x * (width - start);
   const staff = STAFF.map((step) => `M0 ${yOf(step)}h${width}`);
   const bars = line.bars.map((x) => `M${Math.min(width - 0.5, xOf(x))} ${yOf(8)}V${yOf(0)}`);
@@ -32,6 +35,16 @@ export function ExcerptLine({ line, fifths, top, width = WIDTH }: ExcerptLinePro
       {signs.map((step, i) => (
         <ExcerptSign key={step} kind={fifths < 0 ? 'flat' : 'sharp'} x={28 + i * SIGN_WIDTH} step={step} />
       ))}
+      {time && (
+        <>
+          <text x={timeAt} y={yOf(6)} className={styles.time}>
+            {time[0]}
+          </text>
+          <text x={timeAt} y={yOf(2)} className={styles.time}>
+            {time[1]}
+          </text>
+        </>
+      )}
       {line.notes.map((note) => (
         <ExcerptNote key={note.x} note={note} x={xOf(note.x)} />
       ))}

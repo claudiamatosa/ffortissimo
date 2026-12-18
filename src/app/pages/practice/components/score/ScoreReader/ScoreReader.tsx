@@ -106,6 +106,7 @@ export function ScoreReader({
         title={title}
         start={<LevelChoice />}
         end={pencil && <PencilTools pencil={pencil} />}
+        link={project.link}
         writing={pencil?.on}
         scroll={t('practice.scroll')}
         onKeyDown={onKeyDown}

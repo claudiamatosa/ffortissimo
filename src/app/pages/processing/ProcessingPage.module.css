@@ -16,3 +16,11 @@
     display: none;
   }
 }
+
+/* The details, after the steps on phones, on paper as on the sheet. */
+.paper {
+  flex: none;
+  padding: var(--space-20);
+  border-radius: var(--radius-4);
+  background: var(--surface-paper);
+}

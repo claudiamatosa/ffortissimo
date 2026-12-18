@@ -54,6 +54,7 @@ export type IconName =
   | 'mp'
   | 'natural'
   | 'note'
+  | 'original'
   | 'p'
   | 'pause'
   | 'pizz'

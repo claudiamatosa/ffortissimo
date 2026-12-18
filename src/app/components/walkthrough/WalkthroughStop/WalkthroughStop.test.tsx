@@ -28,7 +28,7 @@ const onAPhone = () =>
 test('before the first stop, says who the walkthrough is for and where it starts', async () => {
   const { user, onMove } = setUp({ at: 'start', name: 'teacher' });
   expect(screen.getByRole('dialog', { name: 'For teachers' })).toHaveAccessibleDescription(
-    'To help you get started, we’ll look at an example song, starting with adding music.',
+    'To help you get started, I’ll show you an example song, starting with adding music.',
   );
   await user.click(screen.getByRole('button', { name: 'Start' }));
   expect(onMove).toHaveBeenLastCalledWith({ at: 0, name: 'teacher' });
@@ -91,7 +91,7 @@ test('on a phone, a stop for a page that needs room only describes it', async ()
 test('after the last stop, says where the walkthroughs are, and offers the others', async () => {
   const { user, onMove } = setUp({ at: 'end', name: 'student' });
   expect(screen.getByRole('dialog', { name: 'That’s it!' })).toHaveAccessibleDescription(
-    'Should you need it, this walkthrough is behind the question mark at the bottom of any page. Violists are welcome too, we don’t judge.',
+    'Should you need it, this walkthrough is behind the question mark at the bottom of any page. Violists are welcome too, I don’t judge.',
   );
   await user.click(screen.getByRole('button', { name: 'Other walkthroughs' }));
   expect(onMove).toHaveBeenLastCalledWith({ at: 'choice' });

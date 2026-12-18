@@ -54,7 +54,7 @@ import { changedViolin } from '@/core/project/second';
 import { sheetSong } from '@/core/project/sheetSong';
 import { isPicturedMusic, type Source } from '@/core/project/sources';
 import { compressVoice, withIdeaTake, withOwnTakes, withoutVoice, withTake } from '@/core/project/takes';
-import type { PracticeSettings, Project } from '@/core/project/types';
+import type { PracticeSettings, Project, SongDetails } from '@/core/project/types';
 import { forgetUnfinished, noteUnfinished, wasClosedMidway } from '@/core/project/unfinished';
 import { useAutosave } from '@/core/project/useAutosave';
 import { useShrinking } from '@/core/project/useShrinking';
@@ -104,10 +104,20 @@ export function ProjectProvider({
   // A song read from pictures that may be hard to read, until the person decides.
   const [hardToRead, setHardToRead] = useState<{ fileName: string; song: Project }>();
   const [project, setProject] = useState<Project>();
+  // Sheet music in MusicXML, read and waiting for its details.
+  const [naming, setNaming] = useState<{ song: Project; details: SongDetails }>();
   const [songs, setSongs] = useState<SavedSong[]>();
   // A file with several pieces, until the person has chosen what to add.
   const [adding, setAdding] = useState<{ file: MusicFile; savedAt: number; pieces: PieceToAdd[] }>();
   const running = useRef<AbortController>(null);
+  // The details typed for the song being made. A ref as well, for the work that is already running to read at its end.
+  const typed = useRef<SongDetails>(undefined);
+  // A score that has been made, until the person chooses to practise it.
+  const made = useRef<Project>(undefined);
+  // The last song opened with `practise`.
+  const practised = useRef<Project>(undefined);
+  // The name it started with, from the file.
+  const fileTitle = useRef('');
   const opening = useRef<string>(undefined);
   const open = useWrittenProject(project);
   const {
@@ -125,6 +135,12 @@ export function ProjectProvider({
   // Waits for an answer before another song takes the place of one that isn't saved.
   const [leaving, setLeaving] = useState<{ answer: (leave: boolean) => void }>();
 
+  // Sheet music waiting for its details is let go once its page is left, by any route. Not before, or the page would
+  // send the person back to Add music on its way to Practice.
+  useEffect(() => {
+    if (pathname !== PATHS.details) setNaming(undefined);
+  }, [pathname]);
+
   // Leaving the processing page, by any route, cancels the work.
   useEffect(() => {
     if (pathname === PATHS.processing) return;
@@ -134,7 +150,8 @@ export function ProjectProvider({
 
   // Explained now, so a reload starts afresh.
   useEffect(forgetUnfinished, []);
-  const isWorking = Boolean(job);
+  // A score that is ready isn't lost by closing the page halfway, as nothing is being made any more.
+  const isWorking = Boolean(job) && !job?.ready;
   useEffect(() => (isWorking ? noteUnfinished() : undefined), [isWorking]);
 
   const page = useRef(pathname);
@@ -159,14 +176,52 @@ export function ProjectProvider({
     return leave;
   };
 
+  /** Starts the details of a song that is about to be made from its file name. */
+  const describe = (source: Source): SongDetails => {
+    typed.current = { title: source.title };
+    fileTitle.current = source.title;
+    made.current = undefined;
+    return typed.current;
+  };
+  /**
+   * The song with what was typed while it was made. The name and who it is by can also come from the sheet music, which
+   * knows better than the name of the file.
+   */
+  const withTyped = (song: Project): Project => {
+    const details = typed.current ?? song;
+    const { title, link } = details;
+    const isRenamed = title && title !== fileTitle.current;
+    // Only once it has been typed, or cleared: until then, the sheet music may know.
+    const composer = 'composer' in details ? details.composer : song.composer;
+    const { composer: _, ...rest } = song;
+    return {
+      ...rest,
+      title: isRenamed ? title : song.title,
+      ...(composer && { composer }),
+      ...(link && { link }),
+    };
+  };
+
+  /**
+   * The score is made. It waits on the same page, so that the person can finish typing its details before it opens,
+   * however quickly it was made.
+   */
+  const ready = (song: Project) => {
+    made.current = song;
+    setJob((job) => job && { ...job, ready: true });
+  };
+
   /** Sheet music is read at once: there is nothing to separate or listen for. */
   const openSheet = async (source: Source) => {
     setProblem(undefined);
     try {
       const music = readMusicXml(await source.load(new AbortController().signal), source.fileName);
       const song = sheetSong(music, source);
-      setProject(song);
-      void navigate(songPath(song.id, 'practice'));
+      // The sheet music names itself, and often its composer, so those come first.
+      typed.current = { title: song.title, ...(song.composer && { composer: song.composer }) };
+      fileTitle.current = song.title;
+      setNaming({ song, details: typed.current });
+      void navigate(PATHS.details);
     } catch (error) {
       console.error(error);
       const reason = reasonFor(error);
@@ -182,7 +237,13 @@ export function ProjectProvider({
     running.current = controller;
     signal.addEventListener('abort', () => setJob(undefined));
     setProblem(undefined);
-    setJob({ source, progress: { step: 'readingTools', fraction: 0 }, log: [], sheet: true });
+    setJob({
+      source,
+      progress: { step: 'readingTools', fraction: 0 },
+      log: [],
+      sheet: true,
+      details: describe(source),
+    });
     void navigate(PATHS.processing);
     let reached: Step = 'readingTools';
     const onUpdate = ({ step, done, total }: SheetUpdate) => {
@@ -208,12 +269,11 @@ export function ProjectProvider({
       const song = sheetSong(readMusicXml(xml.buffer as ArrayBuffer, 'read.musicxml'), source);
       if (hardToRead) {
         setJob(undefined);
-        setHardToRead({ fileName: source.fileName, song });
+        setHardToRead({ fileName: source.fileName, song: withTyped(song) });
         void navigate(PATHS.import, { replace: true });
         return;
       }
-      setProject(song);
-      void navigate(songPath(song.id, 'practice'), { replace: true });
+      ready(song);
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);
@@ -230,6 +290,7 @@ export function ProjectProvider({
   const process = async (source: Source) => {
     if (!(await mayReplaceSong())) return;
     setHardToRead(undefined);
+    setNaming(undefined);
     if (isPicturedMusic(source.fileName)) return readPictures(source);
     if (isSheetMusic(source.fileName)) return openSheet(source);
     const controller = new AbortController();
@@ -237,7 +298,7 @@ export function ProjectProvider({
     running.current = controller;
     signal.addEventListener('abort', () => setJob(undefined));
     setProblem(undefined);
-    setJob({ source, progress: { step: 'tools', fraction: 0 }, log: [] });
+    setJob({ source, progress: { step: 'tools', fraction: 0 }, log: [], details: describe(source) });
     void navigate(PATHS.processing);
     let reached: Step = 'tools';
     try {
@@ -253,10 +314,9 @@ export function ProjectProvider({
       setJob((job) => job && { ...job, seconds: duration, log: [opened] });
       const analysis = await engine.analyse(original, onUpdate, signal, { allowSlow: source.allowSlow });
       signal.throwIfAborted();
-      const { title, fileName } = source;
+      const { fileName } = source;
       const id = crypto.randomUUID();
-      setProject({ id, title, fileName, duration, original, ...analysis, settings: DEFAULT_SETTINGS });
-      void navigate(songPath(id, 'practice'), { replace: true });
+      ready({ id, title: source.title, fileName, duration, original, ...analysis, settings: DEFAULT_SETTINGS });
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);
@@ -416,6 +476,24 @@ export function ProjectProvider({
     saving,
     songs,
     process,
+    describeSong: (details) => {
+      typed.current = details;
+      setJob((job) => job && { ...job, details });
+      setNaming((naming) => naming && { ...naming, details });
+    },
+    naming: naming && { fileName: naming.song.fileName, details: naming.details },
+    practise: () => {
+      const waiting = job?.ready ? made.current : naming?.song;
+      // Once only: the page stays until Practice has loaded, and a second press would start it again.
+      if (!waiting || waiting === practised.current) return;
+      practised.current = waiting;
+      made.current = undefined;
+      const song = withTyped(waiting);
+      setProject(song);
+      // In place of this page, as processing is, so that Back goes to Add music.
+      void navigate(songPath(song.id, 'practice'), { replace: true });
+    },
+    leaveNaming: () => void navigate(PATHS.import, { replace: true }),
     hardToRead: hardToRead?.fileName,
     readAnyway: async () => {
       if (!hardToRead || !(await mayReplaceSong())) return;
@@ -430,9 +508,9 @@ export function ProjectProvider({
     openFile,
     openSong,
     readSongs,
-    editSong: async (id, { title, composer }) => {
-      if (project?.id === id) setProject(outdated({ ...project, title, composer }));
-      await library.edit(id, { title, composer }).catch(console.error);
+    editSong: async (id, { title, composer, link }) => {
+      if (project?.id === id) setProject(outdated({ ...project, title, composer, link }));
+      await library.edit(id, { title, composer, link }).catch(console.error);
       await readSongs();
     },
     deleteSong: async (id) => {

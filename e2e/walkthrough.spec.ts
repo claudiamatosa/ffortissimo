@@ -22,7 +22,7 @@ async function pointsAt(page: Page, part: string) {
 test('an address starts the walkthrough for students, on an example that is never kept', async ({ page, isMobile }) => {
   await page.goto('/?walkthrough=student');
   await expect(card(page, 'For students')).toHaveAccessibleDescription(
-    'To help you get started, we’ll look at an example song, starting with Practice.',
+    'To help you get started, I’ll show you an example song, starting with Practice.',
   );
   // The walkthrough starts once, and not again with a refresh.
   await expect(page).not.toHaveURL(/walkthrough=/);
@@ -108,4 +108,12 @@ test('Escape ends a walkthrough and leaves the example, and another can be chose
     .getByRole('button', { name: /For composers/ })
     .click();
   await expect(card(page, 'For composers')).toBeVisible();
+});
+
+test('starts the walkthrough for students from the first page', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Let me show you how it works!' }).click();
+  await expect(card(page, 'For students')).toHaveAccessibleDescription(
+    'To help you get started, I’ll show you an example song, starting with Practice.',
+  );
 });

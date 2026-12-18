@@ -67,3 +67,23 @@ test('lists what opens something else first, and the switches after', async () =
   for (const [i, row] of rows.slice(1).entries()) expect(isBefore(rows[i], row)).toBe(true);
   for (const choice of choices) expect(isBefore(rows.at(-1)!, choice)).toBe(true);
 });
+
+test('opens the original in a new tab, when the song has a link', async () => {
+  const { user } = renderInApp(<MorePanel follow onFollow={vi.fn()} onPencil={vi.fn()} />, {
+    open: sampleOpen({ link: 'https://example.org/winter' }),
+    path: '/songs/winter/practice',
+  });
+  await user.click(screen.getByRole('button', { name: 'More' }));
+  const link = screen.getByRole('link', { name: 'View original' });
+  expect(link).toHaveAttribute('href', 'https://example.org/winter');
+  expect(link).toHaveAttribute('target', '_blank');
+});
+
+test('has no original to open without a link', async () => {
+  const { user } = renderInApp(<MorePanel follow onFollow={vi.fn()} onPencil={vi.fn()} />, {
+    open: sampleOpen(),
+    path: '/songs/winter/practice',
+  });
+  await user.click(screen.getByRole('button', { name: 'More' }));
+  expect(screen.queryByRole('link', { name: 'View original' })).not.toBeInTheDocument();
+});

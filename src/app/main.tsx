@@ -8,6 +8,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { showColours } from '@/app/hooks/useColours';
 import { browserEngine } from '@/core/engine/browserEngine';
+import { startOffline } from '@/core/offline/updates';
 import { browserLibrary } from '@/core/project/library';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { loadLocale } from '@/i18n/locales';
@@ -29,6 +30,8 @@ async function chooseSheetReader() {
 
 // Before anything is drawn, so the page doesn't change colour as it opens.
 showColours();
+// Only built apps: the development server changes its files all the time.
+if (import.meta.env.PROD) void startOffline();
 const [engine, reader, language] = await Promise.all([chooseEngine(), chooseSheetReader(), loadLocale()]);
 const router = createRouter(engine, browserLibrary(), reader);
 createRoot(document.getElementById('root')!).render(

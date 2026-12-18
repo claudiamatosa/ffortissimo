@@ -9,6 +9,8 @@ interface StepsPanelProps {
   step: Step;
   /** The work ended at this step, without a score. */
   stopped?: boolean;
+  /** Every step is done, and the score is ready. */
+  done?: boolean;
   fraction?: number;
   /** Length of the song, once known. */
   seconds?: number;
@@ -19,13 +21,13 @@ interface StepsPanelProps {
 }
 
 /** Every step from a recording, or from pages, to a score, and how far it is. */
-export function StepsPanel({ step, stopped, details, children, ...progress }: StepsPanelProps) {
+export function StepsPanel({ step, stopped, done, details, children, ...progress }: StepsPanelProps) {
   const t = useT();
   const sheet = (SHEET_STEPS as readonly Step[]).includes(step);
   const steps: readonly Step[] = sheet ? SHEET_STEPS : STEPS;
   const now = steps.indexOf(step);
   const stateOf = (i: number): StepState => {
-    if (i < now) return 'done';
+    if (i < now || done) return 'done';
     if (stopped) return i === now ? 'stopped' : 'not-started';
     return i === now ? 'current' : 'waiting';
   };

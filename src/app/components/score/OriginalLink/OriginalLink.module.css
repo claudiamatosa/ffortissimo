@@ -1,0 +1,43 @@
+/* As drawn in Figma: beside the pencil, with the same edge. */
+.original {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--space-14) 0 var(--space-12);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-8);
+  font: var(--type-label-action);
+  color: var(--text-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.original:hover {
+  background: var(--surface-selected);
+}
+
+/* Where the heading of the sheet is narrow, the icon is enough. The words stay for screen readers. */
+@container (max-width: 900px) {
+  .original {
+    padding-inline: var(--space-8);
+  }
+
+  .words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (pointer: coarse) {
+  .original {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}

@@ -10,6 +10,7 @@ const job: Job = {
   progress: { step: 'tools', fraction: 0 },
   log: [],
   seconds: 189,
+  details: { title: 'hunter' },
 };
 
 test('names the song and its length', () => {
@@ -58,4 +59,12 @@ test('says what is being read from pages', () => {
       name: 'Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0 (opens in a new tab)',
     }),
   ).toHaveAttribute('href', 'https://github.com/liebharc/homr');
+});
+
+test('takes the name, who it is by and a link to the original while the score is made', async () => {
+  const { user, store } = renderInApp(<ProcessingPage />, { path: '/processing', job });
+  await user.type(screen.getByLabelText('By'), 'Noor');
+  expect(store.describeSong).toHaveBeenLastCalledWith({ title: 'hunter', composer: 'Noor' });
+  await user.type(screen.getByLabelText('Link to the original'), 'example.org/hunter');
+  expect(store.describeSong).toHaveBeenLastCalledWith({ title: 'hunter', link: 'https://example.org/hunter' });
 });

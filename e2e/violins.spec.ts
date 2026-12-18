@@ -149,7 +149,7 @@ test('plays the other violin while recording, once that is switched on', async (
   await stop.click();
 
   await openSetting(page, 'Sound');
-  await expect(page.getByText('We recommend headphones so that the microphone doesn’t hear it.')).toBeVisible();
+  await expect(page.getByText('I recommend headphones so that the microphone doesn’t hear it.')).toBeVisible();
   await page.getByRole('switch', { name: 'Hear the other violin' }).click();
   await close(page);
   await played();

@@ -62,31 +62,57 @@
   font: var(--type-label-button);
 }
 
-/* A link to look at, but a button to press, as it opens the file window. */
-.words .openFile {
-  min-height: 44px;
+/* On computers, a link to look at on its own line, but a button to press, as it opens the file window. */
+@media (min-width: 1001px) {
+  .actions > :has(.openFile) {
+    flex-basis: 100%;
+  }
+
+  .words .openFile {
+    min-height: 44px;
+    margin-top: var(--space-8);
+    padding: 0;
+    border: 0;
+    background: none;
+    font: var(--type-label-button);
+    font-size: 1.125rem;
+    color: var(--text-on-dark);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .words .openFile:hover {
+    background: none;
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* Where the link to open music is when there are two buttons before it. Smaller than the words above, as an aside. */
+.words .elsewhere {
   margin-top: var(--space-18);
+  font: var(--type-body-compact);
+  color: var(--text-on-dark-secondary);
+}
+
+.end {
+  position: relative;
+}
+
+.words .showMe {
+  display: inline;
+  min-height: 0;
   padding: 0;
   border: 0;
   background: none;
-  font: var(--type-label-button);
-  font-size: 1.125rem;
+  font: inherit;
+  font-weight: 600;
   color: var(--text-on-dark);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.words .openFile:hover {
-  background: none;
+.words .showMe:hover {
   text-decoration-thickness: 2px;
-}
-
-/* Where the link to open music is when there are two buttons before it. */
-.words .elsewhere {
-  margin-top: var(--space-18);
-  font: var(--type-body-compact);
-  font-size: 1.125rem;
-  color: var(--text-on-dark-secondary);
 }
 
 .edge {
@@ -94,11 +120,15 @@
   place-items: center;
   min-height: 116px;
   padding: var(--space-20) var(--space-24);
-  background: var(--surface-bar);
+  /* In front of the sheets, with the shadow of the sheets, cast up onto them. */
+  position: relative;
+  z-index: 3;
+  background: var(--surface-footnote);
+  box-shadow: 0 -3px 6px rgb(0 0 0 / 14%);
   font: var(--type-body-large);
   font-size: 1.1875rem;
   font-weight: 500;
-  color: var(--text-on-dark);
+  color: var(--text-footnote);
   text-align: center;
 }
 
@@ -135,5 +165,37 @@
   .words p {
     margin: var(--space-20) auto 0;
     font-size: 1.125rem;
+  }
+
+  .words .elsewhere {
+    font-size: 0.9375rem;
+  }
+
+  /* Smaller, with less room around it, so the page has more for what it says. */
+  .edge {
+    min-height: 84px;
+    padding: var(--space-12) var(--space-24);
+    font-size: 1rem;
+  }
+}
+
+.words .showMe:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+/* On phones too short for the note to have room around it, it goes, and the sheets peek out of the bar at the bottom of
+ * the page instead, which casts the same shadow up onto them. */
+@media (max-width: 700px) and (max-height: 759px) {
+  .edge {
+    display: none;
+  }
+
+  .end::before {
+    content: '';
+    position: absolute;
+    z-index: 3;
+    inset: auto 0 0;
+    height: 6px;
+    background: linear-gradient(to top, rgb(0 0 0 / 14%), transparent);
   }
 }
