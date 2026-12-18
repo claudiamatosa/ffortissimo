@@ -245,6 +245,39 @@ test('keeps what was composed in an imported song, and the timing it came with',
   expect(() => readDetails({ ...composed, takes: [{ ...take, id: '../evil' }] })).toThrow();
 });
 
+test('keeps the movements of a piece, with their titles and keys', () => {
+  const sheet = sheetDetails.sheet!;
+  const g = { tonic: 7, minor: false, fifths: 1, scale: [7, 9, 11, 0, 2, 4, 6] };
+  const movements = [
+    { measure: 0, title: 'I. Allegro' },
+    { measure: 2, title: '  II. Andante  ', key: g },
+    { measure: 3 },
+  ];
+  const read = readDetails(roundTrip({ ...sheetDetails, sheet: { ...sheet, movements } }));
+  expect(read.sheet!.movements).toEqual([
+    { measure: 0, title: 'I. Allegro' },
+    { measure: 2, title: 'II. Andante', key: g },
+    { measure: 3 },
+  ]);
+  const long = readDetails(
+    roundTrip({ ...sheetDetails, sheet: { ...sheet, movements: [{ measure: 0, title: 'x'.repeat(200) }] } }),
+  );
+  expect(long.sheet!.movements![0].title).toHaveLength(80);
+});
+
+test.each([
+  ['a measure past the end', [{ measure: 0 }, { measure: 9999 }]],
+  ['two at one measure', [{ measure: 1 }, { measure: 1 }]],
+  ['measures out of order', [{ measure: 2 }, { measure: 1 }]],
+  ['a key that isn’t one', [{ measure: 0 }, { measure: 1, key: { tonic: 12 } }]],
+  ['a title that isn’t text', [{ measure: 0, title: 3 }]],
+  ['something that isn’t a list', 'I, II'],
+])('drops movements with %s, and still opens the song', (_, movements) => {
+  const read = readDetails(roundTrip({ ...sheetDetails, sheet: { ...sheetDetails.sheet!, movements } }));
+  expect(read.sheet!.movements).toBeUndefined();
+  expect(read.sheet!.notes).toEqual(sheetDetails.sheet!.notes);
+});
+
 test('refuses a sheet that could break the song', () => {
   const sheet = sheetDetails.sheet!;
   const last = totalLength(sheet);

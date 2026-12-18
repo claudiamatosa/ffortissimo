@@ -135,6 +135,19 @@ export interface ViolinLine {
   tuplets?: Tuplet[];
 }
 
+/**
+ * Where a movement of a piece starts, as the original marks it: "I.", "2. Adagio", "Var. I". Each starts on a new line,
+ * under its title when there is one.
+ */
+export interface Movement {
+  /** Counted from 0. The first movement may start after measure 0, when there is an introduction without a heading. */
+  measure: number;
+  /** As written in the original, such as "II", "2. Adagio" or "Var. I". Missing when only the break was found. */
+  title?: string;
+  /** The key from this measure on. Missing when it is the key of the movement before. */
+  key?: Key;
+}
+
 export interface Score extends ViolinLine {
   /** By measure, counted from 0. */
   signs?: Record<number, MeasureSign[]>;
@@ -149,4 +162,6 @@ export interface Score extends ViolinLine {
    * changes or reads one line of notes works on that one. See violins.ts.
    */
   other?: ViolinLine & { violin: Violin };
+  /** Sorted, never two at one measure. Missing or empty: one piece without movements. `key` is the key at measure 0. */
+  movements?: Movement[];
 }

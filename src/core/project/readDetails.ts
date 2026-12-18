@@ -199,7 +199,33 @@ export function readSheet(value: unknown): Score {
     measures,
     // The first one is always open in what is kept.
     ...(sheet.other !== undefined && { other: { violin: 2 as const, ...readLine(sheet.other, bars) } }),
+    ...readMovements(sheet.movements, measures),
   };
+}
+
+const LONGEST_TITLE = 80;
+
+/** The movements of a piece. A list that doesn't make sense is left out, as the music is fine without it. */
+function readMovements(value: unknown, measures: number): Pick<Score, 'movements'> {
+  if (value === undefined) return {};
+  try {
+    const movements = list(value, measures, (item) => {
+      const movement = record(item);
+      const title = movement.title === undefined ? undefined : text(movement.title).trim().slice(0, LONGEST_TITLE);
+      return {
+        measure: whole(movement.measure, 0, measures - 1),
+        ...(title && { title }),
+        ...(movement.key !== undefined && { key: readKey(movement.key) }),
+      };
+    });
+    check(
+      movements.every((m, i) => i === 0 || m.measure > movements[i - 1].measure),
+      'movement order',
+    );
+    return movements.length ? { movements } : {};
+  } catch {
+    return {};
+  }
 }
 
 /** The notes of one violin, which have to fit the measures. */
