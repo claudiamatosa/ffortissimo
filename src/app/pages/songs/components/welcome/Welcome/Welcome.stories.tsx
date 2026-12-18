@@ -10,6 +10,18 @@ export const Default: StoryObj = {
   render: () => (
     <ProjectContext value={{} as ProjectStore}>
       <div style={{ background: 'var(--background-app)' }}>
+        <Welcome onCompose={() => {}} />
+      </div>
+    </ProjectContext>
+  ),
+};
+
+/** On a phone, where music can't be written. */
+export const WithoutComposing: StoryObj = {
+  parameters: { width: 390 },
+  render: () => (
+    <ProjectContext value={{} as ProjectStore}>
+      <div style={{ background: 'var(--background-app)' }}>
         <Welcome />
       </div>
     </ProjectContext>

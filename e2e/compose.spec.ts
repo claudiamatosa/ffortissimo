@@ -157,6 +157,11 @@ test('starts from the first visit and from Add music, except on phones', async (
   const button = page.getByRole('button', { name: 'Compose a song' });
   if (isPhone()) {
     await expect(button).toHaveCount(0);
+    // Opening saved music is the second button, and a sentence says where music can be written.
+    await expect(page.getByText('Arranging and composing can be done on computers and tablets.')).toBeVisible();
+    const add = await page.getByRole('main').getByRole('link', { name: 'Add music' }).boundingBox();
+    const open = await page.locator('label', { hasText: 'Open saved music' }).boundingBox();
+    expect(open!.height).toBe(add!.height);
     await page.goto('/?engine=ok#/add');
     await expect(page.getByRole('button', { name: 'Compose a song' })).toBeHidden();
     return;

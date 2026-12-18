@@ -618,7 +618,7 @@
   "songs.more": "More for {title}",
   "songs.name": "Song name",
   "songs.noMatch": "No songs match",
-  "songs.noneHint": "When you turn a song into a score, we keep it here so you can come back to it.",
+  "songs.noneHint": "This page will hold all the sheet music you create.",
   "songs.opening": "Opening your song…",
   "songs.recent": "Recent songs",
   "songs.recentLeft": "Song to the left",
@@ -771,6 +771,7 @@
   "walkthrough.starts.teacher": "Starts with adding music and arranging it",
   "walkthrough.title": "Walkthrough",
   "welcome.compose": "Compose a song",
-  "welcome.text": "Violin practice at any speed, with a metronome and a backing track for company. All it takes is a recording or some sheet music, and a tune of your own will do nicely too. None of it ever leaves your devices.",
+  "welcome.elsewhere": "Arranging and composing can be done on computers and tablets.",
+  "welcome.text": "Violin practice with or without a metronome and backing track for company. All it takes is some sheet music or an audio file, and you can also have a go at composing. None of it ever leaves your devices.",
   "welcome.title": "Shall we practise?"
 }

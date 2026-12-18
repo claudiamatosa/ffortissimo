@@ -10,11 +10,17 @@ import { useT } from '@/i18n/useT';
 import { cx } from '@/shared/cx';
 import styles from './Welcome.module.css';
 
-/** The first visit, and whenever there are no songs. `onCompose` is left out where there isn't room to write music. */
+/** The first visit, and whenever there are no songs. `onCompose` is left out where there isn't room to write music:
+ * then opening saved music is the second button, and a sentence says where music can be written. */
 export function Welcome({ onCompose }: { onCompose?: () => void }) {
   const t = useT();
   const { openFile } = useProjectStore();
   const drawn = { __html: logo };
+  const open = (className: string) => (
+    <FileButton appearance="quiet" className={className} accept={ACCEPTED_FILES} onFile={(file) => void openFile(file)}>
+      {t('file.open')}
+    </FileButton>
+  );
   return (
     <div className={styles.welcome}>
       <div className={styles.main}>
@@ -27,20 +33,15 @@ export function Welcome({ onCompose }: { onCompose?: () => void }) {
             <ButtonLink appearance="on-dark" className={styles.action} to={PATHS.import}>
               {t('songs.add')}
             </ButtonLink>
-            {onCompose && (
+            {onCompose ? (
               <Button appearance="quiet" className={styles.action} onClick={onCompose}>
                 {t('welcome.compose')}
               </Button>
+            ) : (
+              open(styles.action)
             )}
           </div>
-          <FileButton
-            appearance="quiet"
-            className={styles.openFile}
-            accept={ACCEPTED_FILES}
-            onFile={(file) => void openFile(file)}
-          >
-            {t('file.open')}
-          </FileButton>
+          {onCompose ? open(styles.openFile) : <p className={styles.elsewhere}>{t('welcome.elsewhere')}</p>}
         </div>
       </div>
       <p className={styles.edge}>{t('songs.noneHint')}</p>
