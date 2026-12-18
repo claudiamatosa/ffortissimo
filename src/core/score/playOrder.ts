@@ -1,9 +1,26 @@
+import { movementRanges } from './movements';
 import type { Jump, MeasureSign, Score } from './types';
 
 const GOING_BACK: Jump[] = ['dc', 'ds', 'dc-al-fine', 'dc-al-coda', 'ds-al-fine', 'ds-al-coda'];
 
-/** The measures a musician would play, in order, counted from 0. Each repeat and each jump back happens once. */
-export function playOrder({ measures, signs = {} }: Pick<Score, 'measures' | 'signs'>): number[] {
+/**
+ * The measures a musician would play, in order, counted from 0. Each repeat and each jump back happens once, inside its
+ * own movement: D.C. goes back to the start of the movement, and D.S. to the sign in it.
+ */
+export function playOrder(score: Pick<Score, 'measures' | 'signs' | 'movements'>): number[] {
+  const { signs = {} } = score;
+  return movementRanges(score).flatMap(({ first, last }) => {
+    const own = Object.fromEntries(
+      Object.entries(signs)
+        .filter(([at]) => Number(at) >= first && Number(at) <= last)
+        .map(([at, those]) => [Number(at) - first, those]),
+    );
+    return orderOf(last - first + 1, own).map((measure) => measure + first);
+  });
+}
+
+/** The order for one movement, or for a piece without movements, with its measures counted from 0. */
+function orderOf(measures: number, signs: Record<number, MeasureSign[]>): number[] {
   const has = (at: number, sign: MeasureSign) => Boolean(signs[at]?.includes(sign));
   const find = (sign: MeasureSign) => Array.from({ length: measures }, (_, i) => i).find((i) => has(i, sign));
   const order: number[] = [];

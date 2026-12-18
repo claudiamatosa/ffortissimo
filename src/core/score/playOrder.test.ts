@@ -49,3 +49,18 @@ test('always finishes, whatever the signs say', () => {
     expect(playOrder({ measures: 6, signs }).length).toBeLessThan(40);
   }
 });
+
+const withMovements = (measures: number, starts: number[], signs: Record<number, MeasureSign[]>) =>
+  playOrder({ measures, signs, movements: starts.map((measure) => ({ measure })) }).join(' ');
+
+test('goes back to the start of its own movement for D.C.', () => {
+  expect(withMovements(6, [0, 3], { 5: ['dc'] })).toBe('0 1 2 3 4 5 3 4 5');
+});
+
+test('repeats inside one movement without sending the next one back', () => {
+  expect(withMovements(5, [0, 2], { 1: ['repeat-end'], 3: ['repeat-end'] })).toBe('0 1 0 1 2 3 2 3 4');
+});
+
+test('jumps to the sign in its own movement for D.S.', () => {
+  expect(withMovements(6, [0, 3], { 1: ['segno'], 4: ['segno'], 5: ['ds'] })).toBe('0 1 2 3 4 5 4 5');
+});
