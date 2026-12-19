@@ -3,9 +3,9 @@ import type { TextItem } from './types';
 /** Control characters and the private area of Unicode, where music fonts keep notes, clefs and rests. */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: these are the characters that mark a symbol.
 const SYMBOL = /[\u0000-\u001F\uE000-\uF8FF\uFFFD]/;
-/** A word has a letter or a digit. Alone, a character is a word only if it is a plain one, like a numeral. */
+/** A word has a letter or a digit. Alone, a character is a word only if it is a numeral: music fonts use letters too. */
 const WORD = /[\p{L}\p{N}]/u;
-const PLAIN = /^[A-Za-z0-9]$/;
+const PLAIN = /^[0-9IVXL]$/;
 
 /**
  * The words printed on a page, without the symbols of the music: PDF.js reads music fonts as text too, mostly as control

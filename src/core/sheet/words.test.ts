@@ -14,3 +14,8 @@ test('leaves out the symbols of music fonts, which PDF.js reads as text', () => 
   const symbols = ['\u0000', '\u0000 \u0000', '\u0000 Ç', '\u0001', 'Ç', '\uE050', ' ', ''];
   expect(wordsOf(symbols.map(item))).toEqual([]);
 });
+
+test('leaves out a lone letter that isn’t a Roman numeral, as music fonts draw some symbols with letters', () => {
+  // As in Handel’s sonata, where an "a" from the music font sits beside "Andante".
+  expect(wordsOf(['a', 'Ç', 'I', 'V', 'X', '1'].map(item)).map(({ text }) => text)).toEqual(['I', 'V', 'X', '1']);
+});

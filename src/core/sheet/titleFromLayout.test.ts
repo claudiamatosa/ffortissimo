@@ -77,3 +77,38 @@ test('reads Eccles’s sonata as PDF.js gives it, with the symbols of the notes 
   );
   expect(found).toEqual({ title: 'Sonata', composer: 'Henri Eccles' });
 });
+
+test('reads Rieding’s concerto as PDF.js gives it, with fingers in the music font above the first line', () => {
+  // The heights and places are those of the first page of the test PDF.
+  const found = titleFromLayout(
+    page(
+      [
+        words('Concert in H moll', 0.365, 0.038, 0.0207),
+        words('Oskar Rieding', 0.829, 0.059, 0.013),
+        words('Opus 35', 0.882, 0.074, 0.013),
+        words('Allegro moderato', 0.183, 0.089, 0.013),
+        words('0', 0.727, 0.108, 0.0133),
+        words('4', 0.222, 0.108, 0.0237),
+      ],
+      0.14,
+    ),
+  );
+  expect(found).toEqual({ title: 'Concert in H moll', composer: 'Oskar Rieding' });
+});
+
+test('reads Handel’s sonata as PDF.js gives it, with a letter of the music font beside the tempo', () => {
+  // The heights and places are those of the first page of the test PDF.
+  const found = titleFromLayout(
+    page(
+      [
+        words('Sonata for Violin and Piano HWV 361', 0.224, 0.057, 0.0207),
+        words('in A major', 0.449, 0.077, 0.0146),
+        words('Georg Friedrich Händel (1685-1759)', 0.623, 0.098, 0.013),
+        words('Andante', 0.146, 0.125, 0.0146),
+        words('a', 0.299, 0.118, 0.0237),
+      ],
+      0.15,
+    ),
+  );
+  expect(found).toEqual({ title: 'Sonata for Violin and Piano HWV 361', composer: 'Georg Friedrich Händel' });
+});
