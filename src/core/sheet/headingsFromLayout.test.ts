@@ -154,3 +154,23 @@ test('puts the number of a movement first, where it is on the row of the tempo',
   const line = headingsFromLayout(pages, empty(24)).lineStarts.find(({ measure }) => measure === 16)!;
   expect(line.heading).toBe('I. Allegro moderato');
 });
+
+test('doesn’t take the number of an ending for a heading', () => {
+  // As in Eccles’s and Handel’s sonatas, where "1." and "2." mark the first and second time bars.
+  const pages: PageLayout[] = [
+    {
+      file: 1,
+      page: 1,
+      lines: lines(0, 6),
+      text: [words('1.', 0.11, 0.52, 0.0177), words('2.', 0.5, 0.42, 0.0177), ...small],
+    },
+  ];
+  expect(headingsFromLayout(pages, empty(24)).lineStarts.every((line) => !line.heading)).toBe(true);
+});
+
+test('marks a line that starts further in than the others on its page', () => {
+  // As in Handel’s sonata, where the line of each new movement starts at 0.10 of the page, the others at 0.08.
+  const page = lines(0, 6).map((line, i) => ({ ...line, left: i === 3 ? 0.1 : 0.08 }));
+  const starts = headingsFromLayout([{ file: 1, page: 1, lines: page, text: small }], empty(24)).lineStarts;
+  expect(starts.filter((line) => line.indented).map(({ measure }) => measure)).toEqual([12]);
+});

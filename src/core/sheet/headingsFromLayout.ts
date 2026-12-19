@@ -16,6 +16,9 @@ const tidy = (text: string) => text.replace(/^[\s\-–—([]+|[\s\-–—)\]]+$/
 const isNumeral = (text: string) => /^([ivxl]+|\d{1,2})\.?$/i.test(text);
 const isNumbering = (item: TextItem) => isNumeral(tidy(item.text));
 const BARE_NUMBER = /^\d+$/;
+const ENDING_NUMBER = /^\d{1,2}\.?$/;
+/** A line that starts this much further in than the usual line of its page, in page widths, is indented. */
+const INDENT = 0.01;
 
 /** Words grouped into rows, from the top of the page down, each row from left to right. */
 function rowsOf(items: TextItem[]): TextItem[][] {
@@ -49,13 +52,16 @@ function headingOf(line: LineLayout, above: TextItem[]) {
   const text = parts
     .map(({ text }, i) => (i < parts.length - 1 && isNumeral(text) && !text.endsWith('.') ? `${text}.` : text))
     .join(' ');
+  // "1." or "2." alone over a line is the number of an ending.
+  if (ENDING_NUMBER.test(text)) return undefined;
   return { text, height: Math.max(...parts.map(({ height }) => height)) };
 }
 
 /**
  * Adds what a page shows to the clues from the MusicXML: the words above each line that read as a heading, how large
  * they are next to the usual words on the page, and how much more space than usual there is above the line, in stave
- * heights. Lines the MusicXML didn't mark are added; what it said about a line is kept.
+ * heights, and whether the line starts further in than the others. Lines the MusicXML didn't mark are added; what it
+ * said about a line is kept.
  */
 export function headingsFromLayout(layout: PageLayout[], clues: MovementClues): MovementClues {
   const starts = new Map<number, LineStart>(clues.lineStarts.map((line) => [line.measure, line]));
@@ -65,6 +71,7 @@ export function headingsFromLayout(layout: PageLayout[], clues: MovementClues): 
     const usual = middle(text.map(({ height }) => height));
     const gaps = lines.slice(1).map((line, i) => line.top - lines[i].bottom);
     const usualGap = middle(gaps);
+    const usualLeft = middle(lines.map(({ left }) => left));
     lines.forEach((line, i) => {
       const from = i === 0 ? 0 : lines[i - 1].bottom;
       const above = text.filter((item) => item.top >= from && item.top + item.height <= line.top);
@@ -77,6 +84,7 @@ export function headingsFromLayout(layout: PageLayout[], clues: MovementClues): 
         ...(!known.heading &&
           heading && { heading: heading.text, ...(usual > 0 && { headingSize: heading.height / usual }) }),
         ...(known.gapAbove === undefined && extra !== undefined && extra > 0 && { gapAbove: extra }),
+        ...(known.indented === undefined && line.left - usualLeft > INDENT && { indented: true }),
       });
     });
   }

@@ -7,6 +7,8 @@ import { ScoreView } from './ScoreView';
 const sheets = vi.hoisted(() => ({
   made: [] as { options: Record<string, unknown>; zoom: number; xml: string }[],
   broken: false,
+  /** Draws the words under a title and the title as one text, as the library does where the time changes. */
+  joined: false,
 }));
 vi.mock('opensheetmusicdisplay', () => ({
   OpenSheetMusicDisplay: class {
@@ -43,9 +45,17 @@ vi.mock('opensheetmusicdisplay', () => ({
       };
       const notes = [note(0, 1 / 4), note(1 / 4, 1 / 4, true), note(1 / 2, 1 / 8, false, true), note(1 / 2, 1 / 2)];
       // Words above the music, drawn as text where the library puts them.
-      for (const [i, words] of [...this.xml.matchAll(/<words[^>]*>([^<]*)<\/words>/g)].entries()) {
+      const all = [...this.xml.matchAll(/<words[^>]*>([^<]*)<\/words>/g)].map(([, words]) => words);
+      const drawnWords = sheets.joined
+        ? all.flatMap((words, i) =>
+            words.startsWith('fortissimo-space')
+              ? []
+              : [i && all[i - 1].startsWith('fortissimo-space') ? `${all[i - 1]} ${words}` : words],
+          )
+        : all;
+      for (const [i, words] of drawnWords.entries()) {
         const text = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'text'));
-        text.textContent = words[1];
+        text.textContent = words;
         text.getBoundingClientRect = () =>
           ({ top: 200 * i + 60, bottom: 200 * i + 80, left: 50, width: 80 }) as DOMRect;
       }
@@ -68,6 +78,7 @@ let resize: (width: number) => Promise<void>;
 beforeEach(() => {
   sheets.made = [];
   sheets.broken = false;
+  sheets.joined = false;
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal(
     'ResizeObserver',
@@ -204,4 +215,15 @@ test('puts the title of each movement over its first line, as a heading, in plac
   // The drawn words of the headings, and the spacers under them, are hidden. Other words stay.
   const hidden = [...container.querySelectorAll('svg text')].map((t) => (t as SVGElement).style.visibility);
   expect(hidden).toEqual(['hidden', 'hidden', 'hidden', 'hidden', '']);
+});
+
+test('finds the title of a movement where it is drawn as one text with the words under it', async () => {
+  sheets.joined = true;
+  const words = (measure: number, title: string) =>
+    `<direction placement="above" id="movement-${measure}"><direction-type><words>${title}</words></direction-type></direction>`;
+  const xml = `<score-partwise><part><measure>${words(0, 'Grave')}</measure><measure>${words(4, 'Courante')}</measure></part></score-partwise>`;
+  render(<ScoreView musicXml={xml} label="Full score" />);
+  await resize(800);
+  const headings = screen.getAllByRole('heading', { level: 3 });
+  expect(headings.map((h) => h.textContent)).toEqual(['Grave', 'Courante']);
 });

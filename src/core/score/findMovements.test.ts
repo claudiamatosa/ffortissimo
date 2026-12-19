@@ -205,31 +205,22 @@ test('gives each movement the key it starts in, where it changes', () => {
   expect(found.map(({ key }) => key?.fifths)).toEqual([undefined, 2, undefined]);
 });
 
-test('splits on a heading where the time changes, when the bar lines weren’t read, as from a PDF', () => {
-  // As in Eccles’s sonata, whose "Courante" is printed like the tempo of any line.
+test('splits on a heading over an indented line after a double bar', () => {
+  // As in Handel’s sonata, whose Allegro has neither a new key nor a new time.
   const found = findMovements(
     clues({
       measures: 40,
-      lineStarts: lines(40, { 0: { heading: 'Grave' }, 20: { heading: 'Courante', headingSize: 1 } }),
-      timeChanges: [20],
+      lineStarts: lines(40, {
+        0: { heading: 'Andante' },
+        20: { heading: 'Allegro', headingSize: 1.1, indented: true },
+      }),
+      endings: { 19: 'double', 39: 'final' },
     }),
   );
   expect(titles(found)).toEqual([
-    [0, 'Grave'],
-    [20, 'Courante'],
+    [0, 'Andante'],
+    [20, 'Allegro'],
   ]);
-});
-
-test('doesn’t split on a heading where the time changes, when the bar lines say it goes on', () => {
-  const found = findMovements(
-    clues({
-      measures: 40,
-      lineStarts: lines(40, { 20: { heading: 'Allegro', headingSize: 1 } }),
-      timeChanges: [20],
-      endings: { 39: 'final' },
-    }),
-  );
-  expect(found).toEqual([]);
 });
 
 test('needs a heading in a large font or space above it to split on a heading alone', () => {
