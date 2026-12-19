@@ -65,8 +65,11 @@ function headingOf(line: LineLayout, above: TextItem[]) {
  */
 export function headingsFromLayout(layout: PageLayout[], clues: MovementClues): MovementClues {
   const starts = new Map<number, LineStart>(clues.lineStarts.map((line) => [line.measure, line]));
-  // The usual size of the words of the whole piece: one page may have smaller ones than the others.
-  const usual = middle(layout.flatMap((page) => wordsOf(page.text).map(({ height }) => height)));
+  // The usual size of the words of the whole piece: one page may have smaller ones than the others. Words recognised
+  // in a picture are only those above some lines, so they don't say what is usual.
+  const usual = middle(
+    layout.flatMap((page) => (page.recognised ? [] : wordsOf(page.text).map(({ height }) => height))),
+  );
   for (const page of layout) {
     const { lines } = page;
     const text = wordsOf(page.text);
@@ -83,7 +86,10 @@ export function headingsFromLayout(layout: PageLayout[], clues: MovementClues): 
       starts.set(line.measure, {
         ...known,
         ...(!known.heading &&
-          heading && { heading: heading.text, ...(usual > 0 && { headingSize: heading.height / usual }) }),
+          heading && {
+            heading: heading.text,
+            ...(usual > 0 && !page.recognised && { headingSize: heading.height / usual }),
+          }),
         ...(known.gapAbove === undefined && extra !== undefined && extra > 0 && { gapAbove: extra }),
         ...(known.indented === undefined && line.left - usualLeft > INDENT && { indented: true }),
       });

@@ -1,4 +1,4 @@
-import { chooseFile, openApp } from './helpers';
+import { chooseFile, openApp, openForSheet, practise } from './helpers';
 import { expect, type Page, test } from './test';
 
 // The other tests keep the service worker out of the way, so that what they fake reaches the page.
@@ -38,4 +38,25 @@ test('says this is the latest version, and when there is no connection to check 
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Check for updates' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'I can check once you’re online.' })).toBeVisible();
+});
+
+test.describe('pictures', () => {
+  test.use({ practisesWhenReady: false });
+
+  test('reads their headings without a connection, with the text recognition kept from before', async ({
+    page,
+    context,
+  }) => {
+    await openOnce(page);
+    const readPictures = async () => {
+      await openForSheet(page, 'scanned-movements');
+      await chooseFile(page, 'page-1.png');
+      await expect(page.getByLabel('Song name')).toHaveValue('Sonatina', { timeout: 30_000 });
+    };
+    await readPictures();
+    await context.setOffline(true);
+    await readPictures();
+    await practise(page);
+    await expect(page.getByRole('heading', { level: 2, name: 'Andante', exact: true })).toBeVisible();
+  });
 });

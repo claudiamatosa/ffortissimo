@@ -26,13 +26,30 @@ export interface TextItem {
   height: number;
 }
 
+/** The part of a picture page above a line of music, where a title or a heading may be printed. */
+export interface Strip {
+  /** The measure that starts the line below. */
+  measure: number;
+  /** Where the strip is, as shares of the page from its top. It spans the whole width. */
+  top: number;
+  bottom: number;
+  /** RGBA, as ImageData has it. */
+  width: number;
+  height: number;
+  data: Uint8ClampedArray;
+}
+
 /** Where the music and the words are on one page. A copy of homr-web's type, so that core stays apart from it. */
 export interface PageLayout {
   file: number;
   page: number;
   lines: LineLayout[];
-  /** The words of a PDF page; empty for pictures and scans. */
+  /** The words of a PDF page, or those recognised in the strips of a picture. */
   text: TextItem[];
+  /** For pictures and scans: where a title or a heading may be, until its words are recognised. */
+  strips?: Strip[];
+  /** The words were recognised in pictures, so their sizes say little. */
+  recognised?: boolean;
 }
 
 export interface SheetReading {

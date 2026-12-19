@@ -187,3 +187,17 @@ test('measures headings against the words of the whole piece, not of their page'
   const size = (measure: number) => starts.find((line) => line.measure === measure)!.headingSize;
   expect(size(40)).toBeCloseTo(size(16)!);
 });
+
+test('doesn’t measure headings recognised in a picture, where only the strips above some lines have words', () => {
+  // The only other words are a title and a composer, so a heading would look large next to them for no reason.
+  const page: PageLayout = {
+    file: 1,
+    page: 1,
+    lines: lines(0, 6),
+    text: [words('Sonata', 0.4, 0.02, 0.006), words('Courante', 0.1, 0.42, 0.02)],
+    recognised: true,
+  };
+  const heading = headingsFromLayout([page], empty(24)).lineStarts.find((line) => line.measure === 12)!;
+  expect(heading.heading).toBe('Courante');
+  expect(heading.headingSize).toBeUndefined();
+});

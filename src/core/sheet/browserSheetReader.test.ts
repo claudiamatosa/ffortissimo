@@ -1,6 +1,7 @@
 import { ReadError } from '@claudiamatosa/homr-web';
 import { expect, test, vi } from 'vitest';
 import { makeSheetReader } from './browserSheetReader';
+import type { ReadStrips } from './recognise';
 import type { SheetUpdate } from './types';
 
 const files = [new File(['%PDF-'], 'tune.pdf')];
@@ -11,6 +12,7 @@ const result = (warnings: unknown[] = []) => ({ musicXml: '<score-partwise/>', p
 function fake(
   read: (onProgress: (p: { step: 'pages'; done: number; total: number }) => void) => Promise<unknown>,
   isHandheld = false,
+  readStrips: ReadStrips = vi.fn(async () => []),
 ) {
   const close = vi.fn();
   const createReader = vi.fn(
@@ -34,6 +36,7 @@ function fake(
       loadModel: loadModel as never,
       models: [{ bytes: 10 }, { bytes: 30 }] as never,
       isHandheld: () => isHandheld,
+      readStrips,
     }),
     close,
     createReader,
@@ -108,6 +111,7 @@ test('passes the stop on to the model download', async () => {
     loadModel: loadModel as never,
     models: [],
     isHandheld: () => false,
+    readStrips: vi.fn(),
   });
   await expect(reader.read(files, () => {}, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
   expect(loadModel).toHaveBeenCalledWith(expect.anything(), expect.anything(), controller.signal);
@@ -115,7 +119,13 @@ test('passes the stop on to the model download', async () => {
 
 test('refuses files that are too large before downloading anything', async () => {
   const createReader = vi.fn();
-  const reader = makeSheetReader({ createReader, loadModel: vi.fn(), models: [], isHandheld: () => false });
+  const reader = makeSheetReader({
+    createReader,
+    loadModel: vi.fn(),
+    models: [],
+    isHandheld: () => false,
+    readStrips: vi.fn(),
+  });
   const large = new File(['%PDF-'], 'large.pdf');
   Object.defineProperty(large, 'size', { value: 300 * 1024 ** 2 });
   const many = Array.from({ length: 201 }, (_, i) => new File(['x'], `${i}.png`));
@@ -135,4 +145,27 @@ test('leaves the graphics card alone on phones and tablets, where it takes too m
     await reader.read(files, () => {}, new AbortController().signal);
     expect(createReader).toHaveBeenCalledWith(expect.objectContaining({ providers }));
   }
+});
+
+test('reads the words above the music of pictures once the reader is closed, which frees its memory', async () => {
+  const strip = { measure: 0, top: 0, bottom: 0.2, width: 10, height: 2, data: new Uint8ClampedArray(80) };
+  const pictures = [{ ...LAYOUT[0], strips: [strip] }];
+  const order: string[] = [];
+  const readStrips = vi.fn(async () => {
+    order.push('words');
+    return [[{ text: 'Sonata', left: 4, top: 0, width: 2, height: 1, confidence: 95 }]];
+  });
+  const { reader, close } = fake(async () => ({ ...result(), layout: pictures }), false, readStrips);
+  close.mockImplementation(() => order.push('closed'));
+  const { layout } = await reader.read(files, () => {}, new AbortController().signal);
+  expect(order).toEqual(['closed', 'words']);
+  expect(layout![0].strips).toBeUndefined();
+  expect(layout![0].text.map(({ text }) => text)).toEqual(['Sonata']);
+});
+
+test('downloads nothing for text recognition when every page has its words', async () => {
+  const readStrips = vi.fn();
+  const { reader } = fake(async () => result(), false, readStrips);
+  await reader.read(files, () => {}, new AbortController().signal);
+  expect(readStrips).not.toHaveBeenCalled();
 });

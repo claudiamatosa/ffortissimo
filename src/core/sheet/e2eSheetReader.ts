@@ -1,7 +1,9 @@
 import { EngineError, type FailureReason } from '@/core/engine/types';
 import movements from '../../../e2e/fixtures/movements.musicxml?raw';
 import odeToJoy from '../../../e2e/fixtures/ode-to-joy.musicxml?raw';
-import type { PageLayout, SheetReader } from './types';
+import { wordsOnPages } from './recognise';
+import { readStripsInBrowser } from './textRecognition';
+import type { PageLayout, SheetReader, Strip } from './types';
 
 const FAILURES: Record<string, FailureReason> = {
   'no-music': 'no-music',
@@ -26,9 +28,47 @@ const MOVEMENTS_LAYOUT: PageLayout[] = [
   },
 ];
 
+/** A strip of a picture, as homr-web cuts it out, with words printed in it: [text, left, size, right-aligned]. */
+function printed(measure: number, top: number, bottom: number, words: [string, number, number][]): Strip {
+  const width = 1600;
+  const height = Math.round((bottom - top) * 2260);
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext('2d')!;
+  context.fillStyle = 'white';
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = 'black';
+  words.forEach(([text, left, size], i) => {
+    context.font = `${size}px serif`;
+    context.fillText(text, left * width, ((i + 1) * height) / (words.length + 1));
+  });
+  const { data } = context.getImageData(0, 0, width, height);
+  return { measure, top, bottom, width, height, data };
+}
+
+/** Pictures of the piece in movements: no words, only strips above the first line and the indented second one. */
+const scannedLayout = (): PageLayout[] => [
+  {
+    file: 1,
+    page: 1,
+    lines: [
+      { measure: 0, top: 0.3, bottom: 0.34, left: 0.05, right: 0.95 },
+      { measure: 4, top: 0.6, bottom: 0.64, left: 0.12, right: 0.95 },
+    ],
+    text: [],
+    strips: [
+      printed(0, 0, 0.3, [
+        ['Sonatina', 0.4, 72],
+        ['Anon.', 0.8, 40],
+        ['Allegro', 0.06, 44],
+      ]),
+      printed(4, 0.34, 0.6, [['Andante', 0.13, 44]]),
+    ],
+  },
+];
+
 /**
- * Stands in for homr-web in end-to-end tests, which use ?sheet= to choose an outcome: ok, hard, slow, movements or a
- * failure. Only the e2e build includes it.
+ * Stands in for homr-web in end-to-end tests, which use ?sheet= to choose an outcome: ok, hard, slow, movements,
+ * scanned-movements or a failure. Only the e2e build includes it.
  */
 export const e2eSheetReader: SheetReader = {
   async read(files, onUpdate, signal) {
@@ -55,6 +95,12 @@ export const e2eSheetReader: SheetReader = {
     // As homr-web reads it: without the title and composer, which are printed above the music instead.
     const unnamed = movements.replace(/<work>.*?<\/work>/, '').replace(/<identification>.*?<\/identification>/, '');
     if (scenario === 'movements') return { musicXml: unnamed, hardToRead: false, layout: MOVEMENTS_LAYOUT };
+    if (scenario === 'scanned-movements') {
+      // A picture has no words in its music either: the headings come from text recognition, which really runs.
+      const bare = unnamed.replace(/<direction placement="above"><direction-type><words[\s\S]*?<\/direction>/g, '');
+      const layout = await wordsOnPages(scannedLayout(), readStripsInBrowser, signal);
+      return { musicXml: bare, hardToRead: false, layout };
+    }
     return { musicXml: odeToJoy, hardToRead: scenario === 'hard' };
   },
 };

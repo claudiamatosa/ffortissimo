@@ -20,7 +20,7 @@ npm run dev          # the app
 npm run storybook    # the design kit
 ```
 
-Making a score from a recording is fastest in a browser with WebGPU, such as a recent Chrome or Edge, and works more slowly without it. The first one downloads about 260 MB of models, and the first PDF or photo of sheet music about 175 MB. The browser keeps them.
+Making a score from a recording is fastest in a browser with WebGPU, such as a recent Chrome or Edge, and works more slowly without it. The first one downloads about 260 MB of models, and the first PDF or photo of sheet music about 175 MB, with about 7 MB more for reading headings in photos and scans. The browser keeps them.
 
 ## Testing
 

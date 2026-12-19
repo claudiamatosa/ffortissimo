@@ -51,3 +51,18 @@ test.describe('from a PDF', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Practice My sonatina' })).toBeVisible();
   });
 });
+
+test.describe('from pictures', () => {
+  test.use({ practisesWhenReady: false });
+
+  test('reads the headings, the name and the composer above the music with text recognition', async ({ page }) => {
+    await openForSheet(page, 'scanned-movements');
+    await chooseFile(page, 'page-1.png');
+    await expect(page.getByLabel('Song name')).toHaveValue('Sonatina', { timeout: 30_000 });
+    await expect(page.getByLabel('By')).toHaveValue('Anon.');
+    await practise(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Practice Sonatina' })).toBeVisible();
+    await expect(heading(page, 'Allegro')).toBeVisible();
+    await expect(heading(page, 'Andante')).toBeVisible();
+  });
+});

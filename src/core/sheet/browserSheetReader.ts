@@ -1,6 +1,8 @@
 import { createReader, MODELS, type Model, ReadError, type ReadErrorKind } from '@claudiamatosa/homr-web';
 import { EngineError, type FailureReason } from '@/core/engine/types';
 import { loadSheetModel } from './models';
+import { type ReadStrips, wordsOnPages } from './recognise';
+import { readStripsInBrowser } from './textRecognition';
 import type { SheetReader } from './types';
 
 const REASONS: Record<ReadErrorKind, FailureReason> = {
@@ -21,10 +23,12 @@ interface Parts {
   models: readonly Model[];
   /** Whether this is a phone or tablet, where the graphics card is left alone. */
   isHandheld: () => boolean;
+  /** Text recognition, for the words above the music of pictures and scans. */
+  readStrips: ReadStrips;
 }
 
 /** A sheet reader made of homr-web and the model download; the parts are given in tests. */
-export function makeSheetReader({ createReader, loadModel, models, isHandheld }: Parts): SheetReader {
+export function makeSheetReader({ createReader, loadModel, models, isHandheld, readStrips }: Parts): SheetReader {
   const total = models.reduce((sum, m) => sum + m.bytes, 0);
   return {
     async read(files, onUpdate, signal) {
@@ -53,12 +57,12 @@ export function makeSheetReader({ createReader, loadModel, models, isHandheld }:
       }).catch((error) => {
         throw error instanceof ReadError ? new EngineError(REASONS[error.kind], error.message) : error;
       });
+      let read: Awaited<ReturnType<typeof reader.read>>;
       try {
         signal.throwIfAborted();
         // Says that reading has started: homr-web reports a page only once it is read.
         onUpdate({ step: 'pages', done: 0, total: 0 });
-        const { musicXml, warnings, layout } = await reader.read(files, { signal });
-        return { musicXml, hardToRead: warnings.some((w) => w.kind === 'low-resolution'), ...(layout && { layout }) };
+        read = await reader.read(files, { signal });
       } catch (error) {
         if (error instanceof ReadError) throw new EngineError(REASONS[error.kind], error.message);
         throw error;
@@ -66,6 +70,10 @@ export function makeSheetReader({ createReader, loadModel, models, isHandheld }:
         // Closing ends the worker, which is what gives back the memory of the models.
         reader.close();
       }
+      const { musicXml, warnings } = read;
+      // Only once the models have gone: a phone can't hold them and text recognition together.
+      const layout = read.layout && (await wordsOnPages(read.layout, readStrips, signal));
+      return { musicXml, hardToRead: warnings.some((w) => w.kind === 'low-resolution'), ...(layout && { layout }) };
     },
   };
 }
@@ -78,4 +86,5 @@ export const browserSheetReader = makeSheetReader({
   loadModel: loadSheetModel,
   models: MODELS,
   isHandheld,
+  readStrips: readStripsInBrowser,
 });
