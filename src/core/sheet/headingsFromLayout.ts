@@ -14,6 +14,8 @@ const middle = (values: number[]) => {
 };
 const tidy = (text: string) => text.replace(/^[\s\-–—([]+|[\s\-–—)\]]+$/g, '').trim();
 const isNumeral = (text: string) => /^([ivxl]+|\d{1,2})\.?$/i.test(text);
+const isNumbering = (item: TextItem) => isNumeral(tidy(item.text));
+const BARE_NUMBER = /^\d+$/;
 
 /** Words grouped into rows, from the top of the page down, each row from left to right. */
 function rowsOf(items: TextItem[]): TextItem[][] {
@@ -31,7 +33,10 @@ function headingOf(line: LineLayout, above: TextItem[]) {
   const lineMiddle = (line.left + line.right) / 2;
   const placed = (item: TextItem) =>
     Math.abs(item.left - line.left) <= NEAR_START || Math.abs(item.left + item.width / 2 - lineMiddle) <= NEAR_MIDDLE;
-  const parts = rowsOf(above).flatMap((row) => {
+  // A number on its own is the number of a bar or a finger. Movements are numbered "I", "2." or "— II —".
+  const parts = rowsOf(above.filter((item) => !BARE_NUMBER.test(item.text.trim()))).flatMap((unordered) => {
+    // The number of a movement comes first, wherever it is on the row.
+    const row = [...unordered.filter(isNumbering), ...unordered.filter((item) => !isNumbering(item))];
     const whole = row.map((item) => item.text).join(' ');
     if (row.every(placed) && isHeading(whole))
       return [{ text: tidy(whole), height: Math.max(...row.map((i) => i.height)) }];

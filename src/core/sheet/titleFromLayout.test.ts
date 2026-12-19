@@ -112,3 +112,11 @@ test('reads Handel’s sonata as PDF.js gives it, with a letter of the music fon
   );
   expect(found).toEqual({ title: 'Sonata for Violin and Piano HWV 361', composer: 'Georg Friedrich Händel' });
 });
+
+test('leaves out a catalogue number after the composer', () => {
+  // As in Rieding’s concerto from IMSLP.
+  const found = titleFromLayout(
+    page([words('Concerto in B Minor', 0.386, 0.04, 0.0215), words('Otto Rieding Op. 35', 0.764, 0.096, 0.0152)], 0.15),
+  );
+  expect(found).toEqual({ title: 'Concerto in B Minor', composer: 'Otto Rieding' });
+});

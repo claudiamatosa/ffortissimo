@@ -79,7 +79,8 @@ const sameKey = (a?: Key, b?: Key) => a?.fifths === b?.fifths && a?.minor === b?
 /**
  * Where movements start, from what a file shows. A movement starts on a new line after a final bar line, where the bar
  * numbers start again, under a heading in a large font or with space above it, or after a double bar line with a new
- * key, time or tempo when the line also stands out. Anything less certain is not a split, and one movement is none.
+ * key, time or tempo when the line also stands out. Where no bar lines were read, a heading where the key or the time
+ * changes is enough. Anything less certain is not a split, and one movement is none.
  */
 export function findMovements(clues: MovementClues): Movement[] {
   const { lineStarts, endings, measures, title } = clues;
@@ -88,6 +89,8 @@ export function findMovements(clues: MovementClues): Movement[] {
     ...clues.timeChanges,
     ...clues.tempoChanges,
   ]);
+  const keyOrTime = new Set([...clues.keyChanges.map(({ measure }) => measure), ...clues.timeChanges]);
+  const barsRead = Object.keys(endings).length > 0;
   const titled = ({ heading }: LineStart) =>
     heading && isHeading(heading) && !(title && sameText(heading, title)) ? tidy(heading) : undefined;
   const standsOut = (line: LineStart) =>
@@ -97,6 +100,8 @@ export function findMovements(clues: MovementClues): Movement[] {
     if (line.measure <= 0 || line.measure >= measures) return false;
     const before = endings[line.measure - 1];
     if (before === 'final' || clues.numberRestarts.includes(line.measure) || standsOut(line)) return true;
+    // Without bar lines, as from a PDF for now, a heading where the key or the time changes is a start too.
+    if (!barsRead && titled(line) && keyOrTime.has(line.measure)) return true;
     const isApart = line.indented || (line.gapAbove ?? 0) >= SPACE;
     return before === 'double' && changes.has(line.measure) && isApart;
   });

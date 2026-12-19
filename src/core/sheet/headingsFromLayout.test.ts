@@ -99,3 +99,58 @@ test('measures headings against the words of the page, not the symbols of the no
   expect(line.heading).toBe('Allegro moderato');
   expect(line.headingSize).toBeGreaterThan(1.2);
 });
+
+test('doesn’t take a finger above a tempo for the number of a movement', () => {
+  // As in Handel’s sonata, where a 4th finger in the music font is printed above "Adagio".
+  const pages: PageLayout[] = [
+    {
+      file: 1,
+      page: 1,
+      lines: lines(0, 6),
+      text: [words('4', 0.12, 0.505, 0.0237), words('Adagio', 0.11, 0.52, 0.0146), ...small],
+    },
+  ];
+  const line = headingsFromLayout(pages, empty(24)).lineStarts.find(({ measure }) => measure === 16)!;
+  expect(line.heading).toBe('Adagio');
+});
+
+test('leaves out a bar number on the row of a heading', () => {
+  // As in Mozart’s sonata, where "Allegro" and the number of the bar are on one row.
+  const pages: PageLayout[] = [
+    {
+      file: 1,
+      page: 1,
+      lines: lines(0, 6),
+      text: [words('11', 0.1, 0.52, 0.012), words('Allegro', 0.13, 0.52, 0.0146), ...small],
+    },
+  ];
+  const line = headingsFromLayout(pages, empty(24)).lineStarts.find(({ measure }) => measure === 16)!;
+  expect(line.heading).toBe('Allegro');
+});
+
+test('keeps a movement number written with a full stop', () => {
+  const pages: PageLayout[] = [
+    {
+      file: 1,
+      page: 1,
+      lines: lines(0, 6),
+      text: [words('2.', 0.1, 0.52, 0.0146), words('Menuetto', 0.13, 0.52, 0.0146), ...small],
+    },
+  ];
+  const line = headingsFromLayout(pages, empty(24)).lineStarts.find(({ measure }) => measure === 16)!;
+  expect(line.heading).toBe('2. Menuetto');
+});
+
+test('puts the number of a movement first, where it is on the row of the tempo', () => {
+  // As in Rieding’s concerto from IMSLP, where "I." is centred and "Allegro moderato" at the start of the line.
+  const pages: PageLayout[] = [
+    {
+      file: 1,
+      page: 1,
+      lines: lines(0, 6),
+      text: [words('Allegro moderato', 0.11, 0.52, 0.0177), words('I.', 0.49, 0.521, 0.0227), ...small],
+    },
+  ];
+  const line = headingsFromLayout(pages, empty(24)).lineStarts.find(({ measure }) => measure === 16)!;
+  expect(line.heading).toBe('I. Allegro moderato');
+});

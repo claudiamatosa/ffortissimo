@@ -26,10 +26,11 @@ function rowsOf(items: TextItem[]): TextItem[][] {
 
 const textOf = (items: TextItem[]) => items.map(({ text }) => text).join(' ');
 const isRight = ({ left, width }: TextItem) => left + width / 2 > RIGHT;
-/** Years, as in "Henri Eccles (1670-1742)", and commas or dashes left at the end. */
+/** Years, as in "Henri Eccles (1670-1742)", a catalogue number after the name, and commas or dashes left at the end. */
 const withoutYears = (text: string) =>
   text
     .replace(/\s*[([]?\s*\d{4}\s*[-–—]\s*\d{4}\s*[)\]]?/g, '')
+    .replace(/[\s,]+(op\.?|opus|bwv|k\.?|kv\.?|hwv|rv|hob\.?)\s*[\d:.]+.*$/i, '')
     .replace(/[\s,–—-]+$/, '')
     .trim();
 
