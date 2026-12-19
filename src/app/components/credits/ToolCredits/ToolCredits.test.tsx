@@ -16,10 +16,10 @@ test('says the music stays on the device, credits every tool, and links to the c
     'https://github.com/liebharc/homr',
     'https://github.com/claudiamatosa/homr-web',
     'https://github.com/liebharc/homr',
-    'https://github.com/claudiamatosa/ffortissimo',
+    'https://github.com/claudiamatosa/fortissimo',
   ]);
   expect(
-    screen.getByRole('link', { name: 'The code for ffortissimo is on GitHub, MIT licence (opens in a new tab)' }),
+    screen.getByRole('link', { name: 'The code for fortissimo is on GitHub, MIT licence (opens in a new tab)' }),
   ).toHaveAttribute('target', '_blank');
 });
 

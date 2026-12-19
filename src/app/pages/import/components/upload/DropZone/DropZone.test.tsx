@@ -73,7 +73,7 @@ test('accepts sheet music as MusicXML, plain or compressed', async () => {
 
 test('opens a saved song, dropped or chosen', async () => {
   const { user, zone, onFiles, onSaved } = setUp();
-  const saved = new File(['x'], 'Song.ffortissimo');
+  const saved = new File(['x'], 'Song.fortissimo');
   fireEvent.drop(zone, { dataTransfer: { files: [saved] } });
   expect(onSaved).toHaveBeenLastCalledWith(saved);
   await user.upload(screen.getByLabelText('Open saved music'), saved);

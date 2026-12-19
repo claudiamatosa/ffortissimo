@@ -49,13 +49,13 @@ test('rejects a practice file from a newer version', async () => {
   await expect(openPracticeFile(blob)).rejects.toMatchObject({ reason: 'newer-practice' });
 });
 
-test('rejects files from before the app was called ffortissimo', async () => {
+test('rejects files from when the app was called Counterpoint', async () => {
   const { strFromU8, strToU8, unzipSync, zipSync } = await import('fflate');
   const files = unzipSync(new Uint8Array(await savePracticeFile(project).arrayBuffer()));
   const details = { ...JSON.parse(strFromU8(files['project.json'])), version: 4 };
   const old = new Blob([zipSync({ ...files, 'project.json': strToU8(JSON.stringify(details)) })]);
   await expect(openPracticeFile(old)).rejects.toMatchObject({ reason: 'not-practice' });
-  expect(ACCEPTED_FILES).toBe('.ffortissimo');
+  expect(ACCEPTED_FILES).toBe('.fortissimo');
 });
 
 test('opens files from before the metronome could play with the original', async () => {

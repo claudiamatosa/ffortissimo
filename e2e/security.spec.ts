@@ -6,7 +6,7 @@ const openSaved = (page: Page, bytes: Uint8Array) =>
   page
     .getByLabel('Open saved music')
     .first()
-    .setInputFiles({ name: 'a.ffortissimo', mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
+    .setInputFiles({ name: 'a.fortissimo', mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
 
 test.describe('the security policy', () => {
   test.use({ expectedErrors: /Content Security Policy|Failed to fetch/ });
@@ -65,10 +65,10 @@ test('refuses saved files that were tampered with, and keeps working', async ({ 
   ]) {
     await openApp(page);
     await openSaved(page, withDetails(change));
-    await expect(page.getByRole('alert')).toContainText('isn’t an ffortissimo file');
+    await expect(page.getByRole('alert')).toContainText('isn’t a fortissimo file');
   }
   await openSaved(page, withDetails({ version: 99 }));
-  await expect(page.getByRole('alert')).toContainText('newer version of ffortissimo');
+  await expect(page.getByRole('alert')).toContainText('newer version of fortissimo');
   await openSaved(page, withDetails({}));
   await expect(page.getByRole('heading', { level: 1, name: 'Practice northbound' })).toBeVisible();
 });

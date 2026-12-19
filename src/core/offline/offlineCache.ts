@@ -1,9 +1,11 @@
 import type { OfflineFiles } from './files';
 
 /** Each version of the app has its own, so that a page still open on the last one finds its files. */
-const APP = 'ffortissimo-app-';
+const APP = 'fortissimo-app-';
 /** The large files, once used. Kept across versions while they are part of the app. */
-const LATER = 'ffortissimo-later';
+const LATER = 'fortissimo-later';
+/** What was kept when the app was called ffortissimo, on the same site. */
+const BEFORE_RENAME = 'ffortissimo-';
 
 /** Fresh from the site, never from what the browser kept of an older version. */
 const fresh = (url: string) => new Request(url, { cache: 'reload' });
@@ -16,10 +18,11 @@ export async function keepFiles(files: OfflineFiles, scope: string, storage: Cac
 
 /**
  * Lets go of older versions once this one has taken over: all but the last, which a page opened before the update may
- * still need. Other caches, such as the models, are left alone.
+ * still need, and everything kept before the app was renamed. Other caches, such as the models, are left alone.
  */
 export async function forgetOlder(files: OfflineFiles, scope: string, storage: CacheStorage) {
   const current = APP + files.version;
+  for (const name of await storage.keys()) if (name.startsWith(BEFORE_RENAME)) await storage.delete(name);
   // In the order they were made.
   const older = (await storage.keys()).filter((name) => name.startsWith(APP) && name !== current);
   for (const name of older.slice(0, -1)) await storage.delete(name);

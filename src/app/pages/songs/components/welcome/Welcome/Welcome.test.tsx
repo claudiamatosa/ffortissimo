@@ -13,7 +13,7 @@ test('offers to add a piece, compose and open saved music where there is room to
   await user.click(screen.getByRole('button', { name: 'Compose a song' }));
   expect(onCompose).toHaveBeenCalledOnce();
   expect(screen.queryByText(sentence)).not.toBeInTheDocument();
-  const file = new File(['x'], 'song.ffortissimo');
+  const file = new File(['x'], 'song.fortissimo');
   await user.upload(screen.getByLabelText('Open saved music'), file);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(file);
 });
@@ -27,7 +27,7 @@ test('opens saved music from the second button where music can’t be written, a
   const open = screen.getByLabelText('Open saved music');
   expect(add.parentElement).toContainElement(open);
   expect(add.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  const file = new File(['x'], 'song.ffortissimo');
+  const file = new File(['x'], 'song.fortissimo');
   await user.upload(open, file);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(file);
 });

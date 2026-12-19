@@ -1,10 +1,10 @@
-# Working on ffortissimo
+# Working on fortissimo
 
 `README.md` explains how to run, test and organise the code.
 
 ## Figma is required
 
-The design lives in the [ffortissimo Figma file](https://www.figma.com/design/akprPhozdIgSmzZnQ7P0GP): its "Start here" page says what is where. Screens are on the "Screens" page, tokens on "Foundations", and components on three pages with the same categories as the code. The [earlier file](https://www.figma.com/design/mEZY3Lw81M4LoEaHYtHRYm), from when the app was called Counterpoint, shows the layouts that are still to be rebuilt. Don't change it.
+The design lives in the [fortissimo Figma file](https://www.figma.com/design/akprPhozdIgSmzZnQ7P0GP): its "Start here" page says what is where. Screens are on the "Screens" page, tokens on "Foundations", and components on three pages with the same categories as the code. The [earlier file](https://www.figma.com/design/mEZY3Lw81M4LoEaHYtHRYm), from when the app was called Counterpoint, shows the layouts that are still to be rebuilt. Don't change it.
 
 You need the Figma MCP server, with edit access to that file. Before any visual change, check that its tools are available. If they aren't, stop and ask the user to install or reconnect it. In Claude Code:
 
@@ -51,7 +51,7 @@ When you do this:
 
 - Every change to a score goes through `src/core/score/edit.ts`, which keeps measures full. Nothing else edits notes.
 - `performance.ts` decides what is heard and when. Playback, clicks and audio exports all follow it.
-- Songs are saved in people's browsers, where those from any earlier version must keep opening, and in `.ffortissimo` files. Files from before the app had this name (`.counterpoint` and `.counterpart`) aren't supported. New fields are optional. If an older app couldn't read a file, raise `VERSION` in `practiceFile.ts`, and test that earlier versions still open.
+- Songs are saved in people's browsers, where those from any earlier version must keep opening, and in `.fortissimo` files. Files from before the app had this name (`.ffortissimo`, `.counterpoint` and `.counterpart`) aren't supported. New fields are optional. If an older app couldn't read a file, raise `VERSION` in `practiceFile.ts`, and test that earlier versions still open.
 
 ## Security
 

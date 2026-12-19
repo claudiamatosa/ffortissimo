@@ -12,7 +12,7 @@ const VERSION = 1;
 /** More than anyone keeps, and few enough to list. */
 export const MOST_PIECES = 1000;
 const LARGEST_LIST = 2_000_000;
-const pieceName = (index: number) => `pieces/${index}.ffortissimo`;
+const pieceName = (index: number) => `pieces/${index}.fortissimo`;
 
 export interface PieceInFile {
   /** Its place in the library it was saved from, which it keeps in the next one. */

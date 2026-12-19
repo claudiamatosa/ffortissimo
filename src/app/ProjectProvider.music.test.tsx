@@ -78,7 +78,7 @@ async function fileWith(...songs: Project[]) {
   const [, blob] = vi.mocked(download).mock.lastCall!;
   vi.mocked(download).mockClear();
   document.body.replaceChildren();
-  return new File([blob], 'music.ffortissimo');
+  return new File([blob], 'music.fortissimo');
 }
 
 beforeEach(() => void vi.spyOn(console, 'error').mockImplementation(() => {}));
@@ -97,7 +97,7 @@ test('saves several songs as one file, says how far it is, and notes that each h
     [1, 'Spring Song'],
   ]);
   expect(download).toHaveBeenCalledExactlyOnceWith(
-    expect.stringMatching(/^ffortissimo-music-\d{4}-\d\d-\d\d\.ffortissimo$/),
+    expect.stringMatching(/^fortissimo-music-\d{4}-\d\d-\d\d\.fortissimo$/),
     expect.any(Blob),
   );
   const music = (await readMusicFile(vi.mocked(download).mock.lastCall![1]))!;
@@ -111,7 +111,7 @@ test('saves several songs as one file, says how far it is, and notes that each h
 test('saves one song as the file it would be alone', async () => {
   const { store } = setUp(fakeLibrary(winter(), spring()));
   await act(() => store().saveMusic(['spring'], () => {}, never));
-  expect(download).toHaveBeenCalledExactlyOnceWith('spring-song.ffortissimo', expect.any(Blob));
+  expect(download).toHaveBeenCalledExactlyOnceWith('spring-song.fortissimo', expect.any(Blob));
 });
 
 test('saves nothing once it is stopped', async () => {
@@ -201,7 +201,7 @@ test('explains a file with a list that can’t be read', async () => {
   const { zipSync, strToU8 } = await import('fflate');
   const broken = new File(
     [zipSync({ 'music.json': strToU8('{"version":1}') }) as Uint8Array<ArrayBuffer>],
-    'x.ffortissimo',
+    'x.fortissimo',
   );
   const { store, path } = setUp();
   await act(() => store().openFile(broken));
@@ -211,7 +211,7 @@ test('explains a file with a list that can’t be read', async () => {
 
 test('still opens a file with one song as a song', async () => {
   const { store, path } = setUp();
-  await act(() => store().openFile(new File([savePracticeFile(winter())], 'winter.ffortissimo')));
+  await act(() => store().openFile(new File([savePracticeFile(winter())], 'winter.fortissimo')));
   expect(store().adding).toBeUndefined();
   expect(store().open!.project.title).toBe('Winter Song');
   expect(path()).toMatch(/^\/songs\/.+\/practice$/);

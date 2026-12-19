@@ -40,7 +40,7 @@ test('does not collect copies of a song while it is used, and lets go of it at t
   await openApp(page);
   await page
     .getByLabel('Open saved music')
-    .setInputFiles({ name: 'long.ffortissimo', mimeType: 'application/octet-stream', buffer: longSong() });
+    .setInputFiles({ name: 'long.fortissimo', mimeType: 'application/octet-stream', buffer: longSong() });
   const drawn = page.locator('.vf-note').nth(50);
   await drawn.waitFor();
   await expect(page.getByText(/^(Only in this browser|Copy saved|Changed since)/)).toBeVisible();
@@ -81,7 +81,7 @@ test('keeps a song whose recordings are too large for one value in Chrome', asyn
   const seconds = 8 * 60;
   await page
     .getByLabel('Open saved music')
-    .setInputFiles({ name: 'long.ffortissimo', mimeType: 'application/octet-stream', buffer: longSong(seconds) });
+    .setInputFiles({ name: 'long.fortissimo', mimeType: 'application/octet-stream', buffer: longSong(seconds) });
   await expect(page.getByText(/^(Only in this browser|Copy saved|Changed since)/)).toBeVisible({ timeout: 30_000 });
   const bytes = 44 + seconds * 44_100 * 4;
   expect(await keptRecordings(page)).toEqual([

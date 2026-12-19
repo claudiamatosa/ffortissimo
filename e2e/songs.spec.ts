@@ -119,7 +119,7 @@ test('makes a song in WAV smaller when it is opened, with the sound at the same 
   await page.evaluate(() => Reflect.deleteProperty(window, 'AudioEncoder'));
   await page
     .getByLabel('Open saved music')
-    .setInputFiles({ name: 'beep.ffortissimo', mimeType: 'application/octet-stream', buffer: wavFile() });
+    .setInputFiles({ name: 'beep.fortissimo', mimeType: 'application/octet-stream', buffer: wavFile() });
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Beep' })).toBeVisible();
   await saved(page);
   const before = await keptRecordings(page);
@@ -148,7 +148,7 @@ test('renames a song, also in the name of the file', async ({ page }) => {
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await songRows(page).getByRole('link', { name: 'Slow version' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Slow version' })).toBeVisible();
-  expect((await download(page, SAVE_FILE)).name).toBe('slow-version.ffortissimo');
+  expect((await download(page, SAVE_FILE)).name).toBe('slow-version.fortissimo');
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Practice Slow version' })).toBeVisible();
 });
@@ -339,7 +339,7 @@ test('saves a copy from the list, and adds music from the keyboard', async ({ pa
   await toSongs(page);
   const started = page.waitForEvent('download');
   await withSong(page, 'northbound', 'Save a copy');
-  expect((await started).suggestedFilename()).toBe('northbound.ffortissimo');
+  expect((await started).suggestedFilename()).toBe('northbound.fortissimo');
   if (isMobile) return;
   await page.keyboard.press('/');
   await expect(page.getByRole('searchbox', { name: 'Find a song' })).toBeFocused();
@@ -486,7 +486,7 @@ test.describe('with a song that could not be saved', { tag: '@chrome' }, () => {
     await chooseFile(page, 'tone.wav');
     const started = page.waitForEvent('download');
     await question.getByRole('button', { name: 'Save a copy' }).click();
-    expect((await started).suggestedFilename()).toBe('northbound.ffortissimo');
+    expect((await started).suggestedFilename()).toBe('northbound.fortissimo');
     await expect(page.getByRole('heading', { level: 1, name: 'tone' })).toBeVisible();
   });
 });

@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import type { OfflineFiles } from './files';
 import { answer, forgetOlder, keepFiles } from './offlineCache';
 
-const SCOPE = 'https://example.org/ffortissimo/';
+const SCOPE = 'https://example.org/fortissimo/';
 const site = (path: string) => new URL(path, SCOPE).href;
 
 /** What the site would send: each file says which version it is from. */
@@ -90,7 +90,7 @@ test('doesn’t keep a large file that couldn’t be fetched', async () => {
   const { storage, all } = fakeCaches(load);
   const missing = new Request(site('assets/missing.wasm'));
   expect((await answer(missing, files('v1', ['assets/missing.wasm']), SCOPE, storage, load))?.status).toBe(404);
-  expect(all.get('ffortissimo-later')?.size ?? 0).toBe(0);
+  expect(all.get('fortissimo-later')?.size ?? 0).toBe(0);
 });
 
 test('leaves to the browser what isn’t a file of the app', () => {
@@ -110,7 +110,7 @@ test('opens the new version once it is kept, and lets go of all but the last old
   for (version of ['v1', 'v2', 'v3']) await keepFiles(files(version), SCOPE, storage);
   await storage.open('counterpart-models-v1');
   await forgetOlder(files('v3'), SCOPE, storage);
-  expect([...all.keys()]).toEqual(['ffortissimo-app-v2', 'ffortissimo-app-v3', 'counterpart-models-v1']);
+  expect([...all.keys()]).toEqual(['fortissimo-app-v2', 'fortissimo-app-v3', 'counterpart-models-v1']);
   const offline = vi.fn(async () => Promise.reject(new TypeError('offline')));
   expect(await text(answer(page(), files('v3'), SCOPE, storage, offline))).toBe(`v3 ${SCOPE}`);
 });
@@ -121,5 +121,15 @@ test('lets go of large files that are no longer part of the app', async () => {
   await answer(new Request(site('assets/old.wasm')), files('v1', ['assets/old.wasm']), SCOPE, storage, load);
   await answer(new Request(site('assets/big.wasm')), files('v1'), SCOPE, storage, load);
   await forgetOlder(files('v2'), SCOPE, storage);
-  expect([...all.get('ffortissimo-later')!.keys()]).toEqual([site('assets/big.wasm')]);
+  expect([...all.get('fortissimo-later')!.keys()]).toEqual([site('assets/big.wasm')]);
+});
+
+test('lets go of what was kept when the app was called ffortissimo', async () => {
+  const load = server('v1');
+  const { storage, all } = fakeCaches(load);
+  await storage.open('ffortissimo-app-v9');
+  await storage.open('ffortissimo-later');
+  await keepFiles(files('v1'), SCOPE, storage);
+  await forgetOlder(files('v1'), SCOPE, storage);
+  expect([...all.keys()]).toEqual(['fortissimo-app-v1']);
 });

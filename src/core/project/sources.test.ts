@@ -22,7 +22,7 @@ test('takes recordings and sheet music', () => {
     true,
     true,
   ]);
-  expect(['notes.txt', 'song.ffortissimo', 'score.docx'].map(isAcceptedFile)).toEqual([false, false, false]);
+  expect(['notes.txt', 'song.fortissimo', 'score.docx'].map(isAcceptedFile)).toEqual([false, false, false]);
   expect(ACCEPTED_FILES.split(',')).toEqual(expect.arrayContaining(['.mp3', '.musicxml', '.mxl']));
 });
 

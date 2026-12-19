@@ -10,7 +10,7 @@ test('starts with an audio file or a saved file', async () => {
   const { user, store } = renderInApp(<ImportPage />);
   await user.upload(screen.getByLabelText('Choose a file'), file);
   expect(store.process).toHaveBeenLastCalledWith(expect.objectContaining({ fileName: 'song.mp3' }));
-  const practice = new File(['x'], 'song.ffortissimo');
+  const practice = new File(['x'], 'song.fortissimo');
   await user.upload(screen.getByLabelText('Open saved music'), practice);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(practice);
 });
@@ -148,7 +148,7 @@ test('names the song that was not made, and shows where the work stopped', () =>
 });
 
 test('opens a saved song from the same button, or where nothing else can be done', async () => {
-  const saved = new File(['x'], 'song.ffortissimo');
+  const saved = new File(['x'], 'song.fortissimo');
   const { user, store } = renderInApp(<ImportPage />, { problem: { reason: 'unsupported' } });
   await user.upload(screen.getByLabelText('Choose another file'), saved);
   await user.upload(screen.getByLabelText('Open saved music'), saved);

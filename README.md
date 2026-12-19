@@ -1,4 +1,4 @@
-# ffortissimo
+# fortissimo
 
 A violin practice app that allows students to practise their own pieces, and teachers to arrange and compose music for students. The music the user uploads stays in their browser and is processed there, so it's completely private.
 
@@ -53,7 +53,7 @@ Committing runs Biome on the staged files. If it stops a commit, `npm run format
 - `engine` separates the voice (HTDemucs), finds its notes (Basic Pitch) and the beats (Beat This!), in a worker.
 - `score` turns notes into melody, rhythm and notation. `edit.ts` has every change the editor can make, and keeps measures full.
 - `audio` decodes, plays and renders sound.
-- `project` describes the open song and its undo history, saves songs in IndexedDB (`library.ts`), and reads and writes `.ffortissimo` files.
+- `project` describes the open song and its undo history, saves songs in IndexedDB (`library.ts`), and reads and writes `.fortissimo` files.
 - `offline` is the service worker (`serviceWorker.ts`, built as `sw.js` with the names of every file of the build), what it keeps, and checking for updates.
 
 `src/design-system`, `src/i18n` and `src/shared` hold the design kit, text and small helpers.
@@ -105,7 +105,7 @@ Everything runs in the browser, so each library had to work without a server. Ve
 | [homr-web](https://github.com/claudiamatosa/homr-web)                                             | Reading PDFs and photos of sheet music           | A port of homr that runs in the browser, with no upload                   |
 | [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org)                                        | Drawing the score                                | Reads MusicXML, so the preview and the exported file have the same source |
 | [jsPDF](https://github.com/parallax/jsPDF) and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) | PDF export                                       | Vector output, so printed scores are sharp at any size                    |
-| [fflate](https://github.com/101arrowz/fflate)                                                     | `.ffortissimo` files                             | A small zip library, with a filter for checking sizes before unpacking    |
+| [fflate](https://github.com/101arrowz/fflate)                                                     | `.fortissimo` files                              | A small zip library, with a filter for checking sizes before unpacking    |
 
 Playback, mixing and WAV export use the Web Audio API and code in `src/core/audio`, without a library. At another speed, the violin and the clicks are made again, and recordings are stretched a few seconds ahead (`stretch.ts`, `stretchedSource.ts`), so the pitch stays the same. Recordings are compressed with the WebCodecs API (`opus.ts`) and kept in Ogg files (`ogg.ts`). Each one is decoded and compared with the original before the WAV is removed.
 

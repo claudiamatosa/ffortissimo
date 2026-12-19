@@ -25,7 +25,7 @@ test('lets every file be chosen on iPhones and iPads, which grey out endings the
   device(IPHONE, 5);
   expect(typesToOffer('.musicxml, .pdf,audio/mpeg')).toBeUndefined();
   device(MAC, 5);
-  expect(typesToOffer('.ffortissimo')).toBeUndefined();
+  expect(typesToOffer('.fortissimo')).toBeUndefined();
 });
 
 test('keeps a list of kinds alone, which iPhones understand', () => {

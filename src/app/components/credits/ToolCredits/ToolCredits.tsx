@@ -18,7 +18,7 @@ const creditsIn = (t: Translate): Credit[] => [
   { text: t('credits.homrWeights'), href: 'https://github.com/liebharc/homr' },
 ];
 
-const REPOSITORY = 'https://github.com/claudiamatosa/ffortissimo';
+const REPOSITORY = 'https://github.com/claudiamatosa/fortissimo';
 
 /** Says that music stays on the device, credits the open-source tools that make the score, and links to the code of the
  * app. Links open in a new tab, so that nothing in progress is lost. */

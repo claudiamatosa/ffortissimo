@@ -5,7 +5,7 @@ const SIGN =
 /** The words of a movement title, which the page covers with a heading of its own. */
 const MOVEMENT_WORDS = /<direction[^>]*id="movement-\d+"[^>]*>.*?<\/direction>/g;
 /** Words under a title, as wide as it, hidden once drawn, which leave a row of space between the heading and the music. */
-export const SPACER = 'ffortissimo-space';
+export const SPACER = 'fortissimo-space';
 const spacer = (title: string) => {
   const words = title.match(/<words[^>]*>([^<]*)<\/words>/)?.[1] ?? '';
   const filler = SPACER.padEnd(Math.max(SPACER.length, words.length), '-');

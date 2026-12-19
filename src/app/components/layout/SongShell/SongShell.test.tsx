@@ -10,7 +10,7 @@ test('names the page after the song and the mode, and the window too', () => {
   renderInApp(shell, { open: sampleOpen() });
   expect(screen.getByRole('heading', { level: 1, name: 'Practice Winter Song' })).toHaveTextContent('Winter Song');
   expect(screen.getByText('Winter Song').closest('[translate]')).toHaveAttribute('translate', 'no');
-  expect(document.title).toBe('Practice Winter Song · ffortissimo');
+  expect(document.title).toBe('Practice Winter Song · fortissimo');
   expect(screen.getByRole('main')).toHaveTextContent('The music');
 });
 

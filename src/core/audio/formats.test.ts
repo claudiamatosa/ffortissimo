@@ -7,7 +7,7 @@ test.each(['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'opus'])('accepts .%s file
   expect(ACCEPTED_AUDIO.split(',')).toContain(`.${extension}`);
 });
 
-test.each(['notes.txt', 'song.mp3.zip', 'mp3', 'score.musicxml', 'song.ffortissimo'])('turns down %s', (name) => {
+test.each(['notes.txt', 'song.mp3.zip', 'mp3', 'score.musicxml', 'song.fortissimo'])('turns down %s', (name) => {
   expect(isAudioFile(name)).toBe(false);
 });
 

@@ -1,6 +1,6 @@
 {
-  "name": "ffortissimo",
-  "short_name": "ffortissimo",
+  "name": "fortissimo",
+  "short_name": "fortissimo",
   "description": "Violin practice at any speed, from a recording of a song or from sheet music.",
   "start_url": "./",
   "scope": "./",

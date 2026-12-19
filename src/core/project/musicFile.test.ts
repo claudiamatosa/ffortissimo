@@ -93,7 +93,7 @@ test('says when the file is from a newer version of the app', async () => {
 test('refuses a piece that is missing, or that isn’t a song', async () => {
   const missing = (await readMusicFile(zipOf(good)))!;
   await expect(missing.open(0)).rejects.toMatchObject({ reason: 'not-practice' });
-  const wrong = (await readMusicFile(zipOf(good, { 'pieces/0.ffortissimo': strToU8('not a song') })))!;
+  const wrong = (await readMusicFile(zipOf(good, { 'pieces/0.fortissimo': strToU8('not a song') })))!;
   await expect(wrong.open(0)).rejects.toMatchObject({ reason: 'not-practice' });
 });
 

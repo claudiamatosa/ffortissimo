@@ -614,7 +614,7 @@ export function ProjectProvider({
         saved.push(id);
       }
       signal.throwIfAborted();
-      download(`ffortissimo-music-${new Date().toISOString().slice(0, 10)}${FILE_ENDING}`, file.finish());
+      download(`fortissimo-music-${new Date().toISOString().slice(0, 10)}${FILE_ENDING}`, file.finish());
       for (const id of saved) {
         if (project?.id === id) setProject((p) => p && withCopy(p));
         else await library.copied(id).catch(console.error);

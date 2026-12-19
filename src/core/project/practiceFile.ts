@@ -11,14 +11,14 @@ import { type Details, MOST_TAKES, readDetails } from './readDetails';
 import type { Project, Recordings } from './types';
 
 /** What saved songs are called. */
-export const FILE_ENDING = '.ffortissimo';
+export const FILE_ENDING = '.fortissimo';
 export const ACCEPTED_FILES = FILE_ENDING;
 
 /** Version 6 added the metronome with the original recording, and version 7 songs written from an empty page. */
 const VERSION = 7;
 /** Other songs still open in the version of the app before that, unless something was composed in them. */
 const VERSION_OF_OTHERS = 6;
-/** The first version that ffortissimo files have. Files from before the app had that name don't open. */
+/** The first version since the app stopped being called Counterpoint. Files from before don't open. */
 const FIRST_VERSION = 5;
 
 /** The most each part can take when unpacked. A small file can unpack to more than a computer's memory. */

@@ -52,7 +52,7 @@ export function ExportPanel() {
             <AudioExports />
             <section aria-labelledby="export-song">
               <h2 id="export-song">{t('export.song')}</h2>
-              <DownloadRow label={t('export.keep')} format=".ffortissimo" onClick={saveFile} />
+              <DownloadRow label={t('export.keep')} format=".fortissimo" onClick={saveFile} />
             </section>
           </>
         )}

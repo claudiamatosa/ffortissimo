@@ -31,7 +31,7 @@ test('reminds to save a copy after a change, and says when it is out of date', a
   await expect(reminder(page)).toBeVisible();
   const started = page.waitForEvent('download');
   await reminder(page).getByRole('button', { name: 'Save a copy' }).click();
-  expect((await started).suggestedFilename()).toBe('northbound.ffortissimo');
+  expect((await started).suggestedFilename()).toBe('northbound.fortissimo');
   await expect(reminder(page)).toHaveCount(0);
   await expect(status(page)).toHaveText('Copy saved today');
 
@@ -74,7 +74,7 @@ test('reminds on Your music after a week, and saves the music that is ticked', a
   await reminder(page).getByRole('button', { name: 'Save music' }).click();
   const dialog = page.getByRole('dialog', { name: 'Save music to your computer' });
   await expect(dialog.getByRole('checkbox', { name: /northbound/ })).toBeChecked();
-  expect((await download(page, 'Save 1 piece')).name).toBe('northbound.ffortissimo');
+  expect((await download(page, 'Save 1 piece')).name).toBe('northbound.fortissimo');
   await expect(dialog).toHaveCount(0);
   await expect(reminder(page)).toHaveCount(0);
 
@@ -127,7 +127,7 @@ test('opens a song with its play button', async ({ page }) => {
 test('saves all the music as one file, and finds it already here when that file is opened', async ({ page }) => {
   await reachTwoSongs(page);
   const file = await saveAllMusic(page);
-  expect(file.name).toMatch(/^ffortissimo-music-\d{4}-\d\d-\d\d\.ffortissimo$/);
+  expect(file.name).toMatch(/^fortissimo-music-\d{4}-\d\d-\d\d\.fortissimo$/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'More for northbound' }).click();
   await expect(page.getByText('Copy saved today')).toBeVisible();
@@ -147,7 +147,7 @@ test('ticks the music without a copy, saves one piece as its own file, and stops
   const saving = await chooseMusicToSave(page);
   await expect(saving.getByRole('checkbox', { name: 'All 2 pieces' })).toBeChecked();
   await saving.getByRole('checkbox', { name: /northbound/ }).uncheck();
-  expect((await download(page, 'Save 1 piece')).name).toBe('ode-to-joy.ffortissimo');
+  expect((await download(page, 'Save 1 piece')).name).toBe('ode-to-joy.fortissimo');
   // What has a copy is no longer ticked.
   const again = await chooseMusicToSave(page);
   await expect(again.getByRole('checkbox', { name: /Ode to Joy Copy saved today/ })).not.toBeChecked();

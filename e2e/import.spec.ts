@@ -71,8 +71,8 @@ test('explains when a song cannot be read', { tag: '@chrome' }, async ({ page })
 
 test('explains when a saved file cannot be opened', async ({ page }) => {
   await openApp(page);
-  await page.getByLabel('Open saved music').setInputFiles(fixture('broken.ffortissimo'));
-  await expect(page.getByRole('alert')).toContainText('isn’t an ffortissimo file');
+  await page.getByLabel('Open saved music').setInputFiles(fixture('broken.fortissimo'));
+  await expect(page.getByRole('alert')).toContainText('isn’t a fortissimo file');
 });
 
 test('makes a score without contacting any other site', async ({ page, baseURL }) => {
@@ -143,8 +143,8 @@ test('makes a score slowly after the warning', async ({ page }) => {
 
 test('opens a saved song with the same button as music', async ({ page }) => {
   await openApp(page);
-  await page.getByLabel('Choose a file').setInputFiles(fixture('broken.ffortissimo'));
-  await expect(page.getByRole('alert')).toContainText('isn’t an ffortissimo file');
+  await page.getByLabel('Choose a file').setInputFiles(fixture('broken.fortissimo'));
+  await expect(page.getByRole('alert')).toContainText('isn’t a fortissimo file');
   await expect(page.getByLabel('Open saved music')).toBeAttached();
 });
 

@@ -98,7 +98,8 @@ export function writeOgg(packets: Uint8Array[], header: Uint8Array, frames: numb
   };
 
   page(FIRST, 0, [header.length], [header]);
-  const tags = new Uint8Array([...ascii('OpusTags'), 12, 0, 0, 0, ...ascii('Counterpoint'), 0, 0, 0, 0]);
+  const VENDOR = 'fortissimo';
+  const tags = new Uint8Array([...ascii('OpusTags'), VENDOR.length, 0, 0, 0, ...ascii(VENDOR), 0, 0, 0, 0]);
   page(0, 0, [tags.length], [tags]);
 
   let position = 0;

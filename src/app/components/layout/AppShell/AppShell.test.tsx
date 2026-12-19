@@ -16,7 +16,7 @@ test('frames a page with its title, and names the window', () => {
   expect(screen.getByRole('contentinfo')).toHaveTextContent('never uploaded');
   expect(within(screen.getByRole('contentinfo')).getByRole('button', { name: 'Settings' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1, name: 'Add a piece' })).not.toHaveAttribute('translate');
-  expect(document.title).toBe('Add a piece · ffortissimo');
+  expect(document.title).toBe('Add a piece · fortissimo');
 });
 
 test('leads back to the songs, and never translates the name of one', async () => {

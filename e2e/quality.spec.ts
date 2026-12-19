@@ -432,7 +432,7 @@ test('moves focus to each new page, and never behind the playback bar', async ({
   test.skip(isMobile, 'Phones have no keyboard');
   await reachEditor(page);
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  await expect(page).toHaveTitle('Arrange northbound · ffortissimo');
+  await expect(page).toHaveTitle('Arrange northbound · fortissimo');
   await page.setViewportSize({ width: 1280, height: 600 });
   for (let i = 0; i < 45; i++) {
     await page.keyboard.press('Tab');

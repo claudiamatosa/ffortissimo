@@ -30,7 +30,7 @@ test('ticks all of it when every song has a copy', async () => {
 
 test('opens saved music', async () => {
   const { user, store } = renderInApp(<MusicButtons songs={[copied]} />);
-  const file = new File(['x'], 'music.ffortissimo');
+  const file = new File(['x'], 'music.fortissimo');
   await user.upload(screen.getByLabelText('Open saved music'), file);
   expect(store.openFile).toHaveBeenCalledExactlyOnceWith(file);
 });

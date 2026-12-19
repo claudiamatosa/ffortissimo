@@ -21,7 +21,7 @@ import { ProjectProvider } from './ProjectProvider';
 
 vi.mock('@/core/audio/decode', async (original) => ({ ...(await original()), decodeSong: vi.fn() }));
 vi.mock('@/core/project/practiceFile', () => ({
-  FILE_ENDING: '.ffortissimo',
+  FILE_ENDING: '.fortissimo',
   openPracticeFile: vi.fn(),
   savePracticeFile: vi.fn(() => new Blob()),
 }));
@@ -296,7 +296,7 @@ test('warns before closing the window only when there is something to lose', asy
 test('opens a file straight into practice, and keeps it', async () => {
   vi.mocked(openPracticeFile).mockResolvedValue(sampleProject());
   const { library, store, path } = setUp();
-  await act(() => store().openFile(new File([], 'a.ffortissimo')));
+  await act(() => store().openFile(new File([], 'a.fortissimo')));
   expect(path()).toBe('/songs/winter/practice');
   expect(store().open).toMatchObject({ project: { title: 'Winter Song' } });
   expect(library.kept.has('winter')).toBe(true);
@@ -305,7 +305,7 @@ test('opens a file straight into practice, and keeps it', async () => {
 test('stays on import when a practice file cannot be opened', async () => {
   vi.mocked(openPracticeFile).mockRejectedValue(new EngineError('not-practice'));
   const { store, path } = setUp();
-  await act(() => store().openFile(new File([], 'a.ffortissimo')));
+  await act(() => store().openFile(new File([], 'a.fortissimo')));
   expect(path()).toBe('/add');
   expect(store().problem).toEqual({ reason: 'not-practice' });
 });
@@ -313,7 +313,7 @@ test('stays on import when a practice file cannot be opened', async () => {
 test('rewrites the score for a new difficulty, but not for other settings', async () => {
   vi.mocked(openPracticeFile).mockResolvedValue(sampleProject());
   const { store } = setUp();
-  await act(() => store().openFile(new File([], 'a.ffortissimo')));
+  await act(() => store().openFile(new File([], 'a.fortissimo')));
   const { score } = store().open!;
   act(() => store().changeSettings({ accompaniment: 'none' }));
   expect(store().open!.project.settings).toEqual({ difficulty: 'Beginner', accompaniment: 'none', position: 0 });
@@ -328,7 +328,7 @@ test('saves the open song to the computer', async () => {
   expect(download).not.toHaveBeenCalled();
   await act(() => store().openSong('winter'));
   await act(async () => store().saveFile());
-  expect(download).toHaveBeenCalledWith('winter-song.ffortissimo', expect.any(Blob));
+  expect(download).toHaveBeenCalledWith('winter-song.fortissimo', expect.any(Blob));
   expect(savePracticeFile).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'winter' }), undefined, {});
 });
 
@@ -336,7 +336,7 @@ test('saves a copy of a song from the list, without opening it', async () => {
   const library = fakeLibrary(sampleProject());
   const { store } = setUp(library);
   await act(() => store().saveCopy('winter'));
-  expect(download).toHaveBeenCalledExactlyOnceWith('winter-song.ffortissimo', expect.any(Blob));
+  expect(download).toHaveBeenCalledExactlyOnceWith('winter-song.fortissimo', expect.any(Blob));
   expect(library.sounds).toHaveBeenCalledWith('winter');
   expect(library.open).toHaveBeenCalledWith('winter', { isOpening: false });
   expect(store().open).toBeUndefined();
@@ -448,7 +448,7 @@ test('warns while a song is not saved, and tries again after another is deleted'
   library.save.mockRejectedValue(new DOMException('', 'QuotaExceededError'));
   vi.mocked(openPracticeFile).mockResolvedValue(sampleProject());
   const { store, begin, path } = setUp(library);
-  await act(() => store().openFile(new File([], 'a.ffortissimo')));
+  await act(() => store().openFile(new File([], 'a.fortissimo')));
   // The file still has everything, so nothing would be lost yet.
   expect(closingWarns()).toBe(false);
   await changeScore(store);
@@ -458,7 +458,7 @@ test('warns while a song is not saved, and tries again after another is deleted'
   // Starting another song would lose this one.
   await begin();
   await answer('Stay');
-  await act(async () => void store().openFile(new File([], 'b.ffortissimo')));
+  await act(async () => void store().openFile(new File([], 'b.fortissimo')));
   await answer('Stay');
   expect(path()).toBe('/songs/winter/practice');
   expect(store().job).toBeUndefined();
@@ -669,7 +669,7 @@ test('forgets a piece that is hard to read when something else is chosen', async
   expect(store().problem).toMatchObject({ reason: 'unreadable' });
   await waitOnIt();
   vi.mocked(openPracticeFile).mockRejectedValueOnce(new EngineError('not-practice'));
-  await act(() => store().openFile(new File(['x'], 'a.ffortissimo')));
+  await act(() => store().openFile(new File(['x'], 'a.fortissimo')));
   expect(store().hardToRead).toBeUndefined();
   await waitOnIt();
   await act(() => store().openSong('missing'));
@@ -681,7 +681,7 @@ test('asks before a piece that is hard to read replaces a song that is not saved
   library.save.mockRejectedValue(new DOMException('', 'QuotaExceededError'));
   vi.mocked(openPracticeFile).mockResolvedValueOnce(sampleProject());
   const { store, reading } = setUp(library);
-  await act(() => store().openFile(new File([], 'a.ffortissimo')));
+  await act(() => store().openFile(new File([], 'a.fortissimo')));
   await changeScore(store);
   expect(store().saving).toBe('no-space');
   const before = store().open!.project.id;
@@ -741,7 +741,7 @@ test('notes a copy of a song from the list', async () => {
 test('counts a song opened from a file as copied, and remembers "Not now"', async () => {
   vi.mocked(openPracticeFile).mockResolvedValueOnce(sampleProject());
   const { store } = setUp();
-  await act(() => store().openFile(new File([], 'a.ffortissimo')));
+  await act(() => store().openFile(new File([], 'a.fortissimo')));
   expect(store().open!.project.copy).toEqual({ at: expect.any(Number) });
   act(() => store().skipCopy());
   expect(store().open!.project.reminded).toBe(true);
