@@ -223,6 +223,23 @@ test('splits on a heading over an indented line after a double bar', () => {
   ]);
 });
 
+test('splits on a heading over an indented line, also where no double bar was read', () => {
+  // As in Mozart’s sonata, whose theme starts an indented line with a new key and time.
+  const found = findMovements(
+    clues({
+      measures: 40,
+      lineStarts: lines(40, {
+        0: { heading: 'Adagio' },
+        20: { heading: 'Tema. Andantino cantabile.', indented: true },
+      }),
+    }),
+  );
+  expect(titles(found)).toEqual([
+    [0, 'Adagio'],
+    [20, 'Tema. Andantino cantabile.'],
+  ]);
+});
+
 test('needs a heading in a large font or space above it to split on a heading alone', () => {
   const small = findMovements(
     clues({ measures: 40, lineStarts: lines(40, { 20: { heading: 'Allegro', headingSize: 1 } }) }),

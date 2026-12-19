@@ -59,16 +59,17 @@ function headingOf(line: LineLayout, above: TextItem[]) {
 
 /**
  * Adds what a page shows to the clues from the MusicXML: the words above each line that read as a heading, how large
- * they are next to the usual words on the page, and how much more space than usual there is above the line, in stave
+ * they are next to the usual words of the piece, and how much more space than usual there is above the line, in stave
  * heights, and whether the line starts further in than the others. Lines the MusicXML didn't mark are added; what it
  * said about a line is kept.
  */
 export function headingsFromLayout(layout: PageLayout[], clues: MovementClues): MovementClues {
   const starts = new Map<number, LineStart>(clues.lineStarts.map((line) => [line.measure, line]));
+  // The usual size of the words of the whole piece: one page may have smaller ones than the others.
+  const usual = middle(layout.flatMap((page) => wordsOf(page.text).map(({ height }) => height)));
   for (const page of layout) {
     const { lines } = page;
     const text = wordsOf(page.text);
-    const usual = middle(text.map(({ height }) => height));
     const gaps = lines.slice(1).map((line, i) => line.top - lines[i].bottom);
     const usualGap = middle(gaps);
     const usualLeft = middle(lines.map(({ left }) => left));

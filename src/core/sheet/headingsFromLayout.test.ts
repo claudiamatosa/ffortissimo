@@ -174,3 +174,16 @@ test('marks a line that starts further in than the others on its page', () => {
   const starts = headingsFromLayout([{ file: 1, page: 1, lines: page, text: small }], empty(24)).lineStarts;
   expect(starts.filter((line) => line.indented).map(({ measure }) => measure)).toEqual([12]);
 });
+
+test('measures headings against the words of the whole piece, not of their page', () => {
+  // As in Mozart’s sonata, where the last page has smaller words, and "Allegretto" is the size of every tempo.
+  const fingers = (size: number) => Array.from({ length: 12 }, (_, i) => words('mf', 0.3, 0.2 + i * 0.05, size));
+  const pages: PageLayout[] = [
+    { file: 1, page: 1, lines: lines(0, 6), text: [words('Var. IV.', 0.1, 0.52, 0.0139), ...fingers(0.0124)] },
+    { file: 1, page: 2, lines: lines(24, 6), text: [words('Allegretto', 0.1, 0.52, 0.0139), ...fingers(0.011)] },
+    { file: 1, page: 3, lines: lines(48, 6), text: fingers(0.0124) },
+  ];
+  const starts = headingsFromLayout(pages, empty(72)).lineStarts;
+  const size = (measure: number) => starts.find((line) => line.measure === measure)!.headingSize;
+  expect(size(40)).toBeCloseTo(size(16)!);
+});

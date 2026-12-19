@@ -78,9 +78,9 @@ const sameKey = (a?: Key, b?: Key) => a?.fifths === b?.fifths && a?.minor === b?
 
 /**
  * Where movements start, from what a file shows. A movement starts on a new line after a final bar line, where the bar
- * numbers start again, under a heading in a large font or with space above it, or after a double bar line with a new
- * key, time or tempo, or with a heading, when the line also stands out. Anything less certain is not a split, and one
- * movement is none.
+ * numbers start again, under a heading in a large font, with space above it or on an indented line, or after a double
+ * bar line with a new key, time or tempo, or with a heading, when the line also stands out. Anything less certain is
+ * not a split, and one movement is none.
  */
 export function findMovements(clues: MovementClues): Movement[] {
   const { lineStarts, endings, measures, title } = clues;
@@ -98,6 +98,8 @@ export function findMovements(clues: MovementClues): Movement[] {
     if (line.measure <= 0 || line.measure >= measures) return false;
     const before = endings[line.measure - 1];
     if (before === 'final' || clues.numberRestarts.includes(line.measure) || standsOut(line)) return true;
+    // Engravers indent the first line of a movement, and no other.
+    if (line.indented && titled(line)) return true;
     const isApart = line.indented || (line.gapAbove ?? 0) >= SPACE;
     return before === 'double' && isApart && (changes.has(line.measure) || Boolean(titled(line)));
   });
