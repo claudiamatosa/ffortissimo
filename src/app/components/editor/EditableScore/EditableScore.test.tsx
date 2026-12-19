@@ -20,7 +20,7 @@ const setUp = () => {
 
 test('shows the title of each movement over its first line, as a heading', () => {
   setUp();
-  const heading = screen.getByRole('heading', { level: 3, name: 'II. Andante' });
+  const heading = screen.getByRole('heading', { level: 2, name: 'II. Andante' });
   expect(heading.style.top).toBe('300px');
   expect(heading.style.left).toBe('20px');
 });

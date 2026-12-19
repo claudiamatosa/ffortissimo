@@ -12,8 +12,8 @@ interface MovementHeadingProps {
 /** The name or number of a movement, above its first line of music. */
 export function MovementHeading({ title, className, style }: MovementHeadingProps) {
   return (
-    <h3 className={cx(styles.heading, className)} style={style} translate="no">
+    <h2 className={cx(styles.heading, className)} style={style} translate="no">
       {title}
-    </h3>
+    </h2>
   );
 }

@@ -43,7 +43,9 @@ export function ScoreSheet({
       {!full && (
         <header>
           <div>{start}</div>
-          <h2 translate="no">{title}</h2>
+          <h2 className={styles.title} translate="no">
+            {title}
+          </h2>
           <div>
             {link && <OriginalLink link={link} />}
             {end}

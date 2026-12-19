@@ -208,7 +208,7 @@ test('puts the title of each movement over its first line, as a heading, in plac
   const xml = `<score-partwise><part><measure>${words(0, 'I. Allegro')}</measure><measure>${words(4, 'II. Andante')}</measure><measure><direction><direction-type><words>dolce</words></direction-type></direction></measure></part></score-partwise>`;
   const { container } = render(<ScoreView musicXml={xml} label="Full score" />);
   await resize(800);
-  const headings = screen.getAllByRole('heading', { level: 3 });
+  const headings = screen.getAllByRole('heading', { level: 2 });
   expect(headings.map((h) => h.textContent)).toEqual(['I. Allegro', 'II. Andante']);
   // Each title has spacer words under it, drawn before it: the second title is the fourth words drawn.
   expect(headings[1].style.top).toBe('660px');
@@ -224,6 +224,6 @@ test('finds the title of a movement where it is drawn as one text with the words
   const xml = `<score-partwise><part><measure>${words(0, 'Grave')}</measure><measure>${words(4, 'Courante')}</measure></part></score-partwise>`;
   render(<ScoreView musicXml={xml} label="Full score" />);
   await resize(800);
-  const headings = screen.getAllByRole('heading', { level: 3 });
+  const headings = screen.getAllByRole('heading', { level: 2 });
   expect(headings.map((h) => h.textContent)).toEqual(['Grave', 'Courante']);
 });

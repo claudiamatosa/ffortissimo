@@ -38,7 +38,7 @@
   text-align: right;
 }
 
-.sheet h2 {
+.title {
   font: var(--type-heading-score);
   text-align: center;
 }
@@ -77,7 +77,7 @@
     grid-template-columns: 1fr auto;
   }
 
-  .writing h2 {
+  .writing .title {
     display: none;
   }
 }
@@ -89,7 +89,7 @@
     padding-inline: var(--space-12);
   }
 
-  .sheet h2 {
+  .sheet .title {
     display: none;
   }
 

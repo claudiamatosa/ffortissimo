@@ -116,10 +116,10 @@ export async function practise(page: Page) {
 }
 
 /** A new song read from sheet music, with its score drawn. */
-export async function reachSheet(page: Page, name = 'ode-to-joy.musicxml') {
+export async function reachSheet(page: Page, name = 'ode-to-joy.musicxml', title = 'Ode to Joy') {
   await openApp(page);
   await chooseFile(page, name);
-  await expect(page.getByRole('heading', { level: 1, name: 'Practice Ode to Joy' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: `Practice ${title}` })).toBeVisible();
   await page.locator('.vf-note').first().waitFor();
 }
 

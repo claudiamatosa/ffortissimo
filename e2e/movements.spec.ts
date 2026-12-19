@@ -2,7 +2,7 @@ import { chooseFile, openApp, openForSheet, practise, toArrange } from './helper
 import { expect, test } from './test';
 
 const heading = (page: import('@playwright/test').Page, name: string) =>
-  page.getByRole('heading', { level: 3, name, exact: true });
+  page.getByRole('heading', { level: 2, name, exact: true });
 
 test('shows each movement of a MusicXML file under its heading, the second on a new line', async ({ page }) => {
   await openApp(page);

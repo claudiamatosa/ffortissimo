@@ -81,8 +81,8 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   'sheet music': (page) => reachSheet(page),
   'no piano part': (page) => reachSheet(page, 'violin-only.musicxml'),
   movements: async (page) => {
-    await reachSheet(page, 'movements.musicxml');
-    await page.getByRole('heading', { level: 3, name: 'II. Andante' }).waitFor();
+    await reachSheet(page, 'movements.musicxml', 'Sonatina');
+    await page.getByRole('heading', { level: 2, name: 'II. Andante' }).waitFor();
   },
   'metronome practice': async (page) => {
     await reachSheet(page);
