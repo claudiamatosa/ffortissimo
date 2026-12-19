@@ -20,6 +20,7 @@ vi.mock('@/app/components/score/ScoreView/useDrawnScore', () => ({
     drawn: drawn.current,
     beside: nothing,
     both: drawn.current.measures,
+    headings: [],
   }),
 }));
 const TOP = 100;

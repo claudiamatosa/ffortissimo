@@ -83,3 +83,19 @@ test('keeps what the MusicXML said about a line, and adds lines it didn’t mark
   });
   expect(clues.lineStarts).toEqual([{ measure: 0, heading: 'Allegro', headingSize: 1.4 }, { measure: 4 }]);
 });
+
+test('measures headings against the words of the page, not the symbols of the notes', () => {
+  // Music fonts come through PDF.js as larger "text", most of it control characters, as in Eccles’s sonata.
+  const notes = Array.from({ length: 40 }, (_, i) => words('\u0000', 0.2 + (i % 10) * 0.07, 0.2 + i * 0.012, 0.0237));
+  const pages: PageLayout[] = [
+    {
+      file: 1,
+      page: 1,
+      lines: lines(0, 6),
+      text: [words('Allegro moderato', 0.1, 0.52, 0.016), ...small, ...notes],
+    },
+  ];
+  const line = headingsFromLayout(pages, empty(24)).lineStarts.find(({ measure }) => measure === 16)!;
+  expect(line.heading).toBe('Allegro moderato');
+  expect(line.headingSize).toBeGreaterThan(1.2);
+});

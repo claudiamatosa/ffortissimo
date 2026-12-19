@@ -6,7 +6,8 @@ import { EditableScore } from './EditableScore';
 // Drawing and dragging need positions, which the page's own test and the browser tests provide.
 vi.mock('@/app/components/score/ScoreView/useDrawnScore', () => {
   const staff = { items: [], measures: [] };
-  const nothing = { host: { current: null }, drawn: staff, beside: staff, both: staff.measures };
+  const headings = [{ title: 'II. Andante', top: 300, left: 20 }];
+  const nothing = { host: { current: null }, drawn: staff, beside: staff, both: staff.measures, headings };
   return { useDrawnScore: () => nothing };
 });
 const setUp = () => {
@@ -16,6 +17,13 @@ const setUp = () => {
     key: (key: string, more = {}) => fireEvent.keyDown(screen.getByRole('application'), { key, ...more }),
   };
 };
+
+test('shows the title of each movement over its first line, as a heading', () => {
+  setUp();
+  const heading = screen.getByRole('heading', { level: 3, name: 'II. Andante' });
+  expect(heading.style.top).toBe('300px');
+  expect(heading.style.left).toBe('20px');
+});
 
 test('says which note the arrow keys have reached', () => {
   const { key, container } = setUp();

@@ -1,5 +1,6 @@
 import { isHeading, type LineStart, type MovementClues } from '@/core/score/findMovements';
 import type { LineLayout, PageLayout, TextItem } from './types';
+import { wordsOf } from './words';
 
 /** How far a heading may start from the left of its line, or its middle from the middle of the line, in page widths. */
 const NEAR_START = 0.12;
@@ -53,7 +54,9 @@ function headingOf(line: LineLayout, above: TextItem[]) {
  */
 export function headingsFromLayout(layout: PageLayout[], clues: MovementClues): MovementClues {
   const starts = new Map<number, LineStart>(clues.lineStarts.map((line) => [line.measure, line]));
-  for (const { lines, text } of layout) {
+  for (const page of layout) {
+    const { lines } = page;
+    const text = wordsOf(page.text);
     const usual = middle(text.map(({ height }) => height));
     const gaps = lines.slice(1).map((line, i) => line.top - lines[i].bottom);
     const usualGap = middle(gaps);

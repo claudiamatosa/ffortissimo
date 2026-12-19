@@ -310,6 +310,10 @@ function pitchXml({ midi, alter }: WrittenNote, fifths: number) {
   );
 }
 
+/** Characters XML 1.0 can't hold, even escaped, such as those PDF.js reads from music fonts. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: these are the characters to leave out.
+const NOT_XML = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+
 function escapeXml(text: string) {
-  return text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  return text.replace(NOT_XML, '').replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }

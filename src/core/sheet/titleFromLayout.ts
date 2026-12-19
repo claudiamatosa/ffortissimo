@@ -1,5 +1,6 @@
 import { isHeading } from '@/core/score/findMovements';
 import type { PageLayout, TextItem } from './types';
+import { wordsOf } from './words';
 
 /** Words whose tops are this close, in page heights, are on one row. */
 const SAME_ROW = 0.008;
@@ -41,7 +42,7 @@ export function titleFromLayout(layout: PageLayout[]): { title?: string; compose
   const [first] = layout;
   const music = first?.lines[0];
   if (!first || !music) return {};
-  const above = first.text.filter((item) => item.top + item.height <= music.top);
+  const above = wordsOf(first.text).filter((item) => item.top + item.height <= music.top);
   const rows = rowsOf(above);
   const candidates = rows
     .map((row) => row.filter((item) => !isRight(item)))

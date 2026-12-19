@@ -9,6 +9,7 @@ import { VoiceLines } from '@/app/components/editor/VoiceLines/VoiceLines';
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
 import { SectionPegs } from '@/app/components/playback/SectionPegs/SectionPegs';
+import { MovementHeadings } from '@/app/components/score/MovementHeadings/MovementHeadings';
 import { PencilLayer } from '@/app/components/score/PencilLayer/PencilLayer';
 import {
   anchorAt,
@@ -109,7 +110,7 @@ export function EditableScore({
   const { score, musicXml } = preview ?? song;
   const isLocked = Boolean(preview);
   const open = openViolin(score);
-  const { host, drawn, beside, both } = useDrawnScore(musicXml, { zoom, everyBar: true, violin: open });
+  const { host, drawn, beside, both, headings } = useDrawnScore(musicXml, { zoom, everyBar: true, violin: open });
   const { item, note, draft } = editor;
   const canvas = useRef<HTMLDivElement>(null);
   const press = useRef<Press>(undefined);
@@ -400,6 +401,7 @@ export function EditableScore({
           />
         )}
       </div>
+      <MovementHeadings headings={headings} measures={drawn.measures} />
       <PencilLayer {...(open === 1 ? own : other)} second={score.other && (open === 1 ? other : own)} pencil={pencil} />
       {violins && score.other && <ViolinNames violins={violins} measures={both} locked={isLocked} />}
       <p className={shared.visuallyHidden} aria-live="polite">

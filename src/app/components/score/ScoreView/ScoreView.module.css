@@ -10,9 +10,3 @@
 .area {
   position: relative;
 }
-
-/* At the top of the space the library left for the larger words of the title, which leaves room under it. */
-.area .heading {
-  position: absolute;
-  pointer-events: none;
-}

@@ -8,7 +8,7 @@ import { EditorWorkspace } from './EditorWorkspace';
 // Drawing needs a real browser.
 vi.mock('@/app/components/score/ScoreView/useDrawnScore', () => {
   const staff = { items: [], measures: [] };
-  const nothing = { host: { current: null }, drawn: staff, beside: staff, both: staff.measures };
+  const nothing = { host: { current: null }, drawn: staff, beside: staff, both: staff.measures, headings: [] };
   return { useDrawnScore: () => nothing };
 });
 beforeEach(() => void fakeAudio());

@@ -57,3 +57,23 @@ test('finds nothing on a page without words, such as a scan', () => {
   expect(titleFromLayout(page([]))).toEqual({});
   expect(titleFromLayout([])).toEqual({});
 });
+
+test('reads Eccles’s sonata as PDF.js gives it, with the symbols of the notes as larger text', () => {
+  // The heights and places are those of the first page of the test PDF.
+  const found = titleFromLayout(
+    page(
+      [
+        words('Sonata', 0.447, 0.038, 0.0207),
+        words('arranged for violin and piano', 0.341, 0.059, 0.0146),
+        words('Violin', 0.467, 0.079, 0.0146),
+        words('Henri Eccles (1670-1742)', 0.739, 0.079, 0.013),
+        words('Salmon/Crowell', 0.817, 0.1, 0.013),
+        words('Grave', 0.048, 0.113, 0.013),
+        words('\u0000 \u0000', 0.338, 0.123, 0.0237),
+        words('\u0000', 0.28, 0.123, 0.0237),
+      ],
+      0.15,
+    ),
+  );
+  expect(found).toEqual({ title: 'Sonata', composer: 'Henri Eccles' });
+});

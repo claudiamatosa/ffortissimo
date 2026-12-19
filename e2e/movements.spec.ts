@@ -1,4 +1,4 @@
-import { chooseFile, openApp, openForSheet, practise } from './helpers';
+import { chooseFile, openApp, openForSheet, practise, toArrange } from './helpers';
 import { expect, test } from './test';
 
 const heading = (page: import('@playwright/test').Page, name: string) =>
@@ -13,6 +13,17 @@ test('shows each movement of a MusicXML file under its heading, the second on a 
   const first = (await heading(page, 'I. Allegro').boundingBox())!.y;
   const second = (await heading(page, 'II. Andante').boundingBox())!.y;
   expect(second).toBeGreaterThan(first + 40);
+});
+
+test('shows the headings in Arrange too', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones cannot change notes');
+  await openApp(page);
+  await chooseFile(page, 'movements.musicxml');
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice Sonatina' })).toBeVisible();
+  await toArrange(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Arrange Sonatina' })).toBeVisible();
+  await expect(heading(page, 'I. Allegro')).toBeVisible();
+  await expect(heading(page, 'II. Andante')).toBeVisible();
 });
 
 test.describe('from a PDF', () => {

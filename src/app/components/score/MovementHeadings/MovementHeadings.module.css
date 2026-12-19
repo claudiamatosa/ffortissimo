@@ -1,0 +1,5 @@
+/* At the top of the space the library left for the larger words of the title, which leaves room under it. */
+.heading {
+  position: absolute;
+  pointer-events: none;
+}

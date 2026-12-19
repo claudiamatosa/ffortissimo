@@ -118,6 +118,13 @@ test('escapes the song title', () => {
   expect(parse(score([]), 'Salt & <Light>').querySelector('work-title')?.textContent).toBe('Salt & <Light>');
 });
 
+test('leaves out characters that XML can’t hold, as in words read from a PDF', () => {
+  const doc = parse(score([], { movements: [{ measure: 0, title: 'Grave \u0000\u0001' }] }), 'Sonata \u0000 \uFFFE');
+  expect(doc.querySelector('parsererror')).toBeNull();
+  expect(doc.querySelector('work-title')?.textContent).toBe('Sonata  ');
+  expect(doc.querySelector('words')?.textContent).toBe('Grave ');
+});
+
 const first = (doc: Document) => doc.querySelector('note')!;
 
 test('writes the symbols on a note', () => {

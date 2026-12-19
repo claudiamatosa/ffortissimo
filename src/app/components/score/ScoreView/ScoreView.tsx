@@ -2,7 +2,7 @@ import { type MouseEvent, useEffect, useEffectEvent, useMemo, useRef } from 'rea
 import { BeatMarker } from '@/app/components/playback/BeatMarker/BeatMarker';
 import { SectionMarks } from '@/app/components/playback/SectionMarks/SectionMarks';
 import { SectionPegs } from '@/app/components/playback/SectionPegs/SectionPegs';
-import { MovementHeading } from '@/app/components/score/MovementHeading/MovementHeading';
+import { MovementHeadings } from '@/app/components/score/MovementHeadings/MovementHeadings';
 import { PencilLayer } from '@/app/components/score/PencilLayer/PencilLayer';
 import scoreStyles from '@/app/components/score/score.module.css';
 import { ViolinNames } from '@/app/components/score/ViolinNames/ViolinNames';
@@ -15,7 +15,7 @@ import { anchorAt, anchorsOfBoth, isOnOther, measureAt, measureOf } from './geom
 import { highlight, keepInView } from './highlight';
 import styles from './ScoreView.module.css';
 import { useAnchors } from './useAnchors';
-import { type DrawnHeading, type DrawnMeasure, useDrawnScore } from './useDrawnScore';
+import { useDrawnScore } from './useDrawnScore';
 
 interface ScoreViewProps {
   musicXml: string;
@@ -124,14 +124,7 @@ export function ScoreView({
   const music = (
     <div className={styles.area}>
       {canvasDrawn}
-      {headings.map((heading) => (
-        <MovementHeading
-          key={heading.title + heading.top}
-          title={heading.title}
-          className={styles.heading}
-          style={{ top: `${heading.top}px`, left: `${lineStart(drawn.measures, heading)}px` }}
-        />
-      ))}
+      <MovementHeadings headings={headings} measures={drawn.measures} />
     </div>
   );
   if (!pencil) return music;
@@ -149,12 +142,4 @@ export function ScoreView({
       {violins && <ViolinNames violins={violins} measures={both} />}
     </div>
   );
-}
-
-/** Where the line under a heading starts, so that the heading lines up with the clef, as printed. */
-function lineStart(measures: DrawnMeasure[], { top: from, left }: DrawnHeading) {
-  const below = measures.filter((m) => m.top > from);
-  if (!below.length) return left;
-  const top = Math.min(...below.map((m) => m.top));
-  return Math.min(...below.filter((m) => m.top === top).map((m) => m.left));
 }
