@@ -501,7 +501,10 @@ export function ProjectProvider({
     saving,
     songs,
     process,
-    describeSong: (details) => {
+    describeSong: (change) => {
+      // Merged, as the form may send the details from before the music filled a box in: a cleared box comes as
+      // undefined, and stays cleared.
+      const details = { ...typed.current, ...change };
       typed.current = details;
       setJob((job) => job && { ...job, details });
       setNaming((naming) => naming && { ...naming, details });

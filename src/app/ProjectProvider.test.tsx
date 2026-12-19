@@ -225,6 +225,17 @@ test('keeps what was typed for the name, and fills in only the composer', async 
   expect(store().open!.project.composer).toBeUndefined();
 });
 
+test('keeps the composer filled in as the reading ends, when the name typed at that moment comes with the details from before', async () => {
+  const { store, reading } = setUp();
+  await act(async () => void store().process(pdf()));
+  await act(async () => reading.finish({ musicXml: untitled(), hardToRead: false, layout: printed }));
+  // The form still had the details from before the music filled them in.
+  act(() => store().describeSong({ title: 'My piece' }));
+  expect(store().job!.details).toEqual({ title: 'My piece', composer: 'Anton Diabelli' });
+  await act(async () => store().practise());
+  expect(store().open!.project).toMatchObject({ title: 'My piece', composer: 'Anton Diabelli' });
+});
+
 test.each([
   [new EngineError('download'), 'download', true],
   [new EngineError('no-melody'), 'no-melody', false],
